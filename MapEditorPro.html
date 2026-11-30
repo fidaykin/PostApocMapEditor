@@ -1169,7 +1169,9 @@ body.mode-common #map-io    { display: none; }
 .hexdb-input:disabled, .hexdb-select:disabled {
   opacity: 0.35; background: var(--border); cursor: not-allowed;
 }
-.hexdb-input.error { border-color: #e55 !important; }
+.idfield-invalid { border-color: #e55 !important; }
+.idfield-hint { font-size: 11px; display: block; }
+.idfield-hint:empty { display: none; }
 .hexdb-checkbox-row { display: flex; align-items: center; gap: 8px; }
 .hexdb-checkbox-row label { font-size: 12px; color: var(--muted); }
 .hexdb-roads { display: flex; flex-direction: column; gap: 6px; }
@@ -2871,7 +2873,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "63f05ac9";
+const COMMIT  = "a95f843e";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19230,6 +19232,44 @@ const RoadsHistory = (() => {
 })();
 window.RoadsHistory = RoadsHistory;
 
+// ── Shared id/reference-field validation (docs/superpowers/specs/2026-11-30-shared-id-field-validation-design.md) ──
+// bindIdField: the one trim + invalid-state mechanism for single-value id/reference <input>s, replacing the
+// per-tab copies the 2026-11-30 audit found. opts.validate (added when a field needs it) and opts.pickFrom
+// (added when a field needs a Pick button) are documented in the design doc but implemented only once a task
+// actually exercises them — see the plan's pre-flight ruling on this.
+function bindIdField(el, opts) {
+  opts = opts || {};
+  const hint = document.createElement('span');
+  hint.className = 'idfield-hint';
+  el.insertAdjacentElement('afterend', hint);
+
+  function setInvalid(isInvalid, hintText) {
+    el.classList.toggle('idfield-invalid', !!isInvalid);
+    hint.textContent = hintText || '';
+  }
+
+  function commit() {
+    if (opts.trim) {
+      const trimmed = el.value.trim();
+      if (trimmed !== el.value) {
+        el.value = trimmed;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    if (opts.onCommit) opts.onCommit(el.value);
+  }
+
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); });
+
+  function destroy() {
+    el.removeEventListener('blur', commit);
+    hint.remove();
+  }
+
+  return { setInvalid, destroy };
+}
+
 // ── HexDB Module ───────────────────────────────────────────
 const HexDB = (() => {
   const FILTER_CATS = ['FilterTerrain','FilterResource','FilterWater','FilterSettlement','FilterHazard'];
@@ -19237,6 +19277,7 @@ const HexDB = (() => {
 
   let _data        = { version: 1, common: { goldPerTap: 10 }, hexes: [] };
   let _clipboard   = null;
+  let _idFieldHandle = null;
   let _selFilt     = -1;    // selected index in _filtered
   let _filter      = { search: '', biome: '', type: '' };
   let _filtered    = [];    // indices into _data.hexes
@@ -20485,6 +20526,10 @@ const HexDB = (() => {
     // The id decides the package: registered after the generic listeners, so the typed id is already saved.
     document.getElementById('hexdb-id')?.addEventListener('change', _movePackageByPrefix);
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const idEl = document.getElementById('hexdb-id');
+    _idFieldHandle = idEl ? bindIdField(idEl, { trim: true }) : null;
+
     // ── Wire Type select → WATER EXITS block follows the type ─
     // Registered after the generic _readRecord listeners above, so the typed values are already saved.
     const typeEl = document.querySelector('#hexdb-right [data-field="type"]');
@@ -20835,7 +20880,7 @@ const HexDB = (() => {
     const h = _data.hexes[realIdx];
     const el = document.getElementById('hexdb-id');
     if (el) {
-      el.classList.toggle('error', !h.id || _isDuplicate(h, realIdx));
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!h.id || _isDuplicate(h, realIdx));
       el.title = _crossPackageNote(h, realIdx);
     }
   }
