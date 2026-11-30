@@ -267,6 +267,14 @@ test.describe('bindTagField (Hex DB Available Tiles field)', () => {
     await expect(container.locator('.hexdb-tag-pick')).toBeVisible();
   });
 
+  test('a tile TYPE (not just an id) is accepted, not flagged invalid', async ({ page }) => {
+    const container = await setupTagField(page);
+    const input = container.locator('.hexdb-tag-input');
+    await input.fill('Plains');
+    await input.press('Enter');
+    await expect(container.locator('.hexdb-tag', { hasText: 'Plains' })).not.toHaveClass(/idfield-invalid/);
+  });
+
   test('removing the last chip leaves no stale DOM and the Pick modal still opens', async ({ page }) => {
     const container = await setupTagField(page);
     const input = container.locator('.hexdb-tag-input');

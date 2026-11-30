@@ -92,6 +92,13 @@ test.describe('Buildings form: id suggestions and checks', () => {
     await expect(page.locator('#bld-f-destroyTransformTo')).toBeVisible();
   });
 
+  test('Destroy: Parents mode with a stale destroyTransformTo value is never flagged invalid (the field is hidden and ignored)', async ({ page }) => {
+    await setup(page, { destroyTransformToMode: 'Parents', destroyTransformTo: 'No_Such_Tile' });
+    const tile = page.locator('#bld-f-destroyTransformTo');
+    await expect(tile).toBeHidden();
+    await expect(tile).not.toHaveClass(/idfield-invalid/);
+  });
+
   test('the lists leave out ids of another package', async ({ page }) => {
     await setup(page);
     const ids = await options(page, 'blddb-ref-id-list');

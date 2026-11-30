@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "db9bc008";
+const COMMIT  = "be880e92";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -20783,8 +20783,11 @@ const HexDB = (() => {
       disabled: !canBld,
       values: () => Array.isArray(hex.buildAvailableTiles) ? hex.buildAvailableTiles : [],
       onChange: next => { hex.buildAvailableTiles = next; _autoSave(); _renderRecord(hex); },
-      validateAgainst: () => new Set(_data.hexes.map(h => h.id)),
-      pickFrom: { datalistId: 'hexdb-id-list', modal: { title: 'Pick tile ids', groups: () => _data.hexes.map(h => h.id) } },
+      validateAgainst: () => new Set([..._data.hexes.map(h => h.id), ..._data.hexes.map(h => h.type).filter(Boolean)]),
+      pickFrom: { datalistId: 'hexdb-id-list', modal: { title: 'Pick tile ids or types', groups: () => [
+        ['Types', [...new Set(_data.hexes.map(h => h.type).filter(Boolean))]],
+        ['Tiles', _data.hexes.map(h => h.id)],
+      ] } },
     })] : [];
 
     // ── Wire resource block ───────────────────────────────────
@@ -22868,7 +22871,7 @@ const BldDB = (() => {
       return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
     }).filter(Boolean);
     const destroyToEl = g('bld-f-destroyTransformTo');
-    if (destroyToEl) _textKeyHandles.push(bindIdField(destroyToEl, { trim: true, validate: idSetValidate(() => destroyToEl.value, () => _refSetFor('canProduce'), 'Tile/Building ID not found') }));
+    if (destroyToEl && bld.destroyTransformToMode === 'HexID') _textKeyHandles.push(bindIdField(destroyToEl, { trim: true, validate: idSetValidate(() => destroyToEl.value, () => _refSetFor('canProduce'), 'Tile/Building ID not found') }));
 
     // ── Wire toggles that trigger full re-render ──────────────
     const reRenderIds = [
@@ -24994,7 +24997,9 @@ const ActionsDB = (() => {
         values: () => Array.isArray(a[field]) ? a[field] : [],
         onChange: next => { a[field] = next; _autoSave(); _renderRecord(a); },
         validateAgainst: () => new Set(field === 'availableTiles' ? [..._refs.ids, ..._refs.types] : _refs.ids),
-        pickFrom: { datalistId: 'act-id-list', modal: { title: 'Pick tile ids and types', groups: () => [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } },
+        pickFrom: field === 'availableTiles'
+          ? { datalistId: 'act-id-list', modal: { title: 'Pick tile ids and types', groups: () => [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
+          : { datalistId: 'act-id-list', modal: { title: 'Pick tile/building ids', groups: () => _refs.ids } },
       });
     }).filter(Boolean);
 

@@ -175,6 +175,20 @@ test.describe('Actions tab: form fields', () => {
     await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
     expect((await rec(page)).availableTiles).toEqual(['ActCoreTest_Hex_1']);
   });
+
+  test('Additional Actions Conditions Pick modal offers only ids, never a tile type it would then flag invalid', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [{ id: 'ActCoreTest_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 }]);
+    await addAction(page);
+    await openSections(page);
+
+    await page.locator('button.hexdb-tag-pick[data-tags-field="additionalConditions"]').click();
+    await expect(page.locator('#tag-picker-body')).toBeVisible();
+    await expect(page.locator('#tag-picker-body input[data-id="Plains"]')).toHaveCount(0);
+    await page.locator('#tag-picker-body input[data-id="ActCoreTest_Hex_1"]').check();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+    expect((await rec(page)).additionalConditions).toEqual(['ActCoreTest_Hex_1']);
+  });
 });
 
 test.describe('Actions tab: delete and persistence', () => {
