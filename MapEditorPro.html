@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.11.30.63f05ac9</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1169,7 +1169,10 @@ body.mode-common #map-io    { display: none; }
 .hexdb-input:disabled, .hexdb-select:disabled {
   opacity: 0.35; background: var(--border); cursor: not-allowed;
 }
-.hexdb-input.error { border-color: #e55 !important; }
+.idfield-invalid { border-color: #e55 !important; }
+.idfield-hint { font-size: 11px; display: block; }
+.idfield-hint:empty { display: none; }
+.idfield-invalid + .idfield-hint { color: #e57373; }
 .hexdb-checkbox-row { display: flex; align-items: center; gap: 8px; }
 .hexdb-checkbox-row label { font-size: 12px; color: var(--muted); }
 .hexdb-roads { display: flex; flex-direction: column; gap: 6px; }
@@ -2871,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "63f05ac9";
+const COMMIT  = "be880e92";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19230,6 +19233,216 @@ const RoadsHistory = (() => {
 })();
 window.RoadsHistory = RoadsHistory;
 
+// ── Shared id/reference-field validation (docs/superpowers/specs/2026-11-30-shared-id-field-validation-design.md) ──
+// bindIdField: the one trim + invalid-state mechanism for single-value id/reference <input>s, replacing the
+// per-tab copies the 2026-11-30 audit found. opts.validate (added when a field needs it) and opts.pickFrom
+// (added when a field needs a Pick button) are documented in the design doc but implemented only once a task
+// actually exercises them — see the plan's pre-flight ruling on this.
+function bindIdField(el, opts) {
+  opts = opts || {};
+  const hint = document.createElement('span');
+  hint.className = 'idfield-hint';
+  el.insertAdjacentElement('afterend', hint);
+
+  function setInvalid(isInvalid, hintHtml) {
+    el.classList.toggle('idfield-invalid', !!isInvalid);
+    hint.innerHTML = hintHtml || '';
+  }
+
+  // Runs opts.validate live (every keystroke, not just on commit) so the hint/invalid state tracks
+  // what's typed the same way the fields it replaces always have (e.g. Buildings' _keyHint).
+  function runValidate() {
+    if (!opts.validate) return;
+    const r = opts.validate();
+    setInvalid(r.state === 'invalid', r.hint);
+  }
+
+  function commit() {
+    if (opts.trim) {
+      const trimmed = el.value.trim();
+      if (trimmed !== el.value) {
+        el.value = trimmed;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    if (opts.onCommit) opts.onCommit(el.value);
+    runValidate();
+  }
+
+  function onKeydown(e) { if (e.key === 'Enter') commit(); }
+
+  el.addEventListener('input', runValidate);
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', onKeydown);
+  runValidate();
+
+  function destroy() {
+    el.removeEventListener('input', runValidate);
+    el.removeEventListener('blur', commit);
+    el.removeEventListener('keydown', onKeydown);
+    hint.remove();
+  }
+
+  return { setInvalid, destroy };
+}
+
+// bindIdField's validate() adapter for fields that reference a Keys DB localization key
+// (generalizes Buildings' former _keyHint, so Actions/Settlements/Upgrades' textId/descriptionId
+// fields can reuse the same lookup instead of re-deriving it).
+function keysDbValidate(getValue) {
+  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return function () {
+    const val = getValue();
+    if (!val) return { state: 'ok', hint: '' };
+    const entries = LocalizationKeys.getEntries();
+    if (!entries.length) return { state: 'unavailable', hint: '<span style="color:#888">⚠ Keys file unavailable</span>' };
+    const entry = entries.find(e => e.key === val);
+    if (!entry) return { state: 'invalid', hint: '<span style="color:#f90">⚠ Key not found</span>' };
+    const enText = entry.en ? ` — <span style="color:var(--text);font-style:italic">${esc(entry.en)}</span>` : '';
+    return { state: 'ok', hint: `<span style="color:#4caf50">✓</span>${enText}` };
+  };
+}
+
+// Generic "does this value exist in a known id set" adapter for bindIdField's validate() contract — no
+// "unavailable" state, unlike keysDbValidate, since the target database (Hex DB, Upgrades, ...) is always
+// loaded by the time these forms render.
+function idSetValidate(getValue, getKnownSet, notFoundHint) {
+  return function () {
+    const val = getValue();
+    if (!val) return { state: 'ok', hint: '' };
+    const known = getKnownSet();
+    if (!known.has(val)) return { state: 'invalid', hint: `<span style="color:#f90">⚠ ${notFoundHint || 'id not found'}</span>` };
+    return { state: 'ok', hint: '' };
+  };
+}
+
+// Hex DB's own id universe — used by Hex DB's destroyTransformTo (the only field this plan migrates that
+// targets hexes exclusively; Buildings' destroyTransformTo can also target a building id, so it validates
+// against its own wider ref set instead of this one — see Task 9's ruling in the SDD ledger).
+function hexDbValidate(getValue) {
+  return idSetValidate(getValue, () => new Set(HexDB.getAll().map(h => h.id)), 'Tile ID not found');
+}
+
+// Upgrades has no public getAll(); getKnownIds is supplied by UpgDB's own wiring closure.
+function upgradesValidate(getValue, getKnownIds) {
+  return idSetValidate(getValue, () => new Set(getKnownIds()), 'Upgrade ID not found');
+}
+
+// Shared searchable checklist modal for picking several ids/types at once (flat or grouped under a
+// heading). Used by bindTagField's pickFrom.modal; a single implementation so no tab keeps its own copy.
+function _openPickModal(opts) {
+  const groups = opts.groups; // [[title, ids[]], ...] — title '' renders no heading
+  const chosen = opts.chosen; // mutable Set, shared with the caller
+  const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
+  const root = T('div', null, { id: 'tag-picker-body' });
+  const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
+  const box = T('div', null, { style: 'max-height:320px;overflow:auto' });
+  root.append(search, box);
+  const rows = [];
+  for (const [title, ids] of groups) {
+    if (title) box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
+    for (const id of ids) {
+      const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
+      const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
+      cb.dataset.id = id;
+      cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
+      lab.append(cb, T('span', id));
+      box.appendChild(lab);
+      rows.push([id, lab]);
+    }
+  }
+  search.oninput = () => { const q = search.value.trim().toLowerCase(); for (const [id, lab] of rows) lab.style.display = !q || id.toLowerCase().includes(q) ? '' : 'none'; };
+  let m;
+  m = UI.showModal({ id: 'tag-picker-modal', title: opts.title || 'Pick', body: root, modal: true,
+    actions: [
+      { label: 'Cancel', onClick: () => m.close('cancel') },
+      { label: 'Apply', primary: true, onClick: () => { opts.onApply(chosen); m.close('applied'); } },
+    ] });
+}
+
+// bindTagField: the one chip/tag add+remove+trim+invalid-state mechanism for multi-value id/reference
+// fields, replacing the per-tab copies the 2026-11-30 audit found (Hex DB's _sourceTagsHTML, Buildings'
+// _tagsHTML, Actions' own copy). bindTagField owns rendering of containerEl's contents; the caller
+// supplies an empty container (data-tags-field markup, no children) for it to fill.
+function bindTagField(containerEl, opts) {
+  opts = opts || {};
+  function currentValues() { return (opts.values ? opts.values() : []) || []; }
+
+  function render() {
+    const values = currentValues();
+    const known = opts.validateAgainst ? opts.validateAgainst() : null;
+    const fieldName = containerEl.dataset.tagsField || '';
+    containerEl.innerHTML = '';
+    values.forEach(v => {
+      const bad = known && !known.has(v);
+      const chip = document.createElement('span');
+      chip.className = 'hexdb-tag' + (bad ? ' idfield-invalid' : '');
+      if (bad) chip.title = 'Unknown id or type: check the name';
+      chip.appendChild(document.createTextNode(v));
+      const rm = document.createElement('button');
+      rm.className = 'hexdb-tag-remove';
+      if (fieldName) rm.dataset.tagsField = fieldName;
+      rm.dataset.value = v;
+      rm.textContent = '✕';
+      rm.disabled = !!opts.disabled;
+      rm.addEventListener('click', () => {
+        if (opts.onChange) opts.onChange(currentValues().filter(x => x !== v));
+      });
+      chip.appendChild(rm);
+      containerEl.appendChild(chip);
+    });
+
+    const input = document.createElement('input');
+    input.className = 'hexdb-tag-input';
+    input.placeholder = 'type ID + Enter';
+    input.disabled = !!opts.disabled;
+    if (fieldName) input.dataset.tagsField = fieldName;
+    if (opts.pickFrom && opts.pickFrom.datalistId) input.setAttribute('list', opts.pickFrom.datalistId);
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      let val = input.value;
+      if (opts.trim) val = val.trim();
+      if (!val) return;
+      if (opts.onInvalidAdd && known && !known.has(val)) opts.onInvalidAdd(val);
+      const cur = currentValues();
+      if (!cur.includes(val) && opts.onChange) opts.onChange([...cur, val]);
+      input.value = '';
+    });
+    containerEl.appendChild(input);
+
+    if (opts.pickFrom && opts.pickFrom.modal) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hexdb-tool-btn hexdb-tag-pick';
+      if (fieldName) btn.dataset.tagsField = fieldName;
+      btn.disabled = !!opts.disabled;
+      btn.title = opts.pickFrom.modal.title || 'Pick from the list';
+      btn.textContent = 'Pick…';
+      btn.addEventListener('click', () => {
+        const raw = opts.pickFrom.modal.groups();
+        const groups = (raw.length && typeof raw[0] === 'string') ? [['', raw]] : raw;
+        _openPickModal({
+          title: opts.pickFrom.modal.title,
+          groups,
+          chosen: new Set(currentValues()),
+          onApply: chosenSet => {
+            const all = new Set(groups.flatMap(([, ids]) => ids));
+            const cur = currentValues();
+            const kept = cur.filter(v => !all.has(v));
+            if (opts.onChange) opts.onChange([...kept, ...[...chosenSet].filter(v => all.has(v))]);
+          },
+        });
+      });
+      containerEl.appendChild(btn);
+    }
+  }
+
+  render();
+  function destroy() { containerEl.innerHTML = ''; }
+  return { destroy };
+}
+
 // ── HexDB Module ───────────────────────────────────────────
 const HexDB = (() => {
   const FILTER_CATS = ['FilterTerrain','FilterResource','FilterWater','FilterSettlement','FilterHazard'];
@@ -19237,6 +19450,9 @@ const HexDB = (() => {
 
   let _data        = { version: 1, common: { goldPerTap: 10 }, hexes: [] };
   let _clipboard   = null;
+  let _idFieldHandle = null;
+  let _tagFieldHandles = [];
+  let _textKeyHandles = [];
   let _selFilt     = -1;    // selected index in _filtered
   let _filter      = { search: '', biome: '', type: '' };
   let _filtered    = [];    // indices into _data.hexes
@@ -19532,17 +19748,9 @@ const HexDB = (() => {
   }
 
   // ── Tags input helper (Source field) ─────────────────────
-  function _sourceTagsHTML(fieldName, values, disabled) {
-    const dis = disabled ? ' disabled' : '';
-    const tags = (values || []).map(v =>
-      `<span class="hexdb-tag">${_esc(v)}<button class="hexdb-tag-remove"
-         data-tags-field="${fieldName}" data-value="${_esc(v)}"${dis}>✕</button></span>`
-    ).join('');
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}"
-        placeholder="type ID + Enter"${dis}>
-    </div>`;
+  // Empty placeholder: bindTagField (wired in _renderRecord) fills it.
+  function _sourceTagsHTML(fieldName) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}"></div>`;
   }
 
   // Read-only Source (Destroy block): every Action whose Available Tiles includes this tile's
@@ -20301,7 +20509,7 @@ const HexDB = (() => {
     const destroyBody = [
       _checkRow('canDestroy', canDes, 'hex can be destroyed'),
       _row('Transform to', canDes
-        ? `<input class="hexdb-input" list="hexdb-id-list"
+        ? `<input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list"
              data-field="destroyTransformTo" style="width:200px"
              value="${_esc(hex.destroyTransformTo ?? 'Plains_1')}">`
         : `<input class="hexdb-input" value="Unbreakable"
@@ -20331,7 +20539,7 @@ const HexDB = (() => {
          <label style="${canBld ? '' : 'color:var(--muted)'}">Need Road</label>
        </div>`,
       _row('Available Tiles',
-        _sourceTagsHTML('buildAvailableTiles', hex.buildAvailableTiles ?? [], !canBld),
+        _sourceTagsHTML('buildAvailableTiles'),
         'Tile IDs on which this building can be placed (empty = any tile)'),
       _row('MinLevel',
         `<input class="hexdb-input" type="number" step="1" min="0"
@@ -20485,6 +20693,14 @@ const HexDB = (() => {
     // The id decides the package: registered after the generic listeners, so the typed id is already saved.
     document.getElementById('hexdb-id')?.addEventListener('change', _movePackageByPrefix);
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const idEl = document.getElementById('hexdb-id');
+    _idFieldHandle = idEl ? bindIdField(idEl, { trim: true }) : null;
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const destroyToEl = document.getElementById('hexdb-destroyTransformTo');
+    _textKeyHandles = destroyToEl ? [bindIdField(destroyToEl, { trim: true, validate: hexDbValidate(() => destroyToEl.value) })] : [];
+
     // ── Wire Type select → WATER EXITS block follows the type ─
     // Registered after the generic _readRecord listeners above, so the typed values are already saved.
     const typeEl = document.querySelector('#hexdb-right [data-field="type"]');
@@ -20559,34 +20775,20 @@ const HexDB = (() => {
       });
     }
 
-    // ── Wire Source tags input ────────────────────────────────
-    document.querySelectorAll('#hexdb-right .hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val || _selFilt < 0) return;
-        const h = _data.hexes[_filtered[_selFilt]];
-        const field = input.dataset.tagsField;
-        if (!Array.isArray(h[field])) h[field] = [];
-        if (!h[field].includes(val)) h[field].push(val);
-        _autoSave();
-        _renderRecord(h);
-      });
-    });
-    document.querySelectorAll('#hexdb-right .hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (_selFilt < 0) return;
-        const h = _data.hexes[_filtered[_selFilt]];
-        const field = btn.dataset.tagsField;
-        const val   = btn.dataset.value;
-        if (Array.isArray(h[field])) {
-          h[field] = h[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(h);
-        }
-      });
-    });
+    // ── Wire Available Tiles tags field ────────────────────────
+    _tagFieldHandles.forEach(h => h.destroy());
+    const availTilesEl = document.getElementById('hexdb-right')?.querySelector('[data-tags-field="buildAvailableTiles"]');
+    _tagFieldHandles = availTilesEl ? [bindTagField(availTilesEl, {
+      trim: true,
+      disabled: !canBld,
+      values: () => Array.isArray(hex.buildAvailableTiles) ? hex.buildAvailableTiles : [],
+      onChange: next => { hex.buildAvailableTiles = next; _autoSave(); _renderRecord(hex); },
+      validateAgainst: () => new Set([..._data.hexes.map(h => h.id), ..._data.hexes.map(h => h.type).filter(Boolean)]),
+      pickFrom: { datalistId: 'hexdb-id-list', modal: { title: 'Pick tile ids or types', groups: () => [
+        ['Types', [...new Set(_data.hexes.map(h => h.type).filter(Boolean))]],
+        ['Tiles', _data.hexes.map(h => h.id)],
+      ] } },
+    })] : [];
 
     // ── Wire resource block ───────────────────────────────────
     document.querySelectorAll('#hexdb-right [data-res-field]').forEach(el => {
@@ -20835,7 +21037,7 @@ const HexDB = (() => {
     const h = _data.hexes[realIdx];
     const el = document.getElementById('hexdb-id');
     if (el) {
-      el.classList.toggle('error', !h.id || _isDuplicate(h, realIdx));
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!h.id || _isDuplicate(h, realIdx));
       el.title = _crossPackageNote(h, realIdx);
     }
   }
@@ -21787,6 +21989,9 @@ const BldDB = (() => {
 
   let _data      = { version: 1, buildings: [] };
   let _clipboard = null;
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
+  let _tagFieldHandles = [];
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '', type: '' };
   let _filtered  = [];
@@ -21996,17 +22201,6 @@ const BldDB = (() => {
 
   function _resIcon(type) { return BLD_RES_ICONS[type] || '◆'; }
 
-  function _keyHint(val) {
-    if (!val) return '';
-    if (val !== val.trim()) return '<span style="color:#f90">⚠ Leading/trailing spaces</span>';
-    const entries = LocalizationKeys.getEntries();
-    if (!entries.length) return '<span style="color:#888">⚠ Keys file unavailable</span>';
-    const entry = entries.find(e => e.key === val);
-    if (!entry) return '<span style="color:#f90">⚠ Key not found</span>';
-    const enText = entry.en ? ` — <span style="color:var(--text);font-style:italic">${_esc(entry.en)}</span>` : '';
-    return `<span style="color:#4caf50">✓</span>${enText}`;
-  }
-
   // Roads V1: a road or a bridge is global; where it can be built is set in the Hex DB (Roads / Bridges block).
   function _isRoadLike(bld) { return !!bld && (!!bld.isRoad || bld.buildingCategory === 'Bridge'); }
   function _roadsMsgHTML(bld) {
@@ -22038,20 +22232,9 @@ const BldDB = (() => {
     };
   }
 
-  function _tagsHTML(fieldName, values, disabled) {
-    const dis = disabled ? ' disabled' : '';
-    const known = _refSetFor(fieldName);
-    const tags = (values || []).map(v => {
-      const bad = known && !known.has(v);
-      return `<span class="hexdb-tag"${bad ? ' style="border:1px solid #e57373" title="Unknown id or type: check the name"' : ''}>${_esc(v)}<button class="hexdb-tag-remove"
-         data-tags-field="${fieldName}" data-value="${_esc(v)}"${dis}>✕</button></span>`;
-    }).join('');
-    const list = _TAG_LISTS[fieldName] ? ` list="${_TAG_LISTS[fieldName]}"` : '';
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}"${list}
-        placeholder="type ID + Enter"${dis}>${_TAG_LISTS[fieldName]
-          ? `<button type="button" class="hexdb-tool-btn hexdb-tag-pick" data-tags-field="${fieldName}" title="Pick from the list of tiles${fieldName === 'canProduce' ? ' and buildings' : ' and types'}"${dis}>Pick…</button>` : ''}</div>`;
+  // Empty placeholder: bindTagField (wired in the right panel's wiring section) fills it.
+  function _tagsHTML(fieldName) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}"></div>`;
   }
 
   // Single choice from a searchable list, written into a text input (Tiles Type value).
@@ -22083,49 +22266,6 @@ const BldDB = (() => {
           input.value = picked;
           input.dispatchEvent(new Event('change', { bubbles: true }));
           m.close('applied');
-        } },
-      ] });
-  }
-
-  // Searchable checklist of the known ids for a tag field; Apply replaces the field with the checked ones (names the
-  // list does not know stay, so nothing typed earlier is lost).
-  function _openTagPicker(field) {
-    if (_selFilt < 0) return;
-    const bldObj = _data.buildings[_filtered[_selFilt]];
-    const known = field === 'canProduce'
-      ? [['Buildings', _refs.bldIds], ['Tiles', _refs.hexIds]]
-      : [['Types', _refs.types], ['Tiles', _refs.hexIds]];
-    const chosen = new Set(Array.isArray(bldObj[field]) ? bldObj[field] : []);
-    const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
-    const root = T('div', null, { id: 'tag-picker-body' });
-    const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
-    const box = T('div', null, { style: 'max-height:320px;overflow:auto' });
-    root.append(search, box);
-    const rows = [];
-    for (const [title, ids] of known) {
-      box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
-      for (const id of ids) {
-        const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
-        const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
-        cb.dataset.id = id;
-        cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
-        lab.append(cb, T('span', id));
-        box.appendChild(lab);
-        rows.push([id, lab]);
-      }
-    }
-    search.oninput = () => { const q = search.value.trim().toLowerCase(); for (const [id, lab] of rows) lab.style.display = !q || id.toLowerCase().includes(q) ? '' : 'none'; };
-    let m;
-    m = UI.showModal({ id: 'tag-picker-modal', title: field === 'canProduce' ? 'Pick tiles and buildings' : 'Pick tile ids and types', body: root, modal: true,
-      actions: [
-        { label: 'Cancel', onClick: () => m.close('cancel') },
-        { label: 'Apply', primary: true, onClick: () => {
-          const all = new Set(known.flatMap(([, ids]) => ids));
-          const kept = (Array.isArray(bldObj[field]) ? bldObj[field] : []).filter(v => !all.has(v));
-          bldObj[field] = [...kept, ...[...chosen].filter(v => all.has(v))];
-          _autoSave();
-          m.close('applied');
-          _renderRecord(bldObj);
         } },
       ] });
   }
@@ -22262,9 +22402,7 @@ const BldDB = (() => {
         <div class="hexdb-row"><span class="hexdb-label">Id *</span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-id" type="text" value="${_esc(bld.id)}"
-              style="border-color:${!bld.id || _isDupe(bld.id) ? '#e57373' : ''}"
-              title="${_esc(_crossPackageNote(bld, _filtered[_selFilt]))}"
-              onblur="this.value=this.value.trim();this.dispatchEvent(new Event('change',{bubbles:true}))">
+              title="${_esc(_crossPackageNote(bld, _filtered[_selFilt]))}">
             <small style="color:#888;font-size:0.8em">Format: TypeName_Number (e.g. Plain_1, Forest_2)</small>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Package</span>
@@ -22272,17 +22410,14 @@ const BldDB = (() => {
         <div class="hexdb-row"><span class="hexdb-label">TextId <span class="hexdb-info" title="Localisation key for display name. No leading/trailing spaces.">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-textId" type="text" value="${_esc(bld.textId)}" list="loc-keys-datalist">
-            <div id="bld-hint-textId" style="font-size:10px;margin-top:2px">${_keyHint(bld.textId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Desc Idle <span class="hexdb-info" title="Key shown when building is placed on map">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-descIdleId" type="text" value="${_esc(bld.descIdleId)}" list="loc-keys-datalist">
-            <div id="bld-hint-descIdleId" style="font-size:10px;margin-top:2px">${_keyHint(bld.descIdleId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Desc Build <span class="hexdb-info" title="Key shown when building can be built">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-descBuildId" type="text" value="${_esc(bld.descBuildId)}" list="loc-keys-datalist">
-            <div id="bld-hint-descBuildId" style="font-size:10px;margin-top:2px">${_keyHint(bld.descBuildId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Type <span class="hexdb-info" title="Ground Building · Water Building · Artefact (pre-placed, no road, permanent bonus, multi-tile)">ⓘ</span></span>
           <select class="hexdb-select" id="bld-f-type">
@@ -22370,7 +22505,7 @@ const BldDB = (() => {
         <div class="hexdb-row"${!canBld ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Need Road <span class="hexdb-info" title="Ground: Roads required. Water: sea adjacency check.">ⓘ</span></span>
           <input id="bld-f-needRoad" type="checkbox"${bld.needRoad ? ' checked' : ''}></div>
         <div class="hexdb-row"${!canBld || _isRoadLike(bld) ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Available Tiles <span class="hexdb-info" title="Tile Type IDs where building can be placed">ⓘ</span></span>
-          ${_tagsHTML('availableTiles', bld.availableTiles, !canBld || _isRoadLike(bld))}</div>
+          ${_tagsHTML('availableTiles')}</div>
         ${_isRoadLike(bld) ? '<div class="hexdb-row bld-roads-lock-hint" style="font-size:11px;color:var(--muted)"><span class="hexdb-label"></span><span>Set in Hex DB &gt; Roads/Bridges (Available Tiles is ignored for roads and bridges)</span></div>' : ''}
         <div class="hexdb-row"${!canBld ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Min Level <span class="hexdb-info" title="Min Settlement level. Integer ≥ 1.">ⓘ</span></span>
           <input class="hexdb-input" id="bld-f-minLevel" type="number" step="1" min="1"
@@ -22514,10 +22649,10 @@ const BldDB = (() => {
         </div>
         <div class="hexdb-row"${!canProd?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Produce <span class="hexdb-info" title="IDs auto-constructed each turn in radius at 0 cost">ⓘ</span></span>
-          ${_tagsHTML('canProduce', bld.canProduce, !canProd)}</div>
+          ${_tagsHTML('canProduce')}</div>
         <div class="hexdb-row"${!canProd?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Available Tiles for Produce <span class="hexdb-info" title="Tile types where production deposits new tiles">ⓘ</span></span>
-          ${_tagsHTML('availableTilesForProduce', bld.availableTilesForProduce, !canProd)}</div>
+          ${_tagsHTML('availableTilesForProduce')}</div>
 
         <div class="hexdb-row" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
@@ -22536,7 +22671,7 @@ const BldDB = (() => {
         </div>
         <div class="hexdb-row"${!canPF?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Production Facilities <span class="hexdb-info" title="IDs of tiles/buildings that interact with this building in radius">ⓘ</span></span>
-          ${_tagsHTML('productionFacilities', bld.productionFacilities, !canPF)}</div>
+          ${_tagsHTML('productionFacilities')}</div>
         ${bonusSizeHTML}
 
         <div class="hexdb-row" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
@@ -22724,13 +22859,19 @@ const BldDB = (() => {
     // The id decides the package: registered after _readRecord, so the typed id is already saved.
     document.getElementById('bld-f-id')?.addEventListener('change', _movePackageByPrefix);
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const bldIdEl = document.getElementById('bld-f-id');
+    _idFieldHandle = bldIdEl ? bindIdField(bldIdEl, { trim: true }) : null;
+    if (_idFieldHandle) _idFieldHandle.setInvalid(!bld.id || _isDupe(bld.id));
+
     // ── Wire text-key validation hints ───────────────────────
-    [['bld-f-textId','bld-hint-textId'],['bld-f-descIdleId','bld-hint-descIdleId'],['bld-f-descBuildId','bld-hint-descBuildId']].forEach(([inId, hintId]) => {
-      const inp  = g(inId);
-      const hint = g(hintId);
-      if (!inp || !hint) return;
-      inp.addEventListener('input', () => { hint.innerHTML = _keyHint(inp.value); });
-    });
+    _textKeyHandles.forEach(h => h.destroy());
+    _textKeyHandles = ['bld-f-textId', 'bld-f-descIdleId', 'bld-f-descBuildId'].map(inId => {
+      const inp = g(inId);
+      return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
+    }).filter(Boolean);
+    const destroyToEl = g('bld-f-destroyTransformTo');
+    if (destroyToEl && bld.destroyTransformToMode === 'HexID') _textKeyHandles.push(bindIdField(destroyToEl, { trim: true, validate: idSetValidate(() => destroyToEl.value, () => _refSetFor('canProduce'), 'Tile/Building ID not found') }));
 
     // ── Wire toggles that trigger full re-render ──────────────
     const reRenderIds = [
@@ -22763,42 +22904,33 @@ const BldDB = (() => {
       _renderRecord(bldObj);
     });
 
-    // ── Wire tags (destroySources, availableTiles, canProduce, etc.) ──
-    right.querySelectorAll('.hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val || _selFilt < 0) return;
-        const bldObj = _data.buildings[_filtered[_selFilt]];
-        const field  = input.dataset.tagsField;
-        if (!Array.isArray(bldObj[field])) bldObj[field] = [];
-        const known = _refSetFor(field);
-        if (known && !known.has(val)) UI.toast(`⚠ "${val}" is not a known ${field === 'canProduce' ? 'tile or building id' : 'tile id or type'}: check the name`);
-        if (!bldObj[field].includes(val)) bldObj[field].push(val);
-        input.value = '';
-        _autoSave();
-        _renderRecord(bldObj);
-      });
-    });
+    // ── Wire tags (availableTiles, canProduce, availableTilesForProduce, productionFacilities) ──
     g('bld-tilesType-pick')?.addEventListener('click', () => _openValuePicker('bld-f-tilesTypeValue',
       (bld.tilesTypeMode === 'Type' ? _refs.types : _refs.hexIds), bld.tilesTypeMode === 'Type' ? 'Pick a tile type' : 'Pick a tile id'));
-    right.querySelectorAll('.hexdb-tag-pick').forEach(btn => {
-      btn.addEventListener('click', () => _openTagPicker(btn.dataset.tagsField));
-    });
-    right.querySelectorAll('.hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (_selFilt < 0) return;
-        const bldObj = _data.buildings[_filtered[_selFilt]];
-        const field  = btn.dataset.tagsField;
-        const val    = btn.dataset.value;
-        if (Array.isArray(bldObj[field])) {
-          bldObj[field] = bldObj[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(bldObj);
-        }
+
+    _tagFieldHandles.forEach(h => h.destroy());
+    const tagFieldCfg = [
+      { field: 'availableTiles', disabled: !canBld || _isRoadLike(bld),
+        pickTitle: 'Pick tile ids and types', modalGroups: () => [['Types', _refs.types], ['Tiles', _refs.hexIds]] },
+      { field: 'canProduce', disabled: !canProd,
+        pickTitle: 'Pick tiles and buildings', modalGroups: () => [['Buildings', _refs.bldIds], ['Tiles', _refs.hexIds]] },
+      { field: 'availableTilesForProduce', disabled: !canProd,
+        pickTitle: 'Pick tile ids and types', modalGroups: () => [['Types', _refs.types], ['Tiles', _refs.hexIds]] },
+      { field: 'productionFacilities', disabled: !canPF },
+    ];
+    _tagFieldHandles = tagFieldCfg.map(cfg => {
+      const el = right.querySelector(`[data-tags-field="${cfg.field}"]`);
+      if (!el) return null;
+      return bindTagField(el, {
+        trim: true,
+        disabled: cfg.disabled,
+        values: () => Array.isArray(bld[cfg.field]) ? bld[cfg.field] : [],
+        onChange: next => { bld[cfg.field] = next; _autoSave(); _renderRecord(bld); },
+        validateAgainst: _TAG_LISTS[cfg.field] ? () => _refSetFor(cfg.field) : null,
+        onInvalidAdd: val => UI.toast(`⚠ "${val}" is not a known ${cfg.field === 'canProduce' ? 'tile or building id' : 'tile id or type'}: check the name`),
+        pickFrom: _TAG_LISTS[cfg.field] ? { datalistId: _TAG_LISTS[cfg.field], modal: { title: cfg.pickTitle, groups: cfg.modalGroups } } : undefined,
       });
-    });
+    }).filter(Boolean);
 
     // ── Wire resource blocks ──────────────────────────────────
     right.querySelectorAll('[data-res-field]').forEach(el => {
@@ -23083,7 +23215,7 @@ const BldDB = (() => {
     if (idEl) {
       const isDupe = _data.buildings.some((b, i) =>
         b.id === bld.id && i !== _filtered[_selFilt] && b.package === bld.package);
-      idEl.style.borderColor = (!bld.id || isDupe) ? '#e57373' : '';
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!bld.id || isDupe);
       idEl.title = _crossPackageNote(bld, _filtered[_selFilt]);
     }
     _autoSave();
@@ -23545,6 +23677,8 @@ const SttDB = (() => {
 
   let _data      = { version: 1, settlements: [] };
   let _clipboard = null;
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '' };
   let _filtered  = [];
@@ -23657,8 +23791,7 @@ const SttDB = (() => {
       <div class="hexdb-section-hdr" data-sec="main">${collapsed('main')} MAIN</div>
       <div class="hexdb-section-body" data-sec="main" style="display:${bodyDisplay('main')}">
         <div class="hexdb-row"><label>Id *</label>
-          <input id="stt-f-id" type="text" value="${_esc(stt.id)}"
-            style="border-color:${!stt.id || _data.settlements.some((b,i)=>b.id===stt.id&&i!==_filtered[_selFilt])?'#e57373':''}"></div>
+          <input id="stt-f-id" type="text" value="${_esc(stt.id)}"></div>
         <div class="hexdb-row"><label>TextId</label>
           <input id="stt-f-textId" type="text" value="${_esc(stt.textId)}" list="loc-keys-datalist"></div>
         <div class="hexdb-row"><label>SpriteName</label>
@@ -23704,6 +23837,18 @@ const SttDB = (() => {
       el.addEventListener('change', () => _readRecord());
     });
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const sttIdEl = document.getElementById('stt-f-id');
+    _idFieldHandle = sttIdEl ? bindIdField(sttIdEl, { trim: true }) : null;
+    if (_idFieldHandle) {
+      const isDupe = _data.settlements.some((b, i) => b.id === stt.id && i !== _filtered[_selFilt]);
+      _idFieldHandle.setInvalid(!stt.id || isDupe);
+    }
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const sttTextIdEl = document.getElementById('stt-f-textId');
+    _textKeyHandles = sttTextIdEl ? [bindIdField(sttTextIdEl, { trim: true, validate: keysDbValidate(() => sttTextIdEl.value) })] : [];
+
     const maxLvlEl = document.getElementById('stt-f-maxLevel');
     if (maxLvlEl) {
       maxLvlEl.addEventListener('change', () => {
@@ -23720,8 +23865,8 @@ const SttDB = (() => {
     const iv = id => { const el = g(id); return el ? el.value : ''; };
     const nv = id => { const el = g(id); return el ? (parseInt(el.value,10)||0) : 0; };
 
-    stt.id             = iv('stt-f-id');
-    stt.textId         = iv('stt-f-textId');
+    stt.id             = iv('stt-f-id').trim();
+    stt.textId         = iv('stt-f-textId').trim();
     stt.spriteName     = iv('stt-f-spriteName');
     stt.settlementType = iv('stt-f-settlementType');
     stt.biome          = iv('stt-f-biome');
@@ -23745,10 +23890,9 @@ const SttDB = (() => {
     const row = document.querySelector(`#stt-list .hexdb-list-row[data-filt-idx="${_selFilt}"]`);
     if (row) row.querySelector('.hexdb-list-id').textContent = stt.id || '(no id)';
 
-    const idEl = g('stt-f-id');
-    if (idEl) {
+    if (_idFieldHandle) {
       const isDupe = _data.settlements.some((b,i) => b.id===stt.id && i!==_filtered[_selFilt]);
-      idEl.style.borderColor = (!stt.id || isDupe) ? '#e57373' : '';
+      _idFieldHandle.setInvalid(!stt.id || isDupe);
     }
     _autoSave();
   }
@@ -23910,6 +24054,8 @@ const UpgDB = (() => {
   };
 
   let _data     = { version: 1, upgrades: [] };
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt  = -1;
   let _filter   = { search: '', type: '', params: '' };
   let _filtered = [];
@@ -24049,8 +24195,6 @@ const UpgDB = (() => {
 
     const isEvents  = upg.upgradeType !== 'Regular';
     const isPerm    = upg.upgradeType === 'Events Permanents';
-    const isDupe    = id => _data.upgrades.some(
-      (u, i) => u.id === id && i !== _filtered[_selFilt]);
 
     const idOpts = _data.upgrades.map(u => `<option value="${_esc(u.id)}">`).join('');
 
@@ -24085,8 +24229,7 @@ const UpgDB = (() => {
           <div class="hexdb-section-hdr" data-sec="main">▼ MAIN</div>
           <div class="hexdb-section-body" data-sec="main">
             <div class="hexdb-row"><span class="hexdb-label">ID *</span>
-              <input class="hexdb-input" id="upg-f-id" value="${_esc(upg.id)}"
-                style="border-color:${!upg.id || isDupe(upg.id) ? '#e57373' : ''}">
+              <input class="hexdb-input" id="upg-f-id" value="${_esc(upg.id)}">
             </div>
             <div class="hexdb-row"><span class="hexdb-label">Description ID</span>
               <input class="hexdb-input" id="upg-f-descriptionId"
@@ -24210,6 +24353,20 @@ const UpgDB = (() => {
       el.addEventListener('change', _readRecord);
     });
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const upgIdEl = document.getElementById('upg-f-id');
+    _idFieldHandle = upgIdEl ? bindIdField(upgIdEl, { trim: true }) : null;
+    if (_idFieldHandle) {
+      const isDupeNow = _data.upgrades.some((u, i) => u.id === upg.id && i !== _filtered[_selFilt]);
+      _idFieldHandle.setInvalid(!upg.id || isDupeNow);
+    }
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const upgDescIdEl = document.getElementById('upg-f-descriptionId');
+    _textKeyHandles = upgDescIdEl ? [bindIdField(upgDescIdEl, { trim: true, validate: keysDbValidate(() => upgDescIdEl.value) })] : [];
+    const triggerEl = document.getElementById('upg-f-trigger');
+    if (triggerEl) _textKeyHandles.push(bindIdField(triggerEl, { trim: true, validate: upgradesValidate(() => triggerEl.value, () => _data.upgrades.map(u => u.id)) }));
+
     // Level target inputs
     right.querySelectorAll('[data-upg-lv]').forEach(el => {
       el.addEventListener('input', () => {
@@ -24295,7 +24452,7 @@ const UpgDB = (() => {
     const prevLevels = upg.upgradeLevels;
 
     upg.id            = (g('upg-f-id')?.value ?? '').trim();
-    upg.descriptionId = g('upg-f-descriptionId')?.value ?? '';
+    upg.descriptionId = (g('upg-f-descriptionId')?.value ?? '').trim();
     upg.upgradeType   = g('upg-f-upgradeType')?.value   ?? upg.upgradeType;
     upg.eventId       = g('upg-f-eventId')?.value       ?? '';
     upg.isRepeatable  = g('upg-f-isRepeatable')?.checked ?? false;
@@ -24345,10 +24502,9 @@ const UpgDB = (() => {
     s('upg-row-trigger',     upg.isGroup);
 
     // Update ID uniqueness border
-    const idEl = g('upg-f-id');
-    if (idEl) {
+    if (_idFieldHandle) {
       const isDupe = _data.upgrades.some((u, i) => u.id === upg.id && i !== _filtered[_selFilt]);
-      idEl.style.borderColor = (!upg.id || isDupe) ? '#e57373' : '';
+      _idFieldHandle.setInvalid(!upg.id || isDupe);
     }
 
     // Refresh list row label
@@ -24554,6 +24710,9 @@ const ActionsDB = (() => {
   function _resIcon(t) { return PRICE_ICONS[t] || '◆'; }
 
   let _data     = { version: 1, actions: [] };
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
+  let _tagFieldHandles = [];
   let _selFilt  = -1;
   let _filter   = { search: '', logic: '' };
   let _filtered = [];
@@ -24611,12 +24770,8 @@ const ActionsDB = (() => {
   // Validation shown next to the field; publish still goes through GitHubSync.publishCommon's
   // own confirm step, but a bad record is flagged here as the designer types (D-47, п. 1 model).
   function _idProblem(a) {
-    if (!a.id || a.id !== a.id.trim() || /\s/.test(a.id)) return 'ID is required, no spaces';
+    if (!a.id || /\s/.test(a.id)) return 'ID is required, no spaces';
     if (_data.actions.some(o => o !== a && o.id === a.id)) return 'Duplicate ID';
-    return '';
-  }
-  function _textIdProblem(a) {
-    if (a.textId && a.textId !== a.textId.trim()) return 'Leading/trailing spaces';
     return '';
   }
 
@@ -24678,20 +24833,9 @@ const ActionsDB = (() => {
     }
   }
 
-  // Tag editor (chips + free-text input with a datalist); shared shape with Hex/Building DB editors.
-  function _tagsHTML(fieldName, values, listId, title) {
-    const tags = (values || []).map(v => {
-      const bad = fieldName === 'availableTiles'
-        ? !_refs.ids.includes(v) && !_refs.types.includes(v)
-        : !_refs.ids.includes(v);
-      return `<span class="hexdb-tag"${bad ? ' style="border:1px solid #e57373" title="Unknown id or type: check the name"' : ''}>${_esc(v)}` +
-        `<button class="hexdb-tag-remove" data-tags-field="${fieldName}" data-value="${_esc(v)}">✕</button></span>`;
-    }).join('');
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}" list="${listId}" placeholder="type ID + Enter">
-      <button class="hexdb-res-add" data-tags-add="${fieldName}" type="button">+ Add</button>
-    </div>`;
+  // Empty placeholder: bindTagField (wired in the right panel's wiring section) fills it.
+  function _tagsHTML(fieldName, title) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}"></div>`;
   }
 
   function _resBlockHTML(rows) {
@@ -24710,8 +24854,6 @@ const ActionsDB = (() => {
   function _renderRecord(a) {
     const right = document.getElementById('act-right');
     if (!right) return;
-    const idErr   = _idProblem(a);
-    const textErr = _textIdProblem(a);
     const idOpts  = [..._refs.ids, ..._refs.types].map(v => `<option value="${_esc(v)}">`).join('');
     const hexOpts = _refs.ids.map(v => `<option value="${_esc(v)}">`).join('');
 
@@ -24727,12 +24869,10 @@ const ActionsDB = (() => {
           <div class="hexdb-section-hdr" data-sec="main">▼ MAIN INFO</div>
           <div class="hexdb-section-body" data-sec="main">
             <div class="hexdb-row"><span class="hexdb-label">ID *</span>
-              <input class="hexdb-input" id="act-f-id" value="${_esc(a.id)}" style="border-color:${idErr ? '#e57373' : ''}"></div>
-            ${idErr ? `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">${idErr}</span></div>` : ''}
+              <input class="hexdb-input" id="act-f-id" value="${_esc(a.id)}"></div>
             <div class="hexdb-row"><span class="hexdb-label">Text ID</span>
               <input class="hexdb-input" id="act-f-textId" value="${_esc(a.textId)}" list="loc-keys-datalist"
-                style="border-color:${textErr ? '#e57373' : ''}" placeholder="localization key"></div>
-            ${textErr ? `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">${textErr}</span></div>` : ''}
+                placeholder="localization key"></div>
             <div class="hexdb-row"><span class="hexdb-label">ID Description</span>
               <input class="hexdb-input" id="act-f-idDescription" value="${_esc(a.idDescription)}" list="loc-keys-datalist"
                 placeholder="localization key"></div>
@@ -24751,7 +24891,7 @@ const ActionsDB = (() => {
           <div class="hexdb-section-hdr" data-sec="action">▼ ACTION</div>
           <div class="hexdb-section-body" data-sec="action">
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Available Tiles</span>
-              <div style="flex:1">${_tagsHTML('availableTiles', a.availableTiles, 'act-id-list',
+              <div style="flex:1">${_tagsHTML('availableTiles',
                 'Hex/Building IDs and/or types this action can target. Single source of truth: Source in Hex/Buildings only shows this list (D-47).')}</div></div>
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Price</span>
               <div style="flex:1">${_resBlockHTML(a.price)}</div></div>
@@ -24773,7 +24913,7 @@ const ActionsDB = (() => {
               <input class="hexdb-input" id="act-f-minLevel" type="number" step="1" min="0" value="${a.minLevel}" style="width:90px"
                 title="0 = no gate. Else the Main Settlement must reach this level for the action to appear (temporary MVP table, D-47 task 4, pending Settlements Editor spec)."></div>
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Additional Actions Conditions</span>
-              <div style="flex:1">${_tagsHTML('additionalConditions', a.additionalConditions, 'act-id-list',
+              <div style="flex:1">${_tagsHTML('additionalConditions',
                 'Hex/Building IDs forbidden inside the radius for this action to apply.')}</div></div>
           </div>
         </div>
@@ -24813,8 +24953,8 @@ const ActionsDB = (() => {
     const g = id => document.getElementById(id);
     const onSimple = () => {
       a.id                 = (g('act-f-id')?.value ?? '').trim();
-      a.textId             = g('act-f-textId')?.value ?? '';
-      a.idDescription      = g('act-f-idDescription')?.value ?? '';
+      a.textId             = (g('act-f-textId')?.value ?? '').trim();
+      a.idDescription      = (g('act-f-idDescription')?.value ?? '').trim();
       const prevLogic      = a.logic;
       a.logic              = g('act-f-logic')?.value ?? a.logic;
       a.spriteName         = g('act-f-spriteName')?.value ?? '';
@@ -24823,11 +24963,24 @@ const ActionsDB = (() => {
       a.radius             = Math.max(0, Math.round(parseFloat(g('act-f-radius')?.value) || 0));
       a.minLevel           = Math.max(0, Math.round(parseFloat(g('act-f-minLevel')?.value) || 0));
       _autoSave();
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!!_idProblem(a), _idProblem(a));
       if (a.logic !== prevLogic) { _buildList(); _renderRecord(a); return; }
       const row = g('act-row-forcedTransformTo');
       if (row) row.style.display = a.logic === 'ForcedTransformTo' ? '' : 'none';
       _refreshListRow();
     };
+
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const actIdEl = g('act-f-id');
+    _idFieldHandle = actIdEl ? bindIdField(actIdEl, { trim: true }) : null;
+    if (_idFieldHandle) { const p = _idProblem(a); _idFieldHandle.setInvalid(!!p, p); }
+
+    _textKeyHandles.forEach(h => h.destroy());
+    _textKeyHandles = ['act-f-textId', 'act-f-idDescription'].map(inId => {
+      const inp = g(inId);
+      return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
+    }).filter(Boolean);
+
     right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,' +
       '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius,#act-f-minLevel').forEach(el => {
       el.addEventListener('input', onSimple);
@@ -24835,30 +24988,20 @@ const ActionsDB = (() => {
     });
 
     // Tags (Available Tiles, Additional Actions Conditions)
-    right.querySelectorAll('.hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val) return;
-        const field = input.dataset.tagsField;
-        if (!Array.isArray(a[field])) a[field] = [];
-        if (!a[field].includes(val)) a[field].push(val);
-        input.value = '';
-        _autoSave();
-        _renderRecord(a);
+    _tagFieldHandles.forEach(h => h.destroy());
+    _tagFieldHandles = ['availableTiles', 'additionalConditions'].map(field => {
+      const el = right.querySelector(`[data-tags-field="${field}"]`);
+      if (!el) return null;
+      return bindTagField(el, {
+        trim: true,
+        values: () => Array.isArray(a[field]) ? a[field] : [],
+        onChange: next => { a[field] = next; _autoSave(); _renderRecord(a); },
+        validateAgainst: () => new Set(field === 'availableTiles' ? [..._refs.ids, ..._refs.types] : _refs.ids),
+        pickFrom: field === 'availableTiles'
+          ? { datalistId: 'act-id-list', modal: { title: 'Pick tile ids and types', groups: () => [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
+          : { datalistId: 'act-id-list', modal: { title: 'Pick tile/building ids', groups: () => _refs.ids } },
       });
-    });
-    right.querySelectorAll('.hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const field = btn.dataset.tagsField, val = btn.dataset.value;
-        if (Array.isArray(a[field])) {
-          a[field] = a[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(a);
-        }
-      });
-    });
+    }).filter(Boolean);
 
     // Price resource rows
     right.querySelectorAll('[data-price-idx]').forEach(el => {
@@ -24885,24 +25028,9 @@ const ActionsDB = (() => {
         });
       }
     });
-    right.querySelectorAll('.hexdb-res-add:not([data-tags-add])').forEach(btn => {
+    right.querySelectorAll('.hexdb-res-add').forEach(btn => {
       btn.addEventListener('click', () => {
         a.price.push({ type: 'Gold', amount: 0 });
-        _autoSave();
-        _renderRecord(a);
-      });
-    });
-
-    // Tags "+ Add" button: same as pressing Enter in the tag input next to it.
-    right.querySelectorAll('[data-tags-add]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const field = btn.dataset.tagsAdd;
-        const input = right.querySelector(`.hexdb-tag-input[data-tags-field="${field}"]`);
-        const val = (input?.value || '').trim();
-        if (!val) { input?.focus(); return; }
-        if (!Array.isArray(a[field])) a[field] = [];
-        if (!a[field].includes(val)) a[field].push(val);
-        if (input) input.value = '';
         _autoSave();
         _renderRecord(a);
       });

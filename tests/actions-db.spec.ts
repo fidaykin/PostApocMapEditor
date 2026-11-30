@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { openEditor, FakeGitHub } from './helpers';
+import { openEditor, FakeGitHub, seedHexes } from './helpers';
 
 // Actions MVP (журнал рішень D-47): the Actions tab's form, previously untested by Playwright
 // (ClickUp tasks 1/5: "Playwright-тести вкладки Actions у редакторі — не знайдено").
@@ -144,6 +144,50 @@ test.describe('Actions tab: form fields', () => {
 
     await page.locator('.hexdb-tag-remove[data-tags-field="availableTiles"]').click();
     expect((await rec(page)).availableTiles).toEqual([]);
+  });
+
+  test('an unknown id in Available Tiles is flagged, a known one is not', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [{ id: 'ActCoreTest_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 }]);
+    await addAction(page);
+    await openSections(page);
+
+    const availInput = page.locator('.hexdb-tag-input[data-tags-field="availableTiles"]');
+    await availInput.fill('ActCoreTest_Hex_1');
+    await availInput.press('Enter');
+    await availInput.fill('No_Such_Tile');
+    await availInput.press('Enter');
+
+    const flagged = await page.evaluate(() => [...document.querySelectorAll('.hexdb-tags[data-tags-field="availableTiles"] .hexdb-tag')]
+      .filter(t => t.classList.contains('idfield-invalid')).map(t => t.firstChild!.textContent));
+    expect(flagged).toEqual(['No_Such_Tile']);
+  });
+
+  test('Actions availableTiles now has a Pick button opening the shared modal', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [{ id: 'ActCoreTest_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 }]);
+    await addAction(page);
+    await openSections(page);
+
+    await page.locator('button.hexdb-tag-pick[data-tags-field="availableTiles"]').click();
+    await expect(page.locator('#tag-picker-body')).toBeVisible();
+    await page.locator('#tag-picker-body input[data-id="ActCoreTest_Hex_1"]').check();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+    expect((await rec(page)).availableTiles).toEqual(['ActCoreTest_Hex_1']);
+  });
+
+  test('Additional Actions Conditions Pick modal offers only ids, never a tile type it would then flag invalid', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [{ id: 'ActCoreTest_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 }]);
+    await addAction(page);
+    await openSections(page);
+
+    await page.locator('button.hexdb-tag-pick[data-tags-field="additionalConditions"]').click();
+    await expect(page.locator('#tag-picker-body')).toBeVisible();
+    await expect(page.locator('#tag-picker-body input[data-id="Plains"]')).toHaveCount(0);
+    await page.locator('#tag-picker-body input[data-id="ActCoreTest_Hex_1"]').check();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+    expect((await rec(page)).additionalConditions).toEqual(['ActCoreTest_Hex_1']);
   });
 });
 
