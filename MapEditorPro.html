@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "9f16b06f";
+const COMMIT  = "eb1dfb27";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24675,6 +24675,7 @@ const ActionsDB = (() => {
   let _data     = { version: 1, actions: [] };
   let _idFieldHandle = null;
   let _textKeyHandles = [];
+  let _tagFieldHandles = [];
   let _selFilt  = -1;
   let _filter   = { search: '', logic: '' };
   let _filtered = [];
@@ -24795,20 +24796,9 @@ const ActionsDB = (() => {
     }
   }
 
-  // Tag editor (chips + free-text input with a datalist); shared shape with Hex/Building DB editors.
-  function _tagsHTML(fieldName, values, listId, title) {
-    const tags = (values || []).map(v => {
-      const bad = fieldName === 'availableTiles'
-        ? !_refs.ids.includes(v) && !_refs.types.includes(v)
-        : !_refs.ids.includes(v);
-      return `<span class="hexdb-tag"${bad ? ' style="border:1px solid #e57373" title="Unknown id or type: check the name"' : ''}>${_esc(v)}` +
-        `<button class="hexdb-tag-remove" data-tags-field="${fieldName}" data-value="${_esc(v)}">✕</button></span>`;
-    }).join('');
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}" list="${listId}" placeholder="type ID + Enter">
-      <button class="hexdb-res-add" data-tags-add="${fieldName}" type="button">+ Add</button>
-    </div>`;
+  // Empty placeholder: bindTagField (wired in the right panel's wiring section) fills it.
+  function _tagsHTML(fieldName, title) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}"></div>`;
   }
 
   function _resBlockHTML(rows) {
@@ -24864,7 +24854,7 @@ const ActionsDB = (() => {
           <div class="hexdb-section-hdr" data-sec="action">▼ ACTION</div>
           <div class="hexdb-section-body" data-sec="action">
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Available Tiles</span>
-              <div style="flex:1">${_tagsHTML('availableTiles', a.availableTiles, 'act-id-list',
+              <div style="flex:1">${_tagsHTML('availableTiles',
                 'Hex/Building IDs and/or types this action can target. Single source of truth: Source in Hex/Buildings only shows this list (D-47).')}</div></div>
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Price</span>
               <div style="flex:1">${_resBlockHTML(a.price)}</div></div>
@@ -24886,7 +24876,7 @@ const ActionsDB = (() => {
               <input class="hexdb-input" id="act-f-minLevel" type="number" step="1" min="0" value="${a.minLevel}" style="width:90px"
                 title="0 = no gate. Else the Main Settlement must reach this level for the action to appear (temporary MVP table, D-47 task 4, pending Settlements Editor spec)."></div>
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Additional Actions Conditions</span>
-              <div style="flex:1">${_tagsHTML('additionalConditions', a.additionalConditions, 'act-id-list',
+              <div style="flex:1">${_tagsHTML('additionalConditions',
                 'Hex/Building IDs forbidden inside the radius for this action to apply.')}</div></div>
           </div>
         </div>
@@ -24961,30 +24951,18 @@ const ActionsDB = (() => {
     });
 
     // Tags (Available Tiles, Additional Actions Conditions)
-    right.querySelectorAll('.hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val) return;
-        const field = input.dataset.tagsField;
-        if (!Array.isArray(a[field])) a[field] = [];
-        if (!a[field].includes(val)) a[field].push(val);
-        input.value = '';
-        _autoSave();
-        _renderRecord(a);
+    _tagFieldHandles.forEach(h => h.destroy());
+    _tagFieldHandles = ['availableTiles', 'additionalConditions'].map(field => {
+      const el = right.querySelector(`[data-tags-field="${field}"]`);
+      if (!el) return null;
+      return bindTagField(el, {
+        trim: true,
+        values: () => Array.isArray(a[field]) ? a[field] : [],
+        onChange: next => { a[field] = next; _autoSave(); _renderRecord(a); },
+        validateAgainst: () => new Set(field === 'availableTiles' ? [..._refs.ids, ..._refs.types] : _refs.ids),
+        pickFrom: { datalistId: 'act-id-list', modal: { title: 'Pick tile ids and types', groups: () => [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } },
       });
-    });
-    right.querySelectorAll('.hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const field = btn.dataset.tagsField, val = btn.dataset.value;
-        if (Array.isArray(a[field])) {
-          a[field] = a[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(a);
-        }
-      });
-    });
+    }).filter(Boolean);
 
     // Price resource rows
     right.querySelectorAll('[data-price-idx]').forEach(el => {
@@ -25011,24 +24989,9 @@ const ActionsDB = (() => {
         });
       }
     });
-    right.querySelectorAll('.hexdb-res-add:not([data-tags-add])').forEach(btn => {
+    right.querySelectorAll('.hexdb-res-add').forEach(btn => {
       btn.addEventListener('click', () => {
         a.price.push({ type: 'Gold', amount: 0 });
-        _autoSave();
-        _renderRecord(a);
-      });
-    });
-
-    // Tags "+ Add" button: same as pressing Enter in the tag input next to it.
-    right.querySelectorAll('[data-tags-add]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const field = btn.dataset.tagsAdd;
-        const input = right.querySelector(`.hexdb-tag-input[data-tags-field="${field}"]`);
-        const val = (input?.value || '').trim();
-        if (!val) { input?.focus(); return; }
-        if (!Array.isArray(a[field])) a[field] = [];
-        if (!a[field].includes(val)) a[field].push(val);
-        if (input) input.value = '';
         _autoSave();
         _renderRecord(a);
       });
