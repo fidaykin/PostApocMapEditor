@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "a47da768";
+const COMMIT  = "9f16b06f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19310,7 +19310,7 @@ function _openPickModal(opts) {
   const chosen = opts.chosen; // mutable Set, shared with the caller
   const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
   const root = T('div', null, { id: 'tag-picker-body' });
-  const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', style: 'width:100%;margin-bottom:6px' });
+  const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
   const box = T('div', null, { style: 'max-height:320px;overflow:auto' });
   root.append(search, box);
   const rows = [];
@@ -19319,6 +19319,7 @@ function _openPickModal(opts) {
     for (const id of ids) {
       const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
       const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
+      cb.dataset.id = id;
       cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
       lab.append(cb, T('span', id));
       box.appendChild(lab);
@@ -19345,6 +19346,7 @@ function bindTagField(containerEl, opts) {
   function render() {
     const values = currentValues();
     const known = opts.validateAgainst ? opts.validateAgainst() : null;
+    const fieldName = containerEl.dataset.tagsField || '';
     containerEl.innerHTML = '';
     values.forEach(v => {
       const bad = known && !known.has(v);
@@ -19352,23 +19354,24 @@ function bindTagField(containerEl, opts) {
       chip.className = 'hexdb-tag' + (bad ? ' idfield-invalid' : '');
       if (bad) chip.title = 'Unknown id or type: check the name';
       chip.appendChild(document.createTextNode(v));
-      if (!opts.disabled) {
-        const rm = document.createElement('button');
-        rm.className = 'hexdb-tag-remove';
-        rm.textContent = '✕';
-        rm.addEventListener('click', () => {
-          if (opts.onChange) opts.onChange(currentValues().filter(x => x !== v));
-        });
-        chip.appendChild(rm);
-      }
+      const rm = document.createElement('button');
+      rm.className = 'hexdb-tag-remove';
+      if (fieldName) rm.dataset.tagsField = fieldName;
+      rm.dataset.value = v;
+      rm.textContent = '✕';
+      rm.disabled = !!opts.disabled;
+      rm.addEventListener('click', () => {
+        if (opts.onChange) opts.onChange(currentValues().filter(x => x !== v));
+      });
+      chip.appendChild(rm);
       containerEl.appendChild(chip);
     });
-
-    if (opts.disabled) return;
 
     const input = document.createElement('input');
     input.className = 'hexdb-tag-input';
     input.placeholder = 'type ID + Enter';
+    input.disabled = !!opts.disabled;
+    if (fieldName) input.dataset.tagsField = fieldName;
     if (opts.pickFrom && opts.pickFrom.datalistId) input.setAttribute('list', opts.pickFrom.datalistId);
     input.addEventListener('keydown', e => {
       if (e.key !== 'Enter') return;
@@ -19376,6 +19379,7 @@ function bindTagField(containerEl, opts) {
       let val = input.value;
       if (opts.trim) val = val.trim();
       if (!val) return;
+      if (opts.onInvalidAdd && known && !known.has(val)) opts.onInvalidAdd(val);
       const cur = currentValues();
       if (!cur.includes(val) && opts.onChange) opts.onChange([...cur, val]);
       input.value = '';
@@ -19386,6 +19390,8 @@ function bindTagField(containerEl, opts) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'hexdb-tool-btn hexdb-tag-pick';
+      if (fieldName) btn.dataset.tagsField = fieldName;
+      btn.disabled = !!opts.disabled;
       btn.title = opts.pickFrom.modal.title || 'Pick from the list';
       btn.textContent = 'Pick…';
       btn.addEventListener('click', () => {
@@ -21952,6 +21958,7 @@ const BldDB = (() => {
   let _clipboard = null;
   let _idFieldHandle = null;
   let _textKeyHandles = [];
+  let _tagFieldHandles = [];
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '', type: '' };
   let _filtered  = [];
@@ -22192,20 +22199,9 @@ const BldDB = (() => {
     };
   }
 
-  function _tagsHTML(fieldName, values, disabled) {
-    const dis = disabled ? ' disabled' : '';
-    const known = _refSetFor(fieldName);
-    const tags = (values || []).map(v => {
-      const bad = known && !known.has(v);
-      return `<span class="hexdb-tag"${bad ? ' style="border:1px solid #e57373" title="Unknown id or type: check the name"' : ''}>${_esc(v)}<button class="hexdb-tag-remove"
-         data-tags-field="${fieldName}" data-value="${_esc(v)}"${dis}>✕</button></span>`;
-    }).join('');
-    const list = _TAG_LISTS[fieldName] ? ` list="${_TAG_LISTS[fieldName]}"` : '';
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}"${list}
-        placeholder="type ID + Enter"${dis}>${_TAG_LISTS[fieldName]
-          ? `<button type="button" class="hexdb-tool-btn hexdb-tag-pick" data-tags-field="${fieldName}" title="Pick from the list of tiles${fieldName === 'canProduce' ? ' and buildings' : ' and types'}"${dis}>Pick…</button>` : ''}</div>`;
+  // Empty placeholder: bindTagField (wired in the right panel's wiring section) fills it.
+  function _tagsHTML(fieldName) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}"></div>`;
   }
 
   // Single choice from a searchable list, written into a text input (Tiles Type value).
@@ -22237,49 +22233,6 @@ const BldDB = (() => {
           input.value = picked;
           input.dispatchEvent(new Event('change', { bubbles: true }));
           m.close('applied');
-        } },
-      ] });
-  }
-
-  // Searchable checklist of the known ids for a tag field; Apply replaces the field with the checked ones (names the
-  // list does not know stay, so nothing typed earlier is lost).
-  function _openTagPicker(field) {
-    if (_selFilt < 0) return;
-    const bldObj = _data.buildings[_filtered[_selFilt]];
-    const known = field === 'canProduce'
-      ? [['Buildings', _refs.bldIds], ['Tiles', _refs.hexIds]]
-      : [['Types', _refs.types], ['Tiles', _refs.hexIds]];
-    const chosen = new Set(Array.isArray(bldObj[field]) ? bldObj[field] : []);
-    const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
-    const root = T('div', null, { id: 'tag-picker-body' });
-    const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
-    const box = T('div', null, { style: 'max-height:320px;overflow:auto' });
-    root.append(search, box);
-    const rows = [];
-    for (const [title, ids] of known) {
-      box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
-      for (const id of ids) {
-        const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
-        const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
-        cb.dataset.id = id;
-        cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
-        lab.append(cb, T('span', id));
-        box.appendChild(lab);
-        rows.push([id, lab]);
-      }
-    }
-    search.oninput = () => { const q = search.value.trim().toLowerCase(); for (const [id, lab] of rows) lab.style.display = !q || id.toLowerCase().includes(q) ? '' : 'none'; };
-    let m;
-    m = UI.showModal({ id: 'tag-picker-modal', title: field === 'canProduce' ? 'Pick tiles and buildings' : 'Pick tile ids and types', body: root, modal: true,
-      actions: [
-        { label: 'Cancel', onClick: () => m.close('cancel') },
-        { label: 'Apply', primary: true, onClick: () => {
-          const all = new Set(known.flatMap(([, ids]) => ids));
-          const kept = (Array.isArray(bldObj[field]) ? bldObj[field] : []).filter(v => !all.has(v));
-          bldObj[field] = [...kept, ...[...chosen].filter(v => all.has(v))];
-          _autoSave();
-          m.close('applied');
-          _renderRecord(bldObj);
         } },
       ] });
   }
@@ -22519,7 +22472,7 @@ const BldDB = (() => {
         <div class="hexdb-row"${!canBld ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Need Road <span class="hexdb-info" title="Ground: Roads required. Water: sea adjacency check.">ⓘ</span></span>
           <input id="bld-f-needRoad" type="checkbox"${bld.needRoad ? ' checked' : ''}></div>
         <div class="hexdb-row"${!canBld || _isRoadLike(bld) ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Available Tiles <span class="hexdb-info" title="Tile Type IDs where building can be placed">ⓘ</span></span>
-          ${_tagsHTML('availableTiles', bld.availableTiles, !canBld || _isRoadLike(bld))}</div>
+          ${_tagsHTML('availableTiles')}</div>
         ${_isRoadLike(bld) ? '<div class="hexdb-row bld-roads-lock-hint" style="font-size:11px;color:var(--muted)"><span class="hexdb-label"></span><span>Set in Hex DB &gt; Roads/Bridges (Available Tiles is ignored for roads and bridges)</span></div>' : ''}
         <div class="hexdb-row"${!canBld ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Min Level <span class="hexdb-info" title="Min Settlement level. Integer ≥ 1.">ⓘ</span></span>
           <input class="hexdb-input" id="bld-f-minLevel" type="number" step="1" min="1"
@@ -22663,10 +22616,10 @@ const BldDB = (() => {
         </div>
         <div class="hexdb-row"${!canProd?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Produce <span class="hexdb-info" title="IDs auto-constructed each turn in radius at 0 cost">ⓘ</span></span>
-          ${_tagsHTML('canProduce', bld.canProduce, !canProd)}</div>
+          ${_tagsHTML('canProduce')}</div>
         <div class="hexdb-row"${!canProd?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Available Tiles for Produce <span class="hexdb-info" title="Tile types where production deposits new tiles">ⓘ</span></span>
-          ${_tagsHTML('availableTilesForProduce', bld.availableTilesForProduce, !canProd)}</div>
+          ${_tagsHTML('availableTilesForProduce')}</div>
 
         <div class="hexdb-row" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
@@ -22685,7 +22638,7 @@ const BldDB = (() => {
         </div>
         <div class="hexdb-row"${!canPF?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Production Facilities <span class="hexdb-info" title="IDs of tiles/buildings that interact with this building in radius">ⓘ</span></span>
-          ${_tagsHTML('productionFacilities', bld.productionFacilities, !canPF)}</div>
+          ${_tagsHTML('productionFacilities')}</div>
         ${bonusSizeHTML}
 
         <div class="hexdb-row" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
@@ -22916,42 +22869,33 @@ const BldDB = (() => {
       _renderRecord(bldObj);
     });
 
-    // ── Wire tags (destroySources, availableTiles, canProduce, etc.) ──
-    right.querySelectorAll('.hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val || _selFilt < 0) return;
-        const bldObj = _data.buildings[_filtered[_selFilt]];
-        const field  = input.dataset.tagsField;
-        if (!Array.isArray(bldObj[field])) bldObj[field] = [];
-        const known = _refSetFor(field);
-        if (known && !known.has(val)) UI.toast(`⚠ "${val}" is not a known ${field === 'canProduce' ? 'tile or building id' : 'tile id or type'}: check the name`);
-        if (!bldObj[field].includes(val)) bldObj[field].push(val);
-        input.value = '';
-        _autoSave();
-        _renderRecord(bldObj);
-      });
-    });
+    // ── Wire tags (availableTiles, canProduce, availableTilesForProduce, productionFacilities) ──
     g('bld-tilesType-pick')?.addEventListener('click', () => _openValuePicker('bld-f-tilesTypeValue',
       (bld.tilesTypeMode === 'Type' ? _refs.types : _refs.hexIds), bld.tilesTypeMode === 'Type' ? 'Pick a tile type' : 'Pick a tile id'));
-    right.querySelectorAll('.hexdb-tag-pick').forEach(btn => {
-      btn.addEventListener('click', () => _openTagPicker(btn.dataset.tagsField));
-    });
-    right.querySelectorAll('.hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (_selFilt < 0) return;
-        const bldObj = _data.buildings[_filtered[_selFilt]];
-        const field  = btn.dataset.tagsField;
-        const val    = btn.dataset.value;
-        if (Array.isArray(bldObj[field])) {
-          bldObj[field] = bldObj[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(bldObj);
-        }
+
+    _tagFieldHandles.forEach(h => h.destroy());
+    const tagFieldCfg = [
+      { field: 'availableTiles', disabled: !canBld || _isRoadLike(bld),
+        pickTitle: 'Pick tile ids and types', modalGroups: () => [['Types', _refs.types], ['Tiles', _refs.hexIds]] },
+      { field: 'canProduce', disabled: !canProd,
+        pickTitle: 'Pick tiles and buildings', modalGroups: () => [['Buildings', _refs.bldIds], ['Tiles', _refs.hexIds]] },
+      { field: 'availableTilesForProduce', disabled: !canProd,
+        pickTitle: 'Pick tile ids and types', modalGroups: () => [['Types', _refs.types], ['Tiles', _refs.hexIds]] },
+      { field: 'productionFacilities', disabled: !canPF },
+    ];
+    _tagFieldHandles = tagFieldCfg.map(cfg => {
+      const el = right.querySelector(`[data-tags-field="${cfg.field}"]`);
+      if (!el) return null;
+      return bindTagField(el, {
+        trim: true,
+        disabled: cfg.disabled,
+        values: () => Array.isArray(bld[cfg.field]) ? bld[cfg.field] : [],
+        onChange: next => { bld[cfg.field] = next; _autoSave(); _renderRecord(bld); },
+        validateAgainst: _TAG_LISTS[cfg.field] ? () => _refSetFor(cfg.field) : null,
+        onInvalidAdd: val => UI.toast(`⚠ "${val}" is not a known ${cfg.field === 'canProduce' ? 'tile or building id' : 'tile id or type'}: check the name`),
+        pickFrom: _TAG_LISTS[cfg.field] ? { datalistId: _TAG_LISTS[cfg.field], modal: { title: cfg.pickTitle, groups: cfg.modalGroups } } : undefined,
       });
-    });
+    }).filter(Boolean);
 
     // ── Wire resource blocks ──────────────────────────────────
     right.querySelectorAll('[data-res-field]').forEach(el => {

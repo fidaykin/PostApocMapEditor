@@ -113,7 +113,7 @@ test.describe('Buildings form: id suggestions and checks', () => {
     await expect(page.locator('input.hexdb-tag-input[data-tags-field="availableTiles"]')).toHaveAttribute('list', 'blddb-tile-any-list');
     await expect(page.locator('input.hexdb-tag-input[data-tags-field="canProduce"]')).toHaveAttribute('list', 'blddb-ref-id-list');
     const flagged = (field: string) => page.evaluate(f => [...document.querySelectorAll(`.hexdb-tags[data-tags-field="${f}"] .hexdb-tag`)]
-      .filter(t => (t as HTMLElement).style.border).map(t => t.firstChild!.textContent), field);
+      .filter(t => t.classList.contains('idfield-invalid')).map(t => t.firstChild!.textContent), field);
     expect(await flagged('availableTiles')).toEqual(['No_Such_Tile']);
     expect(await flagged('canProduce')).toEqual(['Ghost_1']);
   });
@@ -124,6 +124,28 @@ test.describe('Buildings form: id suggestions and checks', () => {
     await f.fill('FormTest_1   ');
     await f.blur();
     await expect(f).toHaveValue('FormTest_1');
+  });
+
+  test('an id that exists in a different package is still flagged unknown', async ({ page }) => {
+    await setup(page, { availableTiles: ['FormOther_1'], canProduce: ['FormOtherBld_1'] });
+    const flagged = (field: string) => page.evaluate(f => [...document.querySelectorAll(`.hexdb-tags[data-tags-field="${f}"] .hexdb-tag`)]
+      .filter(t => t.classList.contains('idfield-invalid')).map(t => t.firstChild!.textContent), field);
+    expect(await flagged('availableTiles')).toEqual(['FormOther_1']);
+    expect(await flagged('canProduce')).toEqual(['FormOtherBld_1']);
+  });
+
+  test('adding an unknown id to Available Tiles shows a toast warning, a known one does not', async ({ page }) => {
+    await setup(page);
+    await page.evaluate(() => { (window as any).__toasts = []; const t = UI.toast; UI.toast = (m: any) => { (window as any).__toasts.push(String(m)); return t.call(UI, m); }; });
+    const input = page.locator('input.hexdb-tag-input[data-tags-field="availableTiles"]');
+    await input.fill('No_Such_Tile');
+    await input.press('Enter');
+    expect(await page.evaluate(() => (window as any).__toasts)).toEqual(expect.arrayContaining([expect.stringContaining('No_Such_Tile')]));
+    await page.evaluate(() => { (window as any).__toasts = []; });
+    const input2 = page.locator('input.hexdb-tag-input[data-tags-field="availableTiles"]');
+    await input2.fill('FormHex_Plain_1');
+    await input2.press('Enter');
+    expect(await page.evaluate(() => (window as any).__toasts)).toEqual([]);
   });
 });
 
