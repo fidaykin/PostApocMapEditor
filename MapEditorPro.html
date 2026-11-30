@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "9ff50349";
+const COMMIT  = "baa572ed";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -23614,6 +23614,7 @@ const SttDB = (() => {
   let _data      = { version: 1, settlements: [] };
   let _clipboard = null;
   let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '' };
   let _filtered  = [];
@@ -23780,6 +23781,10 @@ const SttDB = (() => {
       _idFieldHandle.setInvalid(!stt.id || isDupe);
     }
 
+    _textKeyHandles.forEach(h => h.destroy());
+    const sttTextIdEl = document.getElementById('stt-f-textId');
+    _textKeyHandles = sttTextIdEl ? [bindIdField(sttTextIdEl, { trim: true, validate: keysDbValidate(() => sttTextIdEl.value) })] : [];
+
     const maxLvlEl = document.getElementById('stt-f-maxLevel');
     if (maxLvlEl) {
       maxLvlEl.addEventListener('change', () => {
@@ -23797,7 +23802,7 @@ const SttDB = (() => {
     const nv = id => { const el = g(id); return el ? (parseInt(el.value,10)||0) : 0; };
 
     stt.id             = iv('stt-f-id').trim();
-    stt.textId         = iv('stt-f-textId');
+    stt.textId         = iv('stt-f-textId').trim();
     stt.spriteName     = iv('stt-f-spriteName');
     stt.settlementType = iv('stt-f-settlementType');
     stt.biome          = iv('stt-f-biome');
@@ -23986,6 +23991,7 @@ const UpgDB = (() => {
 
   let _data     = { version: 1, upgrades: [] };
   let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt  = -1;
   let _filter   = { search: '', type: '', params: '' };
   let _filtered = [];
@@ -24291,6 +24297,10 @@ const UpgDB = (() => {
       _idFieldHandle.setInvalid(!upg.id || isDupeNow);
     }
 
+    _textKeyHandles.forEach(h => h.destroy());
+    const upgDescIdEl = document.getElementById('upg-f-descriptionId');
+    _textKeyHandles = upgDescIdEl ? [bindIdField(upgDescIdEl, { trim: true, validate: keysDbValidate(() => upgDescIdEl.value) })] : [];
+
     // Level target inputs
     right.querySelectorAll('[data-upg-lv]').forEach(el => {
       el.addEventListener('input', () => {
@@ -24376,7 +24386,7 @@ const UpgDB = (() => {
     const prevLevels = upg.upgradeLevels;
 
     upg.id            = (g('upg-f-id')?.value ?? '').trim();
-    upg.descriptionId = g('upg-f-descriptionId')?.value ?? '';
+    upg.descriptionId = (g('upg-f-descriptionId')?.value ?? '').trim();
     upg.upgradeType   = g('upg-f-upgradeType')?.value   ?? upg.upgradeType;
     upg.eventId       = g('upg-f-eventId')?.value       ?? '';
     upg.isRepeatable  = g('upg-f-isRepeatable')?.checked ?? false;

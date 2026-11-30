@@ -197,3 +197,37 @@ test.describe('Actions textId/idDescription: trim + validate against Keys DB (cl
     await expect(input).toHaveClass(/idfield-invalid/);
   });
 });
+
+test.describe('Settlements textId / Upgrades descriptionId: trim + validate against Keys DB (un-ticketed, same gap shape)', () => {
+  test('Settlements textId trims on blur and flags a non-existent key', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => LocalizationKeys.add('core_test_key', 'Core Test English', ''));
+    await page.evaluate(() => App.setMode('settlements'));
+    await page.evaluate(() => SttDB.add());
+
+    const input = page.locator('#stt-f-textId');
+    await input.fill('  core_test_key  ');
+    await input.blur();
+    await expect(input).toHaveValue('core_test_key');
+
+    await input.fill('no_such_key');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+
+  test('Upgrades descriptionId trims on blur and flags a non-existent key', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => LocalizationKeys.add('core_test_key', 'Core Test English', ''));
+    await page.evaluate(() => App.setMode('upgrades'));
+    await page.evaluate(() => UpgDB.add());
+
+    const input = page.locator('#upg-f-descriptionId');
+    await input.fill('  core_test_key  ');
+    await input.blur();
+    await expect(input).toHaveValue('core_test_key');
+
+    await input.fill('no_such_key');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+});
