@@ -95,3 +95,61 @@ test.describe('bindIdField: plain id fields trim on blur and resync the input (t
     expect(rec).toBeTruthy();
   });
 });
+
+test.describe('keysDbValidate (the bindIdField validate() contract, generalizing _keyHint)', () => {
+  async function setupWithKey(page: Page) {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => LocalizationKeys.add('core_test_key', 'Core Test English', ''));
+  }
+
+  test('returns ok with the English hint when the key exists', async ({ page }) => {
+    await setupWithKey(page);
+    const result = await page.evaluate(() => keysDbValidate(() => 'core_test_key')());
+    expect(result.state).toBe('ok');
+    expect(result.hint).toContain('Core Test English');
+  });
+
+  test('returns invalid when the key does not exist', async ({ page }) => {
+    await setupWithKey(page);
+    const result = await page.evaluate(() => keysDbValidate(() => 'no_such_key')());
+    expect(result.state).toBe('invalid');
+  });
+
+  test('returns unavailable when LocalizationKeys has not loaded any entries', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => { LocalizationKeys.getEntries().length = 0; });
+    const result = await page.evaluate(() => keysDbValidate(() => 'anything')());
+    expect(result.state).toBe('unavailable');
+  });
+});
+
+test.describe('Buildings textId/descIdleId/descBuildId migrated onto bindIdField + keysDbValidate', () => {
+  async function setup(page: Page) {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => LocalizationKeys.add('core_test_key', 'Core Test English', ''));
+    await seedBuildings(page, [{ id: 'CoreTest_KeyBld_1', type: 'Ground Building', buildingCategory: 'Standard', canBuild: true, availableTiles: [], spriteName: 'x' }]);
+    await page.evaluate(() => App.setMode('buildings'));
+    await page.locator('#bld-list .hexdb-list-row', { hasText: /^CoreTest_KeyBld_1$/ }).click();
+  }
+
+  test('typing an existing key shows the English hint, trims on blur, and saves', async ({ page }) => {
+    await setup(page);
+    const input = page.locator('#bld-f-textId');
+    await input.fill('  core_test_key  ');
+    await input.blur();
+    await expect(input).toHaveValue('core_test_key');
+    await expect(page.locator('#bld-f-textId + .idfield-hint')).toContainText('Core Test English');
+    const rec = await page.evaluate(() => BldDB.getAll().find((b: any) => b.id === 'CoreTest_KeyBld_1'));
+    expect(rec.textId).toBe('core_test_key');
+  });
+
+  test('typing an unknown key marks the field invalid', async ({ page }) => {
+    await setup(page);
+    const input = page.locator('#bld-f-descIdleId');
+    await input.fill('no_such_key');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+});

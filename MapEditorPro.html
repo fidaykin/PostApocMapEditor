@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "e75d79f6";
+const COMMIT  = "add74de1";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19244,9 +19244,17 @@ function bindIdField(el, opts) {
   hint.className = 'idfield-hint';
   el.insertAdjacentElement('afterend', hint);
 
-  function setInvalid(isInvalid, hintText) {
+  function setInvalid(isInvalid, hintHtml) {
     el.classList.toggle('idfield-invalid', !!isInvalid);
-    hint.textContent = hintText || '';
+    hint.innerHTML = hintHtml || '';
+  }
+
+  // Runs opts.validate live (every keystroke, not just on commit) so the hint/invalid state tracks
+  // what's typed the same way the fields it replaces always have (e.g. Buildings' _keyHint).
+  function runValidate() {
+    if (!opts.validate) return;
+    const r = opts.validate();
+    setInvalid(r.state === 'invalid', r.hint);
   }
 
   function commit() {
@@ -19258,17 +19266,41 @@ function bindIdField(el, opts) {
       }
     }
     if (opts.onCommit) opts.onCommit(el.value);
+    runValidate();
   }
 
+  function onKeydown(e) { if (e.key === 'Enter') commit(); }
+
+  el.addEventListener('input', runValidate);
   el.addEventListener('blur', commit);
-  el.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); });
+  el.addEventListener('keydown', onKeydown);
+  runValidate();
 
   function destroy() {
+    el.removeEventListener('input', runValidate);
     el.removeEventListener('blur', commit);
+    el.removeEventListener('keydown', onKeydown);
     hint.remove();
   }
 
   return { setInvalid, destroy };
+}
+
+// bindIdField's validate() adapter for fields that reference a Keys DB localization key
+// (generalizes Buildings' former _keyHint, so Actions/Settlements/Upgrades' textId/descriptionId
+// fields can reuse the same lookup instead of re-deriving it).
+function keysDbValidate(getValue) {
+  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return function () {
+    const val = getValue();
+    if (!val) return { state: 'ok', hint: '' };
+    const entries = LocalizationKeys.getEntries();
+    if (!entries.length) return { state: 'unavailable', hint: '<span style="color:#888">⚠ Keys file unavailable</span>' };
+    const entry = entries.find(e => e.key === val);
+    if (!entry) return { state: 'invalid', hint: '<span style="color:#f90">⚠ Key not found</span>' };
+    const enText = entry.en ? ` — <span style="color:var(--text);font-style:italic">${esc(entry.en)}</span>` : '';
+    return { state: 'ok', hint: `<span style="color:#4caf50">✓</span>${enText}` };
+  };
 }
 
 // ── HexDB Module ───────────────────────────────────────────
@@ -21834,6 +21866,7 @@ const BldDB = (() => {
   let _data      = { version: 1, buildings: [] };
   let _clipboard = null;
   let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '', type: '' };
   let _filtered  = [];
@@ -22042,17 +22075,6 @@ const BldDB = (() => {
   };
 
   function _resIcon(type) { return BLD_RES_ICONS[type] || '◆'; }
-
-  function _keyHint(val) {
-    if (!val) return '';
-    if (val !== val.trim()) return '<span style="color:#f90">⚠ Leading/trailing spaces</span>';
-    const entries = LocalizationKeys.getEntries();
-    if (!entries.length) return '<span style="color:#888">⚠ Keys file unavailable</span>';
-    const entry = entries.find(e => e.key === val);
-    if (!entry) return '<span style="color:#f90">⚠ Key not found</span>';
-    const enText = entry.en ? ` — <span style="color:var(--text);font-style:italic">${_esc(entry.en)}</span>` : '';
-    return `<span style="color:#4caf50">✓</span>${enText}`;
-  }
 
   // Roads V1: a road or a bridge is global; where it can be built is set in the Hex DB (Roads / Bridges block).
   function _isRoadLike(bld) { return !!bld && (!!bld.isRoad || bld.buildingCategory === 'Bridge'); }
@@ -22317,17 +22339,14 @@ const BldDB = (() => {
         <div class="hexdb-row"><span class="hexdb-label">TextId <span class="hexdb-info" title="Localisation key for display name. No leading/trailing spaces.">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-textId" type="text" value="${_esc(bld.textId)}" list="loc-keys-datalist">
-            <div id="bld-hint-textId" style="font-size:10px;margin-top:2px">${_keyHint(bld.textId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Desc Idle <span class="hexdb-info" title="Key shown when building is placed on map">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-descIdleId" type="text" value="${_esc(bld.descIdleId)}" list="loc-keys-datalist">
-            <div id="bld-hint-descIdleId" style="font-size:10px;margin-top:2px">${_keyHint(bld.descIdleId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Desc Build <span class="hexdb-info" title="Key shown when building can be built">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-descBuildId" type="text" value="${_esc(bld.descBuildId)}" list="loc-keys-datalist">
-            <div id="bld-hint-descBuildId" style="font-size:10px;margin-top:2px">${_keyHint(bld.descBuildId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Type <span class="hexdb-info" title="Ground Building · Water Building · Artefact (pre-placed, no road, permanent bonus, multi-tile)">ⓘ</span></span>
           <select class="hexdb-select" id="bld-f-type">
@@ -22775,12 +22794,11 @@ const BldDB = (() => {
     if (_idFieldHandle) _idFieldHandle.setInvalid(!bld.id || _isDupe(bld.id));
 
     // ── Wire text-key validation hints ───────────────────────
-    [['bld-f-textId','bld-hint-textId'],['bld-f-descIdleId','bld-hint-descIdleId'],['bld-f-descBuildId','bld-hint-descBuildId']].forEach(([inId, hintId]) => {
-      const inp  = g(inId);
-      const hint = g(hintId);
-      if (!inp || !hint) return;
-      inp.addEventListener('input', () => { hint.innerHTML = _keyHint(inp.value); });
-    });
+    _textKeyHandles.forEach(h => h.destroy());
+    _textKeyHandles = ['bld-f-textId', 'bld-f-descIdleId', 'bld-f-descBuildId'].map(inId => {
+      const inp = g(inId);
+      return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
+    }).filter(Boolean);
 
     // ── Wire toggles that trigger full re-render ──────────────
     const reRenderIds = [
