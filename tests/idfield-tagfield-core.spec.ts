@@ -153,3 +153,47 @@ test.describe('Buildings textId/descIdleId/descBuildId migrated onto bindIdField
     await expect(input).toHaveClass(/idfield-invalid/);
   });
 });
+
+test.describe('Actions textId/idDescription: trim + validate against Keys DB (closes the 4 remaining ticketed gaps)', () => {
+  async function setup(page: Page) {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => LocalizationKeys.add('core_test_key', 'Core Test English', ''));
+    await page.evaluate(() => App.setMode('actions'));
+    await page.evaluate(() => ActionsDB.add());
+  }
+
+  test('textId trims on blur', async ({ page }) => {
+    await setup(page);
+    const input = page.locator('#act-f-textId');
+    await input.fill('  core_test_key  ');
+    await input.blur();
+    await expect(input).toHaveValue('core_test_key');
+    const rec = await page.evaluate(() => ActionsDB.getAll()[0]);
+    expect(rec.textId).toBe('core_test_key');
+  });
+
+  test('textId flags a non-existent key', async ({ page }) => {
+    await setup(page);
+    const input = page.locator('#act-f-textId');
+    await input.fill('no_such_key');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+
+  test('idDescription trims on blur', async ({ page }) => {
+    await setup(page);
+    const input = page.locator('#act-f-idDescription');
+    await input.fill('  core_test_key  ');
+    await input.blur();
+    await expect(input).toHaveValue('core_test_key');
+    const rec = await page.evaluate(() => ActionsDB.getAll()[0]);
+    expect(rec.idDescription).toBe('core_test_key');
+  });
+
+  test('idDescription flags a non-existent key', async ({ page }) => {
+    await setup(page);
+    const input = page.locator('#act-f-idDescription');
+    await input.fill('no_such_key');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+});

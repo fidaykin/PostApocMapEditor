@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "add74de1";
+const COMMIT  = "9ff50349";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24635,6 +24635,7 @@ const ActionsDB = (() => {
 
   let _data     = { version: 1, actions: [] };
   let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt  = -1;
   let _filter   = { search: '', logic: '' };
   let _filtered = [];
@@ -24694,10 +24695,6 @@ const ActionsDB = (() => {
   function _idProblem(a) {
     if (!a.id || /\s/.test(a.id)) return 'ID is required, no spaces';
     if (_data.actions.some(o => o !== a && o.id === a.id)) return 'Duplicate ID';
-    return '';
-  }
-  function _textIdProblem(a) {
-    if (a.textId && a.textId !== a.textId.trim()) return 'Leading/trailing spaces';
     return '';
   }
 
@@ -24791,7 +24788,6 @@ const ActionsDB = (() => {
   function _renderRecord(a) {
     const right = document.getElementById('act-right');
     if (!right) return;
-    const textErr = _textIdProblem(a);
     const idOpts  = [..._refs.ids, ..._refs.types].map(v => `<option value="${_esc(v)}">`).join('');
     const hexOpts = _refs.ids.map(v => `<option value="${_esc(v)}">`).join('');
 
@@ -24810,8 +24806,7 @@ const ActionsDB = (() => {
               <input class="hexdb-input" id="act-f-id" value="${_esc(a.id)}"></div>
             <div class="hexdb-row"><span class="hexdb-label">Text ID</span>
               <input class="hexdb-input" id="act-f-textId" value="${_esc(a.textId)}" list="loc-keys-datalist"
-                style="border-color:${textErr ? '#e57373' : ''}" placeholder="localization key"></div>
-            ${textErr ? `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">${textErr}</span></div>` : ''}
+                placeholder="localization key"></div>
             <div class="hexdb-row"><span class="hexdb-label">ID Description</span>
               <input class="hexdb-input" id="act-f-idDescription" value="${_esc(a.idDescription)}" list="loc-keys-datalist"
                 placeholder="localization key"></div>
@@ -24892,8 +24887,8 @@ const ActionsDB = (() => {
     const g = id => document.getElementById(id);
     const onSimple = () => {
       a.id                 = (g('act-f-id')?.value ?? '').trim();
-      a.textId             = g('act-f-textId')?.value ?? '';
-      a.idDescription      = g('act-f-idDescription')?.value ?? '';
+      a.textId             = (g('act-f-textId')?.value ?? '').trim();
+      a.idDescription      = (g('act-f-idDescription')?.value ?? '').trim();
       const prevLogic      = a.logic;
       a.logic              = g('act-f-logic')?.value ?? a.logic;
       a.spriteName         = g('act-f-spriteName')?.value ?? '';
@@ -24913,6 +24908,12 @@ const ActionsDB = (() => {
     const actIdEl = g('act-f-id');
     _idFieldHandle = actIdEl ? bindIdField(actIdEl, { trim: true }) : null;
     if (_idFieldHandle) { const p = _idProblem(a); _idFieldHandle.setInvalid(!!p, p); }
+
+    _textKeyHandles.forEach(h => h.destroy());
+    _textKeyHandles = ['act-f-textId', 'act-f-idDescription'].map(inId => {
+      const inp = g(inId);
+      return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
+    }).filter(Boolean);
 
     right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,' +
       '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius,#act-f-minLevel').forEach(el => {
