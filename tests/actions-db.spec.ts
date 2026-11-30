@@ -242,6 +242,29 @@ test.describe('Actions tab: form fields', () => {
     await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
     expect((await rec(page)).additionalConditions).toEqual(['ActCoreTest_Hex_1']);
   });
+
+  test('ActionsDB.pickSprite() opens the shared picker scoped to the actions sprite folder (Actions are Common, no per-package folder)', async ({ page }) => {
+    await openActionsTab(page);
+    await page.evaluate(() => { (window as any).__opts = null; UI.showSpritePicker = (_cb: any, o: any) => { (window as any).__opts = o; }; });
+    await addAction(page);
+    await setField(page, 'act-f-spriteName', 'icon_existing.png');
+    await page.evaluate(() => ActionsDB.pickSprite());
+    const o = await page.evaluate(() => ({ ...(window as any).__opts, sprites: (window as any).__opts.getSprites() }));
+    expect(o.folder).toBe('packages/postapoc/sprites/actions');
+    expect(o.sprites).toContain('icon_existing.png');
+  });
+
+  test('Sprite Name has a Pick button that opens the picker and writes the chosen name back into the record', async ({ page }) => {
+    await openActionsTab(page);
+    await page.evaluate(() => {
+      UI.showSpritePicker = (cb: any) => { cb('picked_icon'); };
+    });
+    await addAction(page);
+    await openSections(page);
+    await page.locator('button[title="Pick sprite from actions folder"]').click();
+    expect((await rec(page)).spriteName).toBe('picked_icon');
+    await expect(page.locator('#act-f-spriteName')).toHaveValue('picked_icon');
+  });
 });
 
 test.describe('Actions tab: delete and persistence', () => {
