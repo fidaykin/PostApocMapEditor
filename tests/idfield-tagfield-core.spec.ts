@@ -278,3 +278,40 @@ test.describe('bindTagField (Hex DB Available Tiles field)', () => {
     await expect(page.locator('#tag-picker-modal')).toBeVisible();
   });
 });
+
+test.describe('Un-ticketed single-value gaps: destroyTransformTo (Hex DB, Buildings), Upgrades trigger', () => {
+  test('Hex DB destroyTransformTo flags a hex id that does not exist', async ({ page }) => {
+    await setup(page);
+    await page.locator('.hexdb-list-row', { hasText: /^CoreTest_Plain_1$/ }).click();
+    await page.locator('.hexdb-section-hdr[data-key="destroy"]').click();
+    const chk = page.locator('[data-field="canDestroy"]');
+    if (!(await chk.isChecked())) await chk.click();
+    const input = page.locator('[data-field="destroyTransformTo"]');
+    await input.fill('No_Such_Hex');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+
+  test('Buildings destroyTransformTo flags a hex id that does not exist', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await seedBuildings(page, [{ id: 'CoreTest_DestroyBld_1', type: 'Ground Building', buildingCategory: 'Standard', canBuild: true, canDestroy: true, destroyTransformToMode: 'HexID', destroyTransformTo: '', spriteName: 'x' }]);
+    await page.evaluate(() => App.setMode('buildings'));
+    await page.locator('#bld-list .hexdb-list-row', { hasText: /^CoreTest_DestroyBld_1$/ }).click();
+    const body = page.locator('.hexdb-section-body[data-sec="destroy"]');
+    if (!(await body.isVisible())) await page.locator('.hexdb-section-hdr[data-sec="destroy"]').click();
+    const input = page.locator('#bld-f-destroyTransformTo');
+    await input.fill('No_Such_Hex');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+
+  test('Upgrades trigger flags an upgrade id that does not exist', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => App.setMode('upgrades'));
+    await page.evaluate(() => UpgDB.add());
+    await page.locator('#upg-f-isGroup').check();
+    const input = page.locator('#upg-f-trigger');
+    await input.fill('No_Such_Upgrade');
+    await expect(input).toHaveClass(/idfield-invalid/);
+  });
+});

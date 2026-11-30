@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "eb1dfb27";
+const COMMIT  = "db9bc008";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19303,6 +19303,31 @@ function keysDbValidate(getValue) {
   };
 }
 
+// Generic "does this value exist in a known id set" adapter for bindIdField's validate() contract — no
+// "unavailable" state, unlike keysDbValidate, since the target database (Hex DB, Upgrades, ...) is always
+// loaded by the time these forms render.
+function idSetValidate(getValue, getKnownSet, notFoundHint) {
+  return function () {
+    const val = getValue();
+    if (!val) return { state: 'ok', hint: '' };
+    const known = getKnownSet();
+    if (!known.has(val)) return { state: 'invalid', hint: `<span style="color:#f90">⚠ ${notFoundHint || 'id not found'}</span>` };
+    return { state: 'ok', hint: '' };
+  };
+}
+
+// Hex DB's own id universe — used by Hex DB's destroyTransformTo (the only field this plan migrates that
+// targets hexes exclusively; Buildings' destroyTransformTo can also target a building id, so it validates
+// against its own wider ref set instead of this one — see Task 9's ruling in the SDD ledger).
+function hexDbValidate(getValue) {
+  return idSetValidate(getValue, () => new Set(HexDB.getAll().map(h => h.id)), 'Tile ID not found');
+}
+
+// Upgrades has no public getAll(); getKnownIds is supplied by UpgDB's own wiring closure.
+function upgradesValidate(getValue, getKnownIds) {
+  return idSetValidate(getValue, () => new Set(getKnownIds()), 'Upgrade ID not found');
+}
+
 // Shared searchable checklist modal for picking several ids/types at once (flat or grouped under a
 // heading). Used by bindTagField's pickFrom.modal; a single implementation so no tab keeps its own copy.
 function _openPickModal(opts) {
@@ -19427,6 +19452,7 @@ const HexDB = (() => {
   let _clipboard   = null;
   let _idFieldHandle = null;
   let _tagFieldHandles = [];
+  let _textKeyHandles = [];
   let _selFilt     = -1;    // selected index in _filtered
   let _filter      = { search: '', biome: '', type: '' };
   let _filtered    = [];    // indices into _data.hexes
@@ -20483,7 +20509,7 @@ const HexDB = (() => {
     const destroyBody = [
       _checkRow('canDestroy', canDes, 'hex can be destroyed'),
       _row('Transform to', canDes
-        ? `<input class="hexdb-input" list="hexdb-id-list"
+        ? `<input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list"
              data-field="destroyTransformTo" style="width:200px"
              value="${_esc(hex.destroyTransformTo ?? 'Plains_1')}">`
         : `<input class="hexdb-input" value="Unbreakable"
@@ -20670,6 +20696,10 @@ const HexDB = (() => {
     if (_idFieldHandle) _idFieldHandle.destroy();
     const idEl = document.getElementById('hexdb-id');
     _idFieldHandle = idEl ? bindIdField(idEl, { trim: true }) : null;
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const destroyToEl = document.getElementById('hexdb-destroyTransformTo');
+    _textKeyHandles = destroyToEl ? [bindIdField(destroyToEl, { trim: true, validate: hexDbValidate(() => destroyToEl.value) })] : [];
 
     // ── Wire Type select → WATER EXITS block follows the type ─
     // Registered after the generic _readRecord listeners above, so the typed values are already saved.
@@ -22837,6 +22867,8 @@ const BldDB = (() => {
       const inp = g(inId);
       return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
     }).filter(Boolean);
+    const destroyToEl = g('bld-f-destroyTransformTo');
+    if (destroyToEl) _textKeyHandles.push(bindIdField(destroyToEl, { trim: true, validate: idSetValidate(() => destroyToEl.value, () => _refSetFor('canProduce'), 'Tile/Building ID not found') }));
 
     // ── Wire toggles that trigger full re-render ──────────────
     const reRenderIds = [
@@ -24329,6 +24361,8 @@ const UpgDB = (() => {
     _textKeyHandles.forEach(h => h.destroy());
     const upgDescIdEl = document.getElementById('upg-f-descriptionId');
     _textKeyHandles = upgDescIdEl ? [bindIdField(upgDescIdEl, { trim: true, validate: keysDbValidate(() => upgDescIdEl.value) })] : [];
+    const triggerEl = document.getElementById('upg-f-trigger');
+    if (triggerEl) _textKeyHandles.push(bindIdField(triggerEl, { trim: true, validate: upgradesValidate(() => triggerEl.value, () => _data.upgrades.map(u => u.id)) }));
 
     // Level target inputs
     right.querySelectorAll('[data-upg-lv]').forEach(el => {
