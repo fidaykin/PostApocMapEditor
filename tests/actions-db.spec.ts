@@ -68,7 +68,7 @@ test.describe('Actions tab: form fields', () => {
     await expect(page.locator('#act-list .hexdb-list-id')).toHaveText('action_test_one');
   });
 
-  test('switching Logic to Forced Transform To reveals its field; switching back hides it', async ({ page }) => {
+  test('switching Logic to Forced Transform To reveals its row (mode defaults to Parents); switching back hides it', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
     await openSections(page);
@@ -77,13 +77,66 @@ test.describe('Actions tab: form fields', () => {
     await page.locator('#act-f-logic').selectOption('ForcedTransformTo');
     await expect(page.locator('#act-row-forcedTransformTo')).toBeVisible();
     expect((await rec(page)).logic).toBe('ForcedTransformTo');
+    expect((await rec(page)).forcedTransformToMode).toBe('Parents');
+    await expect(page.locator('#act-f-forcedTransformTo')).toBeHidden();
 
+    await page.locator('#act-f-forcedTransformToMode').selectOption('HexID');
+    await expect(page.locator('#act-f-forcedTransformTo')).toBeVisible();
     await setField(page, 'act-f-forcedTransformTo', 'Plain_1');
     expect((await rec(page)).forcedTransformTo).toBe('Plain_1');
 
     await page.locator('#act-f-logic').selectOption('Destroy');
     await expect(page.locator('#act-row-forcedTransformTo')).toBeHidden();
     expect((await rec(page)).logic).toBe('Destroy');
+  });
+
+  test('Forced Transform To: Parents mode never flags the HexID field invalid, even with a stale value (hidden field is ignored)', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+
+    await page.locator('#act-f-logic').selectOption('ForcedTransformTo');
+    await page.locator('#act-f-forcedTransformToMode').selectOption('HexID');
+    await setField(page, 'act-f-forcedTransformTo', 'No_Such_Tile');
+    await expect(page.locator('#act-f-forcedTransformTo')).toHaveClass(/idfield-invalid/);
+
+    await page.locator('#act-f-forcedTransformToMode').selectOption('Parents');
+    const field = page.locator('#act-f-forcedTransformTo');
+    await expect(field).toBeHidden();
+    await expect(field).not.toHaveClass(/idfield-invalid/);
+    expect((await rec(page)).forcedTransformToMode).toBe('Parents');
+  });
+
+  test('Probability: defaults to 1, clamps to [0,1], empty resets to 1', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    expect((await rec(page)).probability).toBe(1);
+
+    await setField(page, 'act-f-probability', '0.3');
+    expect((await rec(page)).probability).toBe(0.3);
+
+    await setField(page, 'act-f-probability', '5');
+    expect((await rec(page)).probability).toBe(1);
+
+    await setField(page, 'act-f-probability', '-2');
+    expect((await rec(page)).probability).toBe(0);
+
+    await setField(page, 'act-f-probability', '');
+    expect((await rec(page)).probability).toBe(1);
+  });
+
+  test('Time (turns): defaults to 0, fractions round, negative clamps to 0', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    expect((await rec(page)).time).toBe(0);
+
+    await setField(page, 'act-f-time', '3.6');
+    expect((await rec(page)).time).toBe(4);
+
+    await setField(page, 'act-f-time', '-5');
+    expect((await rec(page)).time).toBe(0);
   });
 
   test('Radius and Min Level: fractions and empty are cleaned (in the record), negative clamps to 0', async ({ page }) => {
@@ -205,15 +258,24 @@ test.describe('Actions tab: delete and persistence', () => {
     expect(await page.evaluate(() => ActionsDB.getAll().length)).toBe(0);
   });
 
-  test('ActionsDB.getJson() round-trips minLevel and every other MVP field', async ({ page }) => {
+  test('ActionsDB.getJson() round-trips minLevel, probability, time and forcedTransformToMode/Id', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
     await setField(page, 'act-f-id', 'action_roundtrip');
     await setField(page, 'act-f-minLevel', '5');
+    await page.locator('#act-f-logic').selectOption('ForcedTransformTo');
+    await page.locator('#act-f-forcedTransformToMode').selectOption('HexID');
+    await setField(page, 'act-f-forcedTransformTo', 'Plain_1');
+    await setField(page, 'act-f-probability', '0.5');
+    await setField(page, 'act-f-time', '3');
 
     const parsed = await page.evaluate(() => JSON.parse(ActionsDB.getJson()));
     const a = parsed.actions.find((x: any) => x.id === 'action_roundtrip');
     expect(a.minLevel).toBe(5);
+    expect(a.forcedTransformToMode).toBe('HexID');
+    expect(a.forcedTransformTo).toBe('Plain_1');
+    expect(a.probability).toBe(0.5);
+    expect(a.time).toBe(3);
 
     await page.evaluate(json => ActionsDB.load(json), JSON.stringify(parsed));
     const reloaded = await page.evaluate(() => ActionsDB.getAll().find((x: any) => x.id === 'action_roundtrip'));
