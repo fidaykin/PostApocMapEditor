@@ -20,7 +20,8 @@
       "premiumPrice": 0,
       "forcedTransformTo": "",
       "radius": 0,
-      "additionalConditions": []
+      "additionalConditions": [],
+      "minLevel": 0
     },
     {
       "id": "action_geothermal_test",
@@ -41,7 +42,38 @@
       "premiumPrice": 0,
       "forcedTransformTo": "Rift_1",
       "radius": 0,
-      "additionalConditions": []
+      "additionalConditions": [],
+      "minLevel": 0
+    },
+    {
+      "id": "NewAction_3",
+      "textId": "btn_close",
+      "idDescription": "btn_confirm",
+      "type": "Actions",
+      "logic": "ForcedTransformTo",
+      "spriteName": "",
+      "availableTiles": [
+        "Rubble"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10
+        },
+        {
+          "type": "Gold",
+          "amount": 50
+        },
+        {
+          "type": "Gold",
+          "amount": 0
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformTo": "SHs_Decameroon_Lava_Plain_1",
+      "radius": 0,
+      "additionalConditions": [],
+      "minLevel": 0
     }
   ]
 }
