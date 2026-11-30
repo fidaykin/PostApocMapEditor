@@ -231,3 +231,50 @@ test.describe('Settlements textId / Upgrades descriptionId: trim + validate agai
     await expect(input).toHaveClass(/idfield-invalid/);
   });
 });
+
+test.describe('bindTagField (Hex DB Available Tiles field)', () => {
+  async function setupTagField(page: Page) {
+    await setup(page, [
+      { id: 'CoreTag_Known_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 },
+    ]);
+    await page.locator('.hexdb-list-row', { hasText: /^CoreTest_Plain_1$/ }).click();
+    await page.locator('.hexdb-section-hdr[data-key="build"]').click();
+    const canBuild = page.locator('[data-field="canBuild"]');
+    if (!(await canBuild.isChecked())) await canBuild.click();
+    return page.locator('[data-tags-field="buildAvailableTiles"]');
+  }
+
+  test('trims a value on Enter before adding the chip', async ({ page }) => {
+    const container = await setupTagField(page);
+    const input = container.locator('.hexdb-tag-input');
+    await input.fill('  CoreTag_Known_1  ');
+    await input.press('Enter');
+    await expect(container.locator('.hexdb-tag', { hasText: 'CoreTag_Known_1' })).toBeVisible();
+    const rec = await page.evaluate(() => HexDB.getAll().find((h: any) => h.id === 'CoreTest_Plain_1'));
+    expect(rec.buildAvailableTiles).toEqual(['CoreTag_Known_1']);
+  });
+
+  test('marks a chip invalid when its id is not in validateAgainst()', async ({ page }) => {
+    const container = await setupTagField(page);
+    const input = container.locator('.hexdb-tag-input');
+    await input.fill('No_Such_Tile');
+    await input.press('Enter');
+    await expect(container.locator('.hexdb-tag', { hasText: 'No_Such_Tile' })).toHaveClass(/idfield-invalid/);
+  });
+
+  test('Hex DB Available Tiles field now has a Pick button', async ({ page }) => {
+    const container = await setupTagField(page);
+    await expect(container.locator('.hexdb-tag-pick')).toBeVisible();
+  });
+
+  test('removing the last chip leaves no stale DOM and the Pick modal still opens', async ({ page }) => {
+    const container = await setupTagField(page);
+    const input = container.locator('.hexdb-tag-input');
+    await input.fill('CoreTag_Known_1');
+    await input.press('Enter');
+    await container.locator('.hexdb-tag-remove').click();
+    await expect(container.locator('.hexdb-tag')).toHaveCount(0);
+    await container.locator('.hexdb-tag-pick').click();
+    await expect(page.locator('#tag-picker-modal')).toBeVisible();
+  });
+});

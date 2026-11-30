@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "baa572ed";
+const COMMIT  = "a47da768";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19303,6 +19303,115 @@ function keysDbValidate(getValue) {
   };
 }
 
+// Shared searchable checklist modal for picking several ids/types at once (flat or grouped under a
+// heading). Used by bindTagField's pickFrom.modal; a single implementation so no tab keeps its own copy.
+function _openPickModal(opts) {
+  const groups = opts.groups; // [[title, ids[]], ...] — title '' renders no heading
+  const chosen = opts.chosen; // mutable Set, shared with the caller
+  const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
+  const root = T('div', null, { id: 'tag-picker-body' });
+  const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', style: 'width:100%;margin-bottom:6px' });
+  const box = T('div', null, { style: 'max-height:320px;overflow:auto' });
+  root.append(search, box);
+  const rows = [];
+  for (const [title, ids] of groups) {
+    if (title) box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
+    for (const id of ids) {
+      const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
+      const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
+      cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
+      lab.append(cb, T('span', id));
+      box.appendChild(lab);
+      rows.push([id, lab]);
+    }
+  }
+  search.oninput = () => { const q = search.value.trim().toLowerCase(); for (const [id, lab] of rows) lab.style.display = !q || id.toLowerCase().includes(q) ? '' : 'none'; };
+  let m;
+  m = UI.showModal({ id: 'tag-picker-modal', title: opts.title || 'Pick', body: root, modal: true,
+    actions: [
+      { label: 'Cancel', onClick: () => m.close('cancel') },
+      { label: 'Apply', primary: true, onClick: () => { opts.onApply(chosen); m.close('applied'); } },
+    ] });
+}
+
+// bindTagField: the one chip/tag add+remove+trim+invalid-state mechanism for multi-value id/reference
+// fields, replacing the per-tab copies the 2026-11-30 audit found (Hex DB's _sourceTagsHTML, Buildings'
+// _tagsHTML, Actions' own copy). bindTagField owns rendering of containerEl's contents; the caller
+// supplies an empty container (data-tags-field markup, no children) for it to fill.
+function bindTagField(containerEl, opts) {
+  opts = opts || {};
+  function currentValues() { return (opts.values ? opts.values() : []) || []; }
+
+  function render() {
+    const values = currentValues();
+    const known = opts.validateAgainst ? opts.validateAgainst() : null;
+    containerEl.innerHTML = '';
+    values.forEach(v => {
+      const bad = known && !known.has(v);
+      const chip = document.createElement('span');
+      chip.className = 'hexdb-tag' + (bad ? ' idfield-invalid' : '');
+      if (bad) chip.title = 'Unknown id or type: check the name';
+      chip.appendChild(document.createTextNode(v));
+      if (!opts.disabled) {
+        const rm = document.createElement('button');
+        rm.className = 'hexdb-tag-remove';
+        rm.textContent = '✕';
+        rm.addEventListener('click', () => {
+          if (opts.onChange) opts.onChange(currentValues().filter(x => x !== v));
+        });
+        chip.appendChild(rm);
+      }
+      containerEl.appendChild(chip);
+    });
+
+    if (opts.disabled) return;
+
+    const input = document.createElement('input');
+    input.className = 'hexdb-tag-input';
+    input.placeholder = 'type ID + Enter';
+    if (opts.pickFrom && opts.pickFrom.datalistId) input.setAttribute('list', opts.pickFrom.datalistId);
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      let val = input.value;
+      if (opts.trim) val = val.trim();
+      if (!val) return;
+      const cur = currentValues();
+      if (!cur.includes(val) && opts.onChange) opts.onChange([...cur, val]);
+      input.value = '';
+    });
+    containerEl.appendChild(input);
+
+    if (opts.pickFrom && opts.pickFrom.modal) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hexdb-tool-btn hexdb-tag-pick';
+      btn.title = opts.pickFrom.modal.title || 'Pick from the list';
+      btn.textContent = 'Pick…';
+      btn.addEventListener('click', () => {
+        const raw = opts.pickFrom.modal.groups();
+        const groups = (raw.length && typeof raw[0] === 'string') ? [['', raw]] : raw;
+        _openPickModal({
+          title: opts.pickFrom.modal.title,
+          groups,
+          chosen: new Set(currentValues()),
+          onApply: chosenSet => {
+            const all = new Set(groups.flatMap(([, ids]) => ids));
+            const cur = currentValues();
+            const kept = cur.filter(v => !all.has(v));
+            if (opts.onChange) opts.onChange([...kept, ...[...chosenSet].filter(v => all.has(v))]);
+          },
+        });
+      });
+      containerEl.appendChild(btn);
+    }
+  }
+
+  render();
+  function destroy() { containerEl.innerHTML = ''; }
+  return { destroy };
+}
+
 // ── HexDB Module ───────────────────────────────────────────
 const HexDB = (() => {
   const FILTER_CATS = ['FilterTerrain','FilterResource','FilterWater','FilterSettlement','FilterHazard'];
@@ -19311,6 +19420,7 @@ const HexDB = (() => {
   let _data        = { version: 1, common: { goldPerTap: 10 }, hexes: [] };
   let _clipboard   = null;
   let _idFieldHandle = null;
+  let _tagFieldHandles = [];
   let _selFilt     = -1;    // selected index in _filtered
   let _filter      = { search: '', biome: '', type: '' };
   let _filtered    = [];    // indices into _data.hexes
@@ -19606,17 +19716,9 @@ const HexDB = (() => {
   }
 
   // ── Tags input helper (Source field) ─────────────────────
-  function _sourceTagsHTML(fieldName, values, disabled) {
-    const dis = disabled ? ' disabled' : '';
-    const tags = (values || []).map(v =>
-      `<span class="hexdb-tag">${_esc(v)}<button class="hexdb-tag-remove"
-         data-tags-field="${fieldName}" data-value="${_esc(v)}"${dis}>✕</button></span>`
-    ).join('');
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}"
-        placeholder="type ID + Enter"${dis}>
-    </div>`;
+  // Empty placeholder: bindTagField (wired in _renderRecord) fills it.
+  function _sourceTagsHTML(fieldName) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}"></div>`;
   }
 
   // Read-only Source (Destroy block): every Action whose Available Tiles includes this tile's
@@ -20405,7 +20507,7 @@ const HexDB = (() => {
          <label style="${canBld ? '' : 'color:var(--muted)'}">Need Road</label>
        </div>`,
       _row('Available Tiles',
-        _sourceTagsHTML('buildAvailableTiles', hex.buildAvailableTiles ?? [], !canBld),
+        _sourceTagsHTML('buildAvailableTiles'),
         'Tile IDs on which this building can be placed (empty = any tile)'),
       _row('MinLevel',
         `<input class="hexdb-input" type="number" step="1" min="0"
@@ -20637,34 +20739,17 @@ const HexDB = (() => {
       });
     }
 
-    // ── Wire Source tags input ────────────────────────────────
-    document.querySelectorAll('#hexdb-right .hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val || _selFilt < 0) return;
-        const h = _data.hexes[_filtered[_selFilt]];
-        const field = input.dataset.tagsField;
-        if (!Array.isArray(h[field])) h[field] = [];
-        if (!h[field].includes(val)) h[field].push(val);
-        _autoSave();
-        _renderRecord(h);
-      });
-    });
-    document.querySelectorAll('#hexdb-right .hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (_selFilt < 0) return;
-        const h = _data.hexes[_filtered[_selFilt]];
-        const field = btn.dataset.tagsField;
-        const val   = btn.dataset.value;
-        if (Array.isArray(h[field])) {
-          h[field] = h[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(h);
-        }
-      });
-    });
+    // ── Wire Available Tiles tags field ────────────────────────
+    _tagFieldHandles.forEach(h => h.destroy());
+    const availTilesEl = document.getElementById('hexdb-right')?.querySelector('[data-tags-field="buildAvailableTiles"]');
+    _tagFieldHandles = availTilesEl ? [bindTagField(availTilesEl, {
+      trim: true,
+      disabled: !canBld,
+      values: () => Array.isArray(hex.buildAvailableTiles) ? hex.buildAvailableTiles : [],
+      onChange: next => { hex.buildAvailableTiles = next; _autoSave(); _renderRecord(hex); },
+      validateAgainst: () => new Set(_data.hexes.map(h => h.id)),
+      pickFrom: { datalistId: 'hexdb-id-list', modal: { title: 'Pick tile ids', groups: () => _data.hexes.map(h => h.id) } },
+    })] : [];
 
     // ── Wire resource block ───────────────────────────────────
     document.querySelectorAll('#hexdb-right [data-res-field]').forEach(el => {
