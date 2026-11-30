@@ -1172,6 +1172,7 @@ body.mode-common #map-io    { display: none; }
 .idfield-invalid { border-color: #e55 !important; }
 .idfield-hint { font-size: 11px; display: block; }
 .idfield-hint:empty { display: none; }
+.idfield-invalid + .idfield-hint { color: #e57373; }
 .hexdb-checkbox-row { display: flex; align-items: center; gap: 8px; }
 .hexdb-checkbox-row label { font-size: 12px; color: var(--muted); }
 .hexdb-roads { display: flex; flex-direction: column; gap: 6px; }
@@ -2873,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.11.30";
-const COMMIT  = "a95f843e";
+const COMMIT  = "e75d79f6";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -21832,6 +21833,7 @@ const BldDB = (() => {
 
   let _data      = { version: 1, buildings: [] };
   let _clipboard = null;
+  let _idFieldHandle = null;
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '', type: '' };
   let _filtered  = [];
@@ -22307,9 +22309,7 @@ const BldDB = (() => {
         <div class="hexdb-row"><span class="hexdb-label">Id *</span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-id" type="text" value="${_esc(bld.id)}"
-              style="border-color:${!bld.id || _isDupe(bld.id) ? '#e57373' : ''}"
-              title="${_esc(_crossPackageNote(bld, _filtered[_selFilt]))}"
-              onblur="this.value=this.value.trim();this.dispatchEvent(new Event('change',{bubbles:true}))">
+              title="${_esc(_crossPackageNote(bld, _filtered[_selFilt]))}">
             <small style="color:#888;font-size:0.8em">Format: TypeName_Number (e.g. Plain_1, Forest_2)</small>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Package</span>
@@ -22769,6 +22769,11 @@ const BldDB = (() => {
     // The id decides the package: registered after _readRecord, so the typed id is already saved.
     document.getElementById('bld-f-id')?.addEventListener('change', _movePackageByPrefix);
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const bldIdEl = document.getElementById('bld-f-id');
+    _idFieldHandle = bldIdEl ? bindIdField(bldIdEl, { trim: true }) : null;
+    if (_idFieldHandle) _idFieldHandle.setInvalid(!bld.id || _isDupe(bld.id));
+
     // ── Wire text-key validation hints ───────────────────────
     [['bld-f-textId','bld-hint-textId'],['bld-f-descIdleId','bld-hint-descIdleId'],['bld-f-descBuildId','bld-hint-descBuildId']].forEach(([inId, hintId]) => {
       const inp  = g(inId);
@@ -23128,7 +23133,7 @@ const BldDB = (() => {
     if (idEl) {
       const isDupe = _data.buildings.some((b, i) =>
         b.id === bld.id && i !== _filtered[_selFilt] && b.package === bld.package);
-      idEl.style.borderColor = (!bld.id || isDupe) ? '#e57373' : '';
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!bld.id || isDupe);
       idEl.title = _crossPackageNote(bld, _filtered[_selFilt]);
     }
     _autoSave();
@@ -23590,6 +23595,7 @@ const SttDB = (() => {
 
   let _data      = { version: 1, settlements: [] };
   let _clipboard = null;
+  let _idFieldHandle = null;
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '' };
   let _filtered  = [];
@@ -23702,8 +23708,7 @@ const SttDB = (() => {
       <div class="hexdb-section-hdr" data-sec="main">${collapsed('main')} MAIN</div>
       <div class="hexdb-section-body" data-sec="main" style="display:${bodyDisplay('main')}">
         <div class="hexdb-row"><label>Id *</label>
-          <input id="stt-f-id" type="text" value="${_esc(stt.id)}"
-            style="border-color:${!stt.id || _data.settlements.some((b,i)=>b.id===stt.id&&i!==_filtered[_selFilt])?'#e57373':''}"></div>
+          <input id="stt-f-id" type="text" value="${_esc(stt.id)}"></div>
         <div class="hexdb-row"><label>TextId</label>
           <input id="stt-f-textId" type="text" value="${_esc(stt.textId)}" list="loc-keys-datalist"></div>
         <div class="hexdb-row"><label>SpriteName</label>
@@ -23749,6 +23754,14 @@ const SttDB = (() => {
       el.addEventListener('change', () => _readRecord());
     });
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const sttIdEl = document.getElementById('stt-f-id');
+    _idFieldHandle = sttIdEl ? bindIdField(sttIdEl, { trim: true }) : null;
+    if (_idFieldHandle) {
+      const isDupe = _data.settlements.some((b, i) => b.id === stt.id && i !== _filtered[_selFilt]);
+      _idFieldHandle.setInvalid(!stt.id || isDupe);
+    }
+
     const maxLvlEl = document.getElementById('stt-f-maxLevel');
     if (maxLvlEl) {
       maxLvlEl.addEventListener('change', () => {
@@ -23765,7 +23778,7 @@ const SttDB = (() => {
     const iv = id => { const el = g(id); return el ? el.value : ''; };
     const nv = id => { const el = g(id); return el ? (parseInt(el.value,10)||0) : 0; };
 
-    stt.id             = iv('stt-f-id');
+    stt.id             = iv('stt-f-id').trim();
     stt.textId         = iv('stt-f-textId');
     stt.spriteName     = iv('stt-f-spriteName');
     stt.settlementType = iv('stt-f-settlementType');
@@ -23790,10 +23803,9 @@ const SttDB = (() => {
     const row = document.querySelector(`#stt-list .hexdb-list-row[data-filt-idx="${_selFilt}"]`);
     if (row) row.querySelector('.hexdb-list-id').textContent = stt.id || '(no id)';
 
-    const idEl = g('stt-f-id');
-    if (idEl) {
+    if (_idFieldHandle) {
       const isDupe = _data.settlements.some((b,i) => b.id===stt.id && i!==_filtered[_selFilt]);
-      idEl.style.borderColor = (!stt.id || isDupe) ? '#e57373' : '';
+      _idFieldHandle.setInvalid(!stt.id || isDupe);
     }
     _autoSave();
   }
@@ -23955,6 +23967,7 @@ const UpgDB = (() => {
   };
 
   let _data     = { version: 1, upgrades: [] };
+  let _idFieldHandle = null;
   let _selFilt  = -1;
   let _filter   = { search: '', type: '', params: '' };
   let _filtered = [];
@@ -24094,8 +24107,6 @@ const UpgDB = (() => {
 
     const isEvents  = upg.upgradeType !== 'Regular';
     const isPerm    = upg.upgradeType === 'Events Permanents';
-    const isDupe    = id => _data.upgrades.some(
-      (u, i) => u.id === id && i !== _filtered[_selFilt]);
 
     const idOpts = _data.upgrades.map(u => `<option value="${_esc(u.id)}">`).join('');
 
@@ -24130,8 +24141,7 @@ const UpgDB = (() => {
           <div class="hexdb-section-hdr" data-sec="main">▼ MAIN</div>
           <div class="hexdb-section-body" data-sec="main">
             <div class="hexdb-row"><span class="hexdb-label">ID *</span>
-              <input class="hexdb-input" id="upg-f-id" value="${_esc(upg.id)}"
-                style="border-color:${!upg.id || isDupe(upg.id) ? '#e57373' : ''}">
+              <input class="hexdb-input" id="upg-f-id" value="${_esc(upg.id)}">
             </div>
             <div class="hexdb-row"><span class="hexdb-label">Description ID</span>
               <input class="hexdb-input" id="upg-f-descriptionId"
@@ -24254,6 +24264,14 @@ const UpgDB = (() => {
       el.addEventListener('input',  _readRecord);
       el.addEventListener('change', _readRecord);
     });
+
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const upgIdEl = document.getElementById('upg-f-id');
+    _idFieldHandle = upgIdEl ? bindIdField(upgIdEl, { trim: true }) : null;
+    if (_idFieldHandle) {
+      const isDupeNow = _data.upgrades.some((u, i) => u.id === upg.id && i !== _filtered[_selFilt]);
+      _idFieldHandle.setInvalid(!upg.id || isDupeNow);
+    }
 
     // Level target inputs
     right.querySelectorAll('[data-upg-lv]').forEach(el => {
@@ -24390,10 +24408,9 @@ const UpgDB = (() => {
     s('upg-row-trigger',     upg.isGroup);
 
     // Update ID uniqueness border
-    const idEl = g('upg-f-id');
-    if (idEl) {
+    if (_idFieldHandle) {
       const isDupe = _data.upgrades.some((u, i) => u.id === upg.id && i !== _filtered[_selFilt]);
-      idEl.style.borderColor = (!upg.id || isDupe) ? '#e57373' : '';
+      _idFieldHandle.setInvalid(!upg.id || isDupe);
     }
 
     // Refresh list row label
@@ -24599,6 +24616,7 @@ const ActionsDB = (() => {
   function _resIcon(t) { return PRICE_ICONS[t] || '◆'; }
 
   let _data     = { version: 1, actions: [] };
+  let _idFieldHandle = null;
   let _selFilt  = -1;
   let _filter   = { search: '', logic: '' };
   let _filtered = [];
@@ -24656,7 +24674,7 @@ const ActionsDB = (() => {
   // Validation shown next to the field; publish still goes through GitHubSync.publishCommon's
   // own confirm step, but a bad record is flagged here as the designer types (D-47, п. 1 model).
   function _idProblem(a) {
-    if (!a.id || a.id !== a.id.trim() || /\s/.test(a.id)) return 'ID is required, no spaces';
+    if (!a.id || /\s/.test(a.id)) return 'ID is required, no spaces';
     if (_data.actions.some(o => o !== a && o.id === a.id)) return 'Duplicate ID';
     return '';
   }
@@ -24755,7 +24773,6 @@ const ActionsDB = (() => {
   function _renderRecord(a) {
     const right = document.getElementById('act-right');
     if (!right) return;
-    const idErr   = _idProblem(a);
     const textErr = _textIdProblem(a);
     const idOpts  = [..._refs.ids, ..._refs.types].map(v => `<option value="${_esc(v)}">`).join('');
     const hexOpts = _refs.ids.map(v => `<option value="${_esc(v)}">`).join('');
@@ -24772,8 +24789,7 @@ const ActionsDB = (() => {
           <div class="hexdb-section-hdr" data-sec="main">▼ MAIN INFO</div>
           <div class="hexdb-section-body" data-sec="main">
             <div class="hexdb-row"><span class="hexdb-label">ID *</span>
-              <input class="hexdb-input" id="act-f-id" value="${_esc(a.id)}" style="border-color:${idErr ? '#e57373' : ''}"></div>
-            ${idErr ? `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">${idErr}</span></div>` : ''}
+              <input class="hexdb-input" id="act-f-id" value="${_esc(a.id)}"></div>
             <div class="hexdb-row"><span class="hexdb-label">Text ID</span>
               <input class="hexdb-input" id="act-f-textId" value="${_esc(a.textId)}" list="loc-keys-datalist"
                 style="border-color:${textErr ? '#e57373' : ''}" placeholder="localization key"></div>
@@ -24868,11 +24884,18 @@ const ActionsDB = (() => {
       a.radius             = Math.max(0, Math.round(parseFloat(g('act-f-radius')?.value) || 0));
       a.minLevel           = Math.max(0, Math.round(parseFloat(g('act-f-minLevel')?.value) || 0));
       _autoSave();
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!!_idProblem(a), _idProblem(a));
       if (a.logic !== prevLogic) { _buildList(); _renderRecord(a); return; }
       const row = g('act-row-forcedTransformTo');
       if (row) row.style.display = a.logic === 'ForcedTransformTo' ? '' : 'none';
       _refreshListRow();
     };
+
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const actIdEl = g('act-f-id');
+    _idFieldHandle = actIdEl ? bindIdField(actIdEl, { trim: true }) : null;
+    if (_idFieldHandle) { const p = _idProblem(a); _idFieldHandle.setInvalid(!!p, p); }
+
     right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,' +
       '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius,#act-f-minLevel').forEach(el => {
       el.addEventListener('input', onSimple);

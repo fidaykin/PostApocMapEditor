@@ -318,7 +318,7 @@ test('an id that exists in a different package is still flagged unknown', ...);
 Run: `npx playwright test tests/building-form-validation.spec.ts`
 Expected: PASS (this is the baseline — not a RED step, since the behavior already exists; it is the regression fence for Step 4).
 
-- [ ] **Step 3: Replace `_tagsHTML`'s rendering and wiring with `bindTagField`**, passing `validateAgainst: () => _refSetFor(field)` (unchanged function) and `pickFrom: { datalistId: _TAG_LISTS[fieldName], modal: { groups: () => _openTagPicker's existing grouping logic } }`. The grouped-modal code itself (`_openTagPicker`'s search + checkbox-list rendering, lines 22092-22131) moves into the one shared modal builder from Task 1/6 rather than staying Buildings-specific; Settlements/Actions/Hex DB's Pick buttons from earlier tasks must now be opening this same modal code path, not a second copy.
+- [ ] **Step 3: Replace `_tagsHTML`'s rendering and wiring with `bindTagField`**, passing `validateAgainst: () => _refSetFor(field)` (unchanged function) and `pickFrom: { datalistId: _TAG_LISTS[fieldName], modal: { groups: () => _openTagPicker's existing grouping logic } }`. The grouped-modal code itself (`_openTagPicker`'s search + checkbox-list rendering, lines 22092-22131) moves into the one shared modal builder introduced in Task 6 rather than staying Buildings-specific; Hex DB's Pick button from Task 6 must now be opening this same modal code path, not a second copy (Settlements is out of scope for this plan and has no Pick button; Actions' tag-field Pick button is added later, in Task 8, and already consumes this shared modal per Task 8's own Interfaces block).
 
 - [ ] **Step 4: Run the full test set again to verify no regression**
 

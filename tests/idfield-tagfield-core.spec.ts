@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { openEditor, FakeGitHub, seedHexes } from './helpers';
+import { openEditor, FakeGitHub, seedHexes, seedBuildings } from './helpers';
 
 // Shared ID/reference-field validation component (docs/superpowers/specs/2026-11-30-shared-id-field-validation-design.md).
 // This file tests bindIdField/bindTagField themselves, independent of which tab is using them; per-tab regressions
@@ -44,5 +44,54 @@ test.describe('bindIdField (Hex DB id field)', () => {
     await setup(page);
     await page.locator('.hexdb-list-row', { hasText: /^CoreTest_Plain_1$/ }).click();
     await expect(page.locator('#hexdb-id')).not.toHaveClass(/idfield-invalid/);
+  });
+});
+
+test.describe('bindIdField: plain id fields trim on blur and resync the input (ticket: Actions ID field trim)', () => {
+  test('Buildings #bld-f-id', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await seedBuildings(page, [{ id: 'CoreTest_Bld_1', type: 'Ground Building', buildingCategory: 'Standard', canBuild: true, availableTiles: [], spriteName: 'x' }]);
+    await page.evaluate(() => App.setMode('buildings'));
+    await page.locator('#bld-list .hexdb-list-row', { hasText: /^CoreTest_Bld_1$/ }).click();
+    const input = page.locator('#bld-f-id');
+    await input.fill('  CoreTest_Bld_9  ');
+    await input.blur();
+    await expect(input).toHaveValue('CoreTest_Bld_9');
+  });
+
+  test('Settlements #stt-f-id', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => App.setMode('settlements'));
+    await page.evaluate(() => SttDB.add());
+    const input = page.locator('#stt-f-id');
+    await input.fill('  CoreTest_Stt_1  ');
+    await input.blur();
+    await expect(input).toHaveValue('CoreTest_Stt_1');
+  });
+
+  test('Upgrades #upg-f-id', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => App.setMode('upgrades'));
+    await page.evaluate(() => UpgDB.add());
+    const input = page.locator('#upg-f-id');
+    await input.fill('  CoreTest_Upg_1  ');
+    await input.blur();
+    await expect(input).toHaveValue('CoreTest_Upg_1');
+  });
+
+  test('Actions #act-f-id (the ticketed bug: model trims but the visible input never resynced)', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => App.setMode('actions'));
+    await page.evaluate(() => ActionsDB.add());
+    const input = page.locator('#act-f-id');
+    await input.fill('  CoreTest_Act_1  ');
+    await input.blur();
+    await expect(input).toHaveValue('CoreTest_Act_1');
+    const rec = await page.evaluate(() => ActionsDB.getAll().find((a: any) => a.id === 'CoreTest_Act_1'));
+    expect(rec).toBeTruthy();
   });
 });
