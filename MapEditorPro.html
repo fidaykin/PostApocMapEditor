@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.01";
-const COMMIT  = "acefea0c";
+const COMMIT  = "5b9be518";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24864,18 +24864,28 @@ const ActionsDB = (() => {
     return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}"></div>`;
   }
 
+  // The resource a new Price row should start on: the first type no existing row already uses.
+  function _nextUnusedPriceType(rows) {
+    const used = new Set((rows || []).map(r => r.type));
+    return PRICE_TYPES.find(t => !used.has(t)) ?? PRICE_TYPES[0];
+  }
+
   function _resBlockHTML(rows) {
-    const rowsHTML = (rows || []).map((r, i) => `<div class="hexdb-res-row">
+    const list = rows || [];
+    const rowsHTML = list.map((r, i) => {
+      const usedByOthers = new Set(list.filter((_, j) => j !== i).map(x => x.type));
+      const opts = PRICE_TYPES.map(t =>
+        `<option${t === r.type ? ' selected' : ''}${usedByOthers.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`).join('');
+      return `<div class="hexdb-res-row">
         <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_resIcon(r.type)}</span>
-        <select class="hexdb-select" style="width:110px" data-price-idx="${i}" data-price-key="type">
-          ${PRICE_TYPES.map(t => `<option${t === r.type ? ' selected' : ''}>${t}</option>`).join('')}
-        </select>
+        <select class="hexdb-select" style="width:110px" data-price-idx="${i}" data-price-key="type">${opts}</select>
         <input class="hexdb-input" type="number" step="1" min="0" style="width:90px"
           data-price-idx="${i}" data-price-key="amount" value="${r.amount ?? 0}"
           onkeydown="if(['.','e','E','+','-',','].includes(event.key))event.preventDefault()"
           onchange="this.value=Math.max(0,Math.round(parseFloat(this.value)||0))">
         <button class="hexdb-res-remove" data-price-idx="${i}">✕</button>
-      </div>`).join('');
+      </div>`;
+    }).join('');
     return `<div>${rowsHTML}<button class="hexdb-res-add">+ Add Resource</button></div>`;
   }
 
@@ -25077,9 +25087,10 @@ const ActionsDB = (() => {
         el.addEventListener('change', () => {
           if (a.price[idx]) {
             a.price[idx].type = el.value;
-            const icon = el.parentElement.querySelector('.res-icon');
-            if (icon) icon.textContent = _resIcon(el.value);
             _autoSave();
+            // Other rows' dropdowns disable whichever types are already in use elsewhere — re-render so
+            // the type just freed up (or just taken) is reflected in their option lists, not only this one.
+            _renderRecord(a);
           }
         });
       } else if (el.type === 'number') {
@@ -25090,7 +25101,7 @@ const ActionsDB = (() => {
     });
     right.querySelectorAll('.hexdb-res-add').forEach(btn => {
       btn.addEventListener('click', () => {
-        a.price.push({ type: 'Gold', amount: 0 });
+        a.price.push({ type: _nextUnusedPriceType(a.price), amount: 0 });
         _autoSave();
         _renderRecord(a);
       });
