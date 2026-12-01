@@ -7,7 +7,7 @@
       "idDescription": "action_clear_forest",
       "type": "Actions",
       "logic": "Destroy",
-      "spriteName": "",
+      "spriteName": "Action_Chop",
       "availableTiles": [
         "Forests"
       ],
@@ -21,7 +21,10 @@
       "forcedTransformTo": "",
       "radius": 0,
       "additionalConditions": [],
-      "minLevel": 0
+      "minLevel": 0,
+      "forcedTransformToMode": "Parents",
+      "probability": 1,
+      "time": 0
     },
     {
       "id": "action_geothermal_test",
@@ -43,7 +46,10 @@
       "forcedTransformTo": "Rift_1",
       "radius": 0,
       "additionalConditions": [],
-      "minLevel": 0
+      "minLevel": 0,
+      "forcedTransformToMode": "HexID",
+      "probability": 1,
+      "time": 0
     },
     {
       "id": "NewAction_3",
@@ -51,7 +57,7 @@
       "idDescription": "btn_confirm",
       "type": "Actions",
       "logic": "ForcedTransformTo",
-      "spriteName": "",
+      "spriteName": "Action_Renew",
       "availableTiles": [
         "Rubble"
       ],
@@ -69,7 +75,64 @@
       "forcedTransformTo": "SHs_Decameroon_Lava_Plain_1",
       "radius": 0,
       "additionalConditions": [],
-      "minLevel": 0
+      "minLevel": 0,
+      "forcedTransformToMode": "HexID",
+      "probability": 1,
+      "time": 0
+    },
+    {
+      "id": "NewAction_4",
+      "textId": "btn_yes",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "Action_Demolish",
+      "availableTiles": [
+        "Hills/Mountains"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 999
+        },
+        {
+          "type": "Steel",
+          "amount": 100
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 0,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
+    },
+    {
+      "id": "NewAction_5",
+      "textId": "",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "ForcedTransformTo",
+      "spriteName": "Action_Destroy",
+      "availableTiles": [
+        "SHs_Decameroon_Settlements_1"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 0,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
