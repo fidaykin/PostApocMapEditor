@@ -22,7 +22,11 @@ test('the Content Manager lists the sprites of the active package and offers del
   expect(text).toContain('HS_Plain_1');
   expect(text).not.toContain('PA_Farm_1');
   expect(await page.locator('#gh-cm-body .cm-file .cm-btn-del').count()).toBe(2);
-  expect(await page.locator('#gh-cm-body .cm-section-title .cm-btn-up').count()).toBe(0);
+  // hex/buildings are per-package: no upload while viewing a non-default one. Actions (Common, D-47) keeps
+  // its own upload button regardless of the active package — it is never scoped to the per-package sections.
+  expect(await page.locator('#gh-cm-body .cm-section-title', { hasText: 'hex' }).locator('.cm-btn-up').count()).toBe(0);
+  expect(await page.locator('#gh-cm-body .cm-section-title', { hasText: 'buildings' }).locator('.cm-btn-up').count()).toBe(0);
+  expect(await page.locator('#gh-cm-body .cm-section-title', { hasText: 'actions' }).locator('.cm-btn-up').count()).toBe(1);
 });
 
 test('the default package still lists its own sprites with upload and delete', async ({ page }) => {
