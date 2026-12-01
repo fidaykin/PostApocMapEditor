@@ -264,7 +264,8 @@ test('the canvas size is unchanged (classic 1491x808 at 1400x900, palette 220 px
   // 5 zone-painter controls (Randomize & Fill, its patch slider, Fill Zones, Overlay, Clear Zones) moved to the Zones section.
   // 45 with Roads V1: the "Roads data" write-mode select in the HEX DB tools row (#hexdb-tools, shown in HEX DB mode only).
   // 47 with the Road defaults and Roads matrix buttons in the same row.
-  expect(r).toEqual({ canvas: [1491, 808], palette: 220, toolbarControls: 47, accInToolbar: 0 });
+  // 48 with the #toolbar-version-copy chip (persistent, pinned to the panel's right edge, ClickUp 1an60dzzdmm).
+  expect(r).toEqual({ canvas: [1491, 808], palette: 220, toolbarControls: 48, accInToolbar: 0 });
   await openSection(page, 'stamps');
   expect(await page.evaluate(() => [(document.getElementById('map-canvas') as HTMLCanvasElement).width, (document.getElementById('map-canvas') as HTMLCanvasElement).height])).toEqual([1491, 808]);
 });

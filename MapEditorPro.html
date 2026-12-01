@@ -90,7 +90,17 @@ html, body {
   border-bottom: 1px solid var(--border);
   display: flex; align-items: center;
   gap: 4px; padding: 0 8px;
+  position: relative;
 }
+
+/* Pinned to the panel's right edge, outside the mode-tabs/tool-groups flex flow — never shifts with mode
+   switching or toolbar overflow scrolling, never interferes with tab navigation (ClickUp 1an60dzzdmm). */
+#toolbar-version-copy {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  font-size: 11px; color: var(--muted); background: none; border: 1px solid var(--border);
+  border-radius: 4px; padding: 2px 8px; cursor: pointer; font-family: inherit;
+}
+#toolbar-version-copy:hover { color: var(--text); border-color: var(--accent); }
 
 .tool-btn {
   width: 32px; height: 32px;
@@ -1592,6 +1602,7 @@ body.mode-common #map-io    { display: none; }
 
   <!-- ── Toolbar ──────────────────────────────────────────── -->
   <div id="toolbar">
+    <button id="toolbar-version-copy" type="button" onclick="App.copyVersion()" title="Click to copy the editor version"></button>
     <div class="mode-tabs">
       <button class="mode-tab active" id="tab-map"         onclick="App.setMode('map')">MAP</button>
       <button class="mode-tab"        id="tab-hexdb"       onclick="App.setMode('hexdb')">HEX DB</button>
@@ -2873,8 +2884,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.11.30";
-const COMMIT  = "32b45869";
+const VERSION = "2026.12.01";
+const COMMIT  = "03b80e2d";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -18207,6 +18218,10 @@ const MapValidator = (() => {
 
 // ── App: mode switching ────────────────────────────────────
 const App = {
+  copyVersion() {
+    const text = COMMIT ? `${VERSION}.${COMMIT}` : VERSION;
+    navigator.clipboard.writeText(text).then(() => UI.toast(`Copied: ${text}`));
+  },
   setMode(mode) {
     const MODES = ['map', 'hexdb', 'buildings', 'settlements', 'keys',
                    'slots', 'actions', 'upgrades', 'monsters', 'quests', 'common', 'packages', 'devtools'];
@@ -26270,8 +26285,11 @@ window.addEventListener('load', async () => {
       })
       .then(() => { if (!IO.hasUserMap()) IO.showNewMapPrompt(); });
   } else if (!_mapRestored) IO.showNewMapPrompt();
+  const _vText = COMMIT ? `${VERSION}.${COMMIT}` : VERSION;
   const _vLabel = document.getElementById('version-label');
-  if (_vLabel) _vLabel.textContent = COMMIT ? `${VERSION}.${COMMIT}` : VERSION;
+  if (_vLabel) _vLabel.textContent = _vText;
+  const _vChip = document.getElementById('toolbar-version-copy');
+  if (_vChip) _vChip.textContent = _vText;
   // Auto-configure from magic link: #pat=TOKEN strips itself and saves to localStorage
   (function() {
     const _hp = new URLSearchParams(window.location.hash.substring(1)).get('pat');
