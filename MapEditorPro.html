@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.01";
-const COMMIT  = "33e417c0";
+const COMMIT  = "6e396a8f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24819,7 +24819,9 @@ const ActionsDB = (() => {
     const blds  = typeof BldDB !== 'undefined' ? BldDB.getAll() : [];
     _refs = {
       ids:   [...new Set([...hexes.map(h => h.id), ...blds.map(b => b.id)].filter(Boolean))],
-      types: [...new Set(hexes.map(h => h.type).filter(Boolean))],
+      // Hex terrain types (e.g. Plains) plus the building type enum (Ground Building / Water Building / Artefact — BldDB._blank()),
+      // so Available Tiles can target a whole building category, not only hex types (v85: "протягнути логіку в білд" is Unity-side, separate).
+      types: [...new Set([...hexes.map(h => h.type), ...blds.map(b => b.type)].filter(Boolean))],
     };
   }
 

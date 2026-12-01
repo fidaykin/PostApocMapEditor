@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
-import { openEditor, FakeGitHub, seedHexes } from './helpers';
+import { openEditor, FakeGitHub, seedHexes, seedBuildings, bldRec } from './helpers';
 
 // Actions MVP (журнал рішень D-47): the Actions tab's form, previously untested by Playwright
 // (ClickUp tasks 1/5: "Playwright-тести вкладки Actions у редакторі — не знайдено").
@@ -356,6 +356,29 @@ test.describe('Actions tab: form fields', () => {
     await page.locator('#tag-picker-body input[data-id="ActCoreTest_Hex_1"]').check();
     await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
     expect((await rec(page)).availableTiles).toEqual(['ActCoreTest_Hex_1']);
+  });
+
+  test('Available Tiles offers Ground Building / Water Building / Artefact as pickable types, and accepts them without flagging invalid', async ({ page }) => {
+    await openActionsTab(page);
+    await seedBuildings(page, [
+      bldRec('ActCoreTest_Bld_1', 'postapoc', { type: 'Ground Building' }),
+      bldRec('ActCoreTest_Bld_2', 'postapoc', { type: 'Water Building' }),
+      bldRec('ActCoreTest_Bld_3', 'postapoc', { type: 'Artefact' }),
+    ]);
+    await addAction(page);
+    await openSections(page);
+
+    await page.locator('button.hexdb-tag-pick[data-tags-field="availableTiles"]').click();
+    await expect(page.locator('#tag-picker-body')).toBeVisible();
+    for (const t of ['Ground Building', 'Water Building', 'Artefact'])
+      await expect(page.locator(`#tag-picker-body input[data-id="${t}"]`)).toHaveCount(1);
+    await page.locator('#tag-picker-body input[data-id="Water Building"]').check();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+
+    expect((await rec(page)).availableTiles).toEqual(['Water Building']);
+    const flagged = await page.evaluate(() => [...document.querySelectorAll('.hexdb-tags[data-tags-field="availableTiles"] .hexdb-tag')]
+      .filter(t => t.classList.contains('idfield-invalid')).map(t => t.firstChild!.textContent));
+    expect(flagged).toEqual([]);
   });
 
   test('Additional Actions Conditions Pick modal offers only ids, never a tile type it would then flag invalid', async ({ page }) => {
