@@ -133,6 +133,31 @@
       "minLevel": 0,
       "probability": 1,
       "time": 0
+    },
+    {
+      "id": "NewAction_6",
+      "textId": "settlement_active",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "Action_Map_Red",
+      "availableTiles": [
+        "Swamp"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 9
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 0,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
