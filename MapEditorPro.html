@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.01";
-const COMMIT  = "24594cdc";
+const COMMIT  = "33e417c0";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -11049,6 +11049,7 @@ const UI = (() => {
   let _confirmCallback = null;
   let _spritePickerCallback = null;
   let _spritePickerOpts = {};
+  let _spritePickerGen = 0;
 
   function init() {
     // Confirm modal OK button
@@ -11920,6 +11921,10 @@ const UI = (() => {
     const grid = document.getElementById('sprite-picker-grid');
     grid.innerHTML = '';
     const shown = new Set();
+    // A double/triple-tap on the picker's trigger starts another call before this one's awaits below resolve. Only the
+    // newest call may still append to `grid` past an await — an older one finds its token stale and stops, so its
+    // GitHub listing (the slowest step) can never land duplicate thumbs on top of a newer call's already-rendered grid.
+    const myGen = ++_spritePickerGen;
 
     // Build SpriteStore cache map once for fast lookup
     let cacheMap = {}, cacheOwner = {};
@@ -11928,6 +11933,7 @@ const UI = (() => {
       cacheMap   = Object.fromEntries(cached.map(e => [e.name, e.dataUrl]));
       cacheOwner = Object.fromEntries(cached.map(e => [e.name, e.package || 'postapoc']));
     } catch(e) { /* IndexedDB unavailable */ }
+    if (myGen !== _spritePickerGen) return;
 
     // 1. DB-referenced sprites — use cached dataUrl when available, fall back to server
     [...new Set(dbSprites)].forEach(name => {
@@ -11949,6 +11955,7 @@ const UI = (() => {
     if (authed && !opts.packageOnly) {
       try {
         const ghFiles = await GitHubSync.listSpriteFiles(category);
+        if (myGen !== _spritePickerGen) return;
         ghFiles.forEach(({ name, url }) => {
           if (shown.has(name)) return;
           shown.add(name);
