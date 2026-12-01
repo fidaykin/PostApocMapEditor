@@ -166,6 +166,25 @@ test.describe('Actions tab: form fields', () => {
     expect((await rec(page)).premiumPrice).toBe(0);
   });
 
+  test('Premium Price: the field itself is rewritten to the cleaned value, not just the record', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    const f = await setField(page, 'act-f-premiumPrice', '12.7');
+    await expect(f).toHaveValue('13');
+  });
+
+  test('Premium Price: the keys . e + - , are blocked while typing', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    const f = page.locator('#act-f-premiumPrice');
+    await f.fill('');
+    for (const k of ['.', 'e', '+', '-', ',']) await f.press(k);
+    await f.press('4');
+    await expect(f).toHaveValue('4');
+  });
+
   test('Price rows: + Add Resource appends a row, remove deletes it (never below one row)', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
@@ -178,6 +197,28 @@ test.describe('Actions tab: form fields', () => {
     expect((await rec(page)).price.length).toBe(1);
     await page.locator('[data-price-idx="0"].hexdb-res-remove').click();
     expect((await rec(page)).price).toEqual([{ type: 'Gold', amount: 0 }]);
+  });
+
+  test('Price amount: fractions/negatives are cleaned in both the record and the field, and invalid keys are blocked', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    const amount = page.locator('input[data-price-idx="0"][data-price-key="amount"]');
+
+    await amount.fill('12.7');
+    await amount.dispatchEvent('change');
+    await expect(amount).toHaveValue('13');
+    expect((await rec(page)).price[0].amount).toBe(13);
+
+    await amount.fill('-3');
+    await amount.dispatchEvent('change');
+    await expect(amount).toHaveValue('0');
+    expect((await rec(page)).price[0].amount).toBe(0);
+
+    await amount.fill('');
+    for (const k of ['.', 'e', '+', '-', ',']) await amount.press(k);
+    await amount.press('5');
+    await expect(amount).toHaveValue('5');
   });
 
   test('Available Tiles and Additional Actions Conditions: Enter adds a tag, the × button removes it', async ({ page }) => {

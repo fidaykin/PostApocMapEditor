@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.01";
-const COMMIT  = "74971f0c";
+const COMMIT  = "acefea0c";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24871,7 +24871,9 @@ const ActionsDB = (() => {
           ${PRICE_TYPES.map(t => `<option${t === r.type ? ' selected' : ''}>${t}</option>`).join('')}
         </select>
         <input class="hexdb-input" type="number" step="1" min="0" style="width:90px"
-          data-price-idx="${i}" data-price-key="amount" value="${r.amount ?? 0}">
+          data-price-idx="${i}" data-price-key="amount" value="${r.amount ?? 0}"
+          onkeydown="if(['.','e','E','+','-',','].includes(event.key))event.preventDefault()"
+          onchange="this.value=Math.max(0,Math.round(parseFloat(this.value)||0))">
         <button class="hexdb-res-remove" data-price-idx="${i}">✕</button>
       </div>`).join('');
     return `<div>${rowsHTML}<button class="hexdb-res-add">+ Add Resource</button></div>`;
@@ -24927,6 +24929,8 @@ const ActionsDB = (() => {
               <div style="flex:1">${_resBlockHTML(a.price)}</div></div>
             <div class="hexdb-row"><span class="hexdb-label">Premium Price (Gems)</span>
               <input class="hexdb-input" id="act-f-premiumPrice" type="number" step="1" min="0" value="${a.premiumPrice}" style="width:110px"
+                onkeydown="if(['.','e','E','+','-',','].includes(event.key))event.preventDefault()"
+                onchange="this.value=Math.max(0,Math.round(parseFloat(this.value)||0))"
                 title="Resource-or-Gems, same logic as Buildings (D-47): an alternative payment, not combined with Price."></div>
             <div class="hexdb-row"${a.logic !== 'ForcedTransformTo' ? ' style="display:none"' : ''} id="act-row-forcedTransformTo">
               <span class="hexdb-label">Forced Transform To <span class="hexdb-info" title="Parents = tile/building keeps whatever its own Transform To already says.">ⓘ</span></span>
