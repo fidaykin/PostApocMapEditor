@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.01";
-const COMMIT  = "5b9be518";
+const COMMIT  = "24594cdc";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19349,7 +19349,8 @@ function upgradesValidate(getValue, getKnownIds) {
 // heading). Used by bindTagField's pickFrom.modal; a single implementation so no tab keeps its own copy.
 function _openPickModal(opts) {
   const groups = opts.groups; // [[title, ids[]], ...] — title '' renders no heading
-  const chosen = opts.chosen; // mutable Set, shared with the caller
+  const chosen = opts.chosen; // mutable Set, shared with the caller — single mode keeps it at size 0 or 1
+  const single = opts.multi === false;
   const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
   const root = T('div', null, { id: 'tag-picker-body' });
   const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
@@ -19360,9 +19361,14 @@ function _openPickModal(opts) {
     if (title) box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
     for (const id of ids) {
       const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
-      const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
+      const cb = T('input', null, single
+        ? { type: 'radio', name: 'pick-modal-single', checked: chosen.has(id) }
+        : { type: 'checkbox', checked: chosen.has(id) });
       cb.dataset.id = id;
-      cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
+      cb.onchange = () => {
+        if (single) { chosen.clear(); chosen.add(id); }
+        else if (cb.checked) chosen.add(id); else chosen.delete(id);
+      };
       lab.append(cb, T('span', id));
       box.appendChild(lab);
       rows.push([id, lab]);
@@ -24951,6 +24957,7 @@ const ActionsDB = (() => {
                 </select>
                 <input class="hexdb-input" id="act-f-forcedTransformTo" value="${_esc(a.forcedTransformTo)}" list="act-hex-list" placeholder="Hex ID"
                   style="flex:1${a.forcedTransformToMode === 'Parents' ? ';display:none' : ''}">
+                <button type="button" id="act-forcedTransformTo-pick" class="hexdb-tool-btn" title="Pick tile ids and types"${a.forcedTransformToMode === 'Parents' ? ' style="display:none"' : ''}>Pick…</button>
               </div></div>
           </div>
         </div>
@@ -25043,6 +25050,19 @@ const ActionsDB = (() => {
     if (forcedToEl && a.forcedTransformToMode === 'HexID') {
       _textKeyHandles.push(bindIdField(forcedToEl, { trim: true, validate: idSetValidate(() => forcedToEl.value, () => new Set(_refs.ids), 'Hex/Building ID not found') }));
     }
+    g('act-forcedTransformTo-pick')?.addEventListener('click', () => {
+      if (!forcedToEl) return;
+      _openPickModal({
+        title: 'Pick tile ids and types',
+        groups: [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]],
+        chosen: new Set(forcedToEl.value ? [forcedToEl.value] : []),
+        multi: false,
+        onApply: chosenSet => {
+          forcedToEl.value = [...chosenSet][0] ?? '';
+          forcedToEl.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+      });
+    });
 
     const modeEl = g('act-f-forcedTransformToMode');
     if (modeEl) modeEl.addEventListener('change', () => {
