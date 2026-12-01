@@ -107,6 +107,49 @@ test.describe('Actions tab: form fields', () => {
     expect((await rec(page)).forcedTransformToMode).toBe('Parents');
   });
 
+  test('Forced Transform To: a Pick button opens the same ids-and-types modal as Available Tiles, hidden in Parents mode', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [{ id: 'ActFTT_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 }]);
+    await addAction(page);
+    await openSections(page);
+
+    const pick = page.locator('#act-forcedTransformTo-pick');
+    await expect(pick).toBeHidden(); // Parents mode: field and its Pick button are both hidden
+
+    await page.locator('#act-f-logic').selectOption('ForcedTransformTo');
+    await page.locator('#act-f-forcedTransformToMode').selectOption('HexID');
+    await expect(pick).toBeVisible();
+
+    await pick.click();
+    await expect(page.locator('#tag-picker-body')).toBeVisible();
+    await expect(page.locator('#tag-picker-body input[data-id="Plains"]')).toHaveCount(1);
+    await page.locator('#tag-picker-body input[data-id="ActFTT_Hex_1"]').check();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+
+    await expect(page.locator('#act-f-forcedTransformTo')).toHaveValue('ActFTT_Hex_1');
+    expect((await rec(page)).forcedTransformTo).toBe('ActFTT_Hex_1');
+  });
+
+  test('Forced Transform To: the Pick modal is single-select — picking a second id replaces the first', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [
+      { id: 'ActFTT_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 },
+      { id: 'ActFTT_Hex_2', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 },
+    ]);
+    await addAction(page);
+    await openSections(page);
+    await page.locator('#act-f-logic').selectOption('ForcedTransformTo');
+    await page.locator('#act-f-forcedTransformToMode').selectOption('HexID');
+
+    await page.locator('#act-forcedTransformTo-pick').click();
+    await page.locator('#tag-picker-body input[data-id="ActFTT_Hex_1"]').check();
+    await page.locator('#tag-picker-body input[data-id="ActFTT_Hex_2"]').check();
+    await expect(page.locator('#tag-picker-body input[data-id="ActFTT_Hex_1"]')).not.toBeChecked();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+
+    expect((await rec(page)).forcedTransformTo).toBe('ActFTT_Hex_2');
+  });
+
   test('Probability: defaults to 1, clamps to [0,1], empty resets to 1', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
@@ -166,6 +209,25 @@ test.describe('Actions tab: form fields', () => {
     expect((await rec(page)).premiumPrice).toBe(0);
   });
 
+  test('Premium Price: the field itself is rewritten to the cleaned value, not just the record', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    const f = await setField(page, 'act-f-premiumPrice', '12.7');
+    await expect(f).toHaveValue('13');
+  });
+
+  test('Premium Price: the keys . e + - , are blocked while typing', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    const f = page.locator('#act-f-premiumPrice');
+    await f.fill('');
+    for (const k of ['.', 'e', '+', '-', ',']) await f.press(k);
+    await f.press('4');
+    await expect(f).toHaveValue('4');
+  });
+
   test('Price rows: + Add Resource appends a row, remove deletes it (never below one row)', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
@@ -178,6 +240,73 @@ test.describe('Actions tab: form fields', () => {
     expect((await rec(page)).price.length).toBe(1);
     await page.locator('[data-price-idx="0"].hexdb-res-remove').click();
     expect((await rec(page)).price).toEqual([{ type: 'Gold', amount: 0 }]);
+  });
+
+  test('Price rows: + Add Resource picks the next type not already in the list, skipping duplicates', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+
+    // Starts as [{ type: 'Gold', amount: 10 }]; Gold is taken, so the next row should be Gems.
+    await page.locator('.hexdb-res-add:not([data-tags-add])').click();
+    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Gems']);
+
+    // Gold and Gems both taken now; the next row should be Food.
+    await page.locator('.hexdb-res-add:not([data-tags-add])').click();
+    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Gems', 'Food']);
+  });
+
+  test('Price rows: a type already used by another row is disabled in every row\'s dropdown', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    await page.locator('.hexdb-res-add:not([data-tags-add])').click(); // now [Gold, Gems]
+
+    const row0 = page.locator('select[data-price-idx="0"]');
+    const row1 = page.locator('select[data-price-idx="1"]');
+    // Row 0 is on Gold: its own option stays enabled, but Gems (used by row 1) is disabled.
+    await expect(row0.locator('option', { hasText: 'Gold' })).toBeEnabled();
+    await expect(row0.locator('option', { hasText: 'Gems' })).toBeDisabled();
+    // Row 1 is on Gems: its own option stays enabled, but Gold (used by row 0) is disabled.
+    await expect(row1.locator('option', { hasText: 'Gold' })).toBeDisabled();
+    await expect(row1.locator('option', { hasText: 'Gems' })).toBeEnabled();
+    // A type nobody uses yet is free in both.
+    await expect(row0.locator('option', { hasText: 'Food' })).toBeEnabled();
+    await expect(row1.locator('option', { hasText: 'Food' })).toBeEnabled();
+  });
+
+  test('Price rows: changing a row\'s type frees it up for the other row to pick', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    await page.locator('.hexdb-res-add:not([data-tags-add])').click(); // now [Gold, Gems]
+
+    await page.locator('select[data-price-idx="1"]').selectOption('Food');
+    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Food']);
+    // Gems is free again, so row 0's dropdown no longer disables it.
+    await expect(page.locator('select[data-price-idx="0"] option', { hasText: 'Gems' })).toBeEnabled();
+  });
+
+  test('Price amount: fractions/negatives are cleaned in both the record and the field, and invalid keys are blocked', async ({ page }) => {
+    await openActionsTab(page);
+    await addAction(page);
+    await openSections(page);
+    const amount = page.locator('input[data-price-idx="0"][data-price-key="amount"]');
+
+    await amount.fill('12.7');
+    await amount.dispatchEvent('change');
+    await expect(amount).toHaveValue('13');
+    expect((await rec(page)).price[0].amount).toBe(13);
+
+    await amount.fill('-3');
+    await amount.dispatchEvent('change');
+    await expect(amount).toHaveValue('0');
+    expect((await rec(page)).price[0].amount).toBe(0);
+
+    await amount.fill('');
+    for (const k of ['.', 'e', '+', '-', ',']) await amount.press(k);
+    await amount.press('5');
+    await expect(amount).toHaveValue('5');
   });
 
   test('Available Tiles and Additional Actions Conditions: Enter adds a tag, the × button removes it', async ({ page }) => {

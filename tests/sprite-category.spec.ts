@@ -91,6 +91,26 @@ test.describe('sprite picker', () => {
     await page.setInputFiles('#sprite-upload-input', [{ name: 'Mine_Uploaded.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }]);
     await expect.poll(() => stored(page)).toEqual(['Mine_Uploaded']);
   });
+
+  test('tapping the pick icon twice in a row (overlapping picker opens) never shows a server-listed sprite more than once', async ({ page }) => {
+    const gh = new FakeGitHub();
+    gh.write('packages/postapoc/sprites/actions/Foo.png', OLD);
+    await open(page, gh);
+
+    // Delay the GitHub listing so the first open's async GH-listing append still lands after a second, overlapping open.
+    await page.route(/api\.github\.com\/repos\/fidaykin\/PostApocMapEditor\/contents\/packages\/postapoc\/sprites\/actions/, async route => {
+      await new Promise(r => setTimeout(r, 300));
+      await route.fallback();
+    });
+
+    await page.evaluate(() => {
+      const opts = { folder: 'packages/postapoc/sprites/actions', getSprites: () => [] };
+      UI.showSpritePicker(() => {}, opts);   // tap 1 — not awaited, same as a real multi-tap
+      setTimeout(() => UI.showSpritePicker(() => {}, opts), 50);   // tap 2, shortly after
+    });
+
+    await expect.poll(() => page.locator('#sprite-picker-grid img[alt="Foo"]').count(), { timeout: 2000 }).toBe(1);
+  });
 });
 
 test.describe('publishPackageSprites', () => {

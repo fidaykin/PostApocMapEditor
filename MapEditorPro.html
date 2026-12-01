@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.01.acefea0c</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.01";
-const COMMIT  = "acefea0c";
+const COMMIT  = "33e417c0";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -11049,6 +11049,7 @@ const UI = (() => {
   let _confirmCallback = null;
   let _spritePickerCallback = null;
   let _spritePickerOpts = {};
+  let _spritePickerGen = 0;
 
   function init() {
     // Confirm modal OK button
@@ -11920,6 +11921,10 @@ const UI = (() => {
     const grid = document.getElementById('sprite-picker-grid');
     grid.innerHTML = '';
     const shown = new Set();
+    // A double/triple-tap on the picker's trigger starts another call before this one's awaits below resolve. Only the
+    // newest call may still append to `grid` past an await — an older one finds its token stale and stops, so its
+    // GitHub listing (the slowest step) can never land duplicate thumbs on top of a newer call's already-rendered grid.
+    const myGen = ++_spritePickerGen;
 
     // Build SpriteStore cache map once for fast lookup
     let cacheMap = {}, cacheOwner = {};
@@ -11928,6 +11933,7 @@ const UI = (() => {
       cacheMap   = Object.fromEntries(cached.map(e => [e.name, e.dataUrl]));
       cacheOwner = Object.fromEntries(cached.map(e => [e.name, e.package || 'postapoc']));
     } catch(e) { /* IndexedDB unavailable */ }
+    if (myGen !== _spritePickerGen) return;
 
     // 1. DB-referenced sprites — use cached dataUrl when available, fall back to server
     [...new Set(dbSprites)].forEach(name => {
@@ -11949,6 +11955,7 @@ const UI = (() => {
     if (authed && !opts.packageOnly) {
       try {
         const ghFiles = await GitHubSync.listSpriteFiles(category);
+        if (myGen !== _spritePickerGen) return;
         ghFiles.forEach(({ name, url }) => {
           if (shown.has(name)) return;
           shown.add(name);
@@ -19349,7 +19356,8 @@ function upgradesValidate(getValue, getKnownIds) {
 // heading). Used by bindTagField's pickFrom.modal; a single implementation so no tab keeps its own copy.
 function _openPickModal(opts) {
   const groups = opts.groups; // [[title, ids[]], ...] — title '' renders no heading
-  const chosen = opts.chosen; // mutable Set, shared with the caller
+  const chosen = opts.chosen; // mutable Set, shared with the caller — single mode keeps it at size 0 or 1
+  const single = opts.multi === false;
   const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
   const root = T('div', null, { id: 'tag-picker-body' });
   const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
@@ -19360,9 +19368,14 @@ function _openPickModal(opts) {
     if (title) box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
     for (const id of ids) {
       const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
-      const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
+      const cb = T('input', null, single
+        ? { type: 'radio', name: 'pick-modal-single', checked: chosen.has(id) }
+        : { type: 'checkbox', checked: chosen.has(id) });
       cb.dataset.id = id;
-      cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
+      cb.onchange = () => {
+        if (single) { chosen.clear(); chosen.add(id); }
+        else if (cb.checked) chosen.add(id); else chosen.delete(id);
+      };
       lab.append(cb, T('span', id));
       box.appendChild(lab);
       rows.push([id, lab]);
@@ -24864,16 +24877,28 @@ const ActionsDB = (() => {
     return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}"></div>`;
   }
 
+  // The resource a new Price row should start on: the first type no existing row already uses.
+  function _nextUnusedPriceType(rows) {
+    const used = new Set((rows || []).map(r => r.type));
+    return PRICE_TYPES.find(t => !used.has(t)) ?? PRICE_TYPES[0];
+  }
+
   function _resBlockHTML(rows) {
-    const rowsHTML = (rows || []).map((r, i) => `<div class="hexdb-res-row">
+    const list = rows || [];
+    const rowsHTML = list.map((r, i) => {
+      const usedByOthers = new Set(list.filter((_, j) => j !== i).map(x => x.type));
+      const opts = PRICE_TYPES.map(t =>
+        `<option${t === r.type ? ' selected' : ''}${usedByOthers.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`).join('');
+      return `<div class="hexdb-res-row">
         <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_resIcon(r.type)}</span>
-        <select class="hexdb-select" style="width:110px" data-price-idx="${i}" data-price-key="type">
-          ${PRICE_TYPES.map(t => `<option${t === r.type ? ' selected' : ''}>${t}</option>`).join('')}
-        </select>
+        <select class="hexdb-select" style="width:110px" data-price-idx="${i}" data-price-key="type">${opts}</select>
         <input class="hexdb-input" type="number" step="1" min="0" style="width:90px"
-          data-price-idx="${i}" data-price-key="amount" value="${r.amount ?? 0}">
+          data-price-idx="${i}" data-price-key="amount" value="${r.amount ?? 0}"
+          onkeydown="if(['.','e','E','+','-',','].includes(event.key))event.preventDefault()"
+          onchange="this.value=Math.max(0,Math.round(parseFloat(this.value)||0))">
         <button class="hexdb-res-remove" data-price-idx="${i}">✕</button>
-      </div>`).join('');
+      </div>`;
+    }).join('');
     return `<div>${rowsHTML}<button class="hexdb-res-add">+ Add Resource</button></div>`;
   }
 
@@ -24927,6 +24952,8 @@ const ActionsDB = (() => {
               <div style="flex:1">${_resBlockHTML(a.price)}</div></div>
             <div class="hexdb-row"><span class="hexdb-label">Premium Price (Gems)</span>
               <input class="hexdb-input" id="act-f-premiumPrice" type="number" step="1" min="0" value="${a.premiumPrice}" style="width:110px"
+                onkeydown="if(['.','e','E','+','-',','].includes(event.key))event.preventDefault()"
+                onchange="this.value=Math.max(0,Math.round(parseFloat(this.value)||0))"
                 title="Resource-or-Gems, same logic as Buildings (D-47): an alternative payment, not combined with Price."></div>
             <div class="hexdb-row"${a.logic !== 'ForcedTransformTo' ? ' style="display:none"' : ''} id="act-row-forcedTransformTo">
               <span class="hexdb-label">Forced Transform To <span class="hexdb-info" title="Parents = tile/building keeps whatever its own Transform To already says.">ⓘ</span></span>
@@ -24937,6 +24964,7 @@ const ActionsDB = (() => {
                 </select>
                 <input class="hexdb-input" id="act-f-forcedTransformTo" value="${_esc(a.forcedTransformTo)}" list="act-hex-list" placeholder="Hex ID"
                   style="flex:1${a.forcedTransformToMode === 'Parents' ? ';display:none' : ''}">
+                <button type="button" id="act-forcedTransformTo-pick" class="hexdb-tool-btn" title="Pick tile ids and types"${a.forcedTransformToMode === 'Parents' ? ' style="display:none"' : ''}>Pick…</button>
               </div></div>
           </div>
         </div>
@@ -25029,6 +25057,19 @@ const ActionsDB = (() => {
     if (forcedToEl && a.forcedTransformToMode === 'HexID') {
       _textKeyHandles.push(bindIdField(forcedToEl, { trim: true, validate: idSetValidate(() => forcedToEl.value, () => new Set(_refs.ids), 'Hex/Building ID not found') }));
     }
+    g('act-forcedTransformTo-pick')?.addEventListener('click', () => {
+      if (!forcedToEl) return;
+      _openPickModal({
+        title: 'Pick tile ids and types',
+        groups: [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]],
+        chosen: new Set(forcedToEl.value ? [forcedToEl.value] : []),
+        multi: false,
+        onApply: chosenSet => {
+          forcedToEl.value = [...chosenSet][0] ?? '';
+          forcedToEl.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+      });
+    });
 
     const modeEl = g('act-f-forcedTransformToMode');
     if (modeEl) modeEl.addEventListener('change', () => {
@@ -25073,9 +25114,10 @@ const ActionsDB = (() => {
         el.addEventListener('change', () => {
           if (a.price[idx]) {
             a.price[idx].type = el.value;
-            const icon = el.parentElement.querySelector('.res-icon');
-            if (icon) icon.textContent = _resIcon(el.value);
             _autoSave();
+            // Other rows' dropdowns disable whichever types are already in use elsewhere — re-render so
+            // the type just freed up (or just taken) is reflected in their option lists, not only this one.
+            _renderRecord(a);
           }
         });
       } else if (el.type === 'number') {
@@ -25086,7 +25128,7 @@ const ActionsDB = (() => {
     });
     right.querySelectorAll('.hexdb-res-add').forEach(btn => {
       btn.addEventListener('click', () => {
-        a.price.push({ type: 'Gold', amount: 0 });
+        a.price.push({ type: _nextUnusedPriceType(a.price), amount: 0 });
         _autoSave();
         _renderRecord(a);
       });
