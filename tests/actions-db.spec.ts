@@ -107,6 +107,49 @@ test.describe('Actions tab: form fields', () => {
     expect((await rec(page)).forcedTransformToMode).toBe('Parents');
   });
 
+  test('Forced Transform To: a Pick button opens the same ids-and-types modal as Available Tiles, hidden in Parents mode', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [{ id: 'ActFTT_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 }]);
+    await addAction(page);
+    await openSections(page);
+
+    const pick = page.locator('#act-forcedTransformTo-pick');
+    await expect(pick).toBeHidden(); // Parents mode: field and its Pick button are both hidden
+
+    await page.locator('#act-f-logic').selectOption('ForcedTransformTo');
+    await page.locator('#act-f-forcedTransformToMode').selectOption('HexID');
+    await expect(pick).toBeVisible();
+
+    await pick.click();
+    await expect(page.locator('#tag-picker-body')).toBeVisible();
+    await expect(page.locator('#tag-picker-body input[data-id="Plains"]')).toHaveCount(1);
+    await page.locator('#tag-picker-body input[data-id="ActFTT_Hex_1"]').check();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+
+    await expect(page.locator('#act-f-forcedTransformTo')).toHaveValue('ActFTT_Hex_1');
+    expect((await rec(page)).forcedTransformTo).toBe('ActFTT_Hex_1');
+  });
+
+  test('Forced Transform To: the Pick modal is single-select — picking a second id replaces the first', async ({ page }) => {
+    await openActionsTab(page);
+    await seedHexes(page, [
+      { id: 'ActFTT_Hex_1', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 },
+      { id: 'ActFTT_Hex_2', type: 'Plains', biome: 'Summer', filterCategory: 'FilterTerrain', spriteName: 'x', terrainTypeId: -1 },
+    ]);
+    await addAction(page);
+    await openSections(page);
+    await page.locator('#act-f-logic').selectOption('ForcedTransformTo');
+    await page.locator('#act-f-forcedTransformToMode').selectOption('HexID');
+
+    await page.locator('#act-forcedTransformTo-pick').click();
+    await page.locator('#tag-picker-body input[data-id="ActFTT_Hex_1"]').check();
+    await page.locator('#tag-picker-body input[data-id="ActFTT_Hex_2"]').check();
+    await expect(page.locator('#tag-picker-body input[data-id="ActFTT_Hex_1"]')).not.toBeChecked();
+    await page.locator('#tag-picker-modal button', { hasText: 'Apply' }).click();
+
+    expect((await rec(page)).forcedTransformTo).toBe('ActFTT_Hex_2');
+  });
+
   test('Probability: defaults to 1, clamps to [0,1], empty resets to 1', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
