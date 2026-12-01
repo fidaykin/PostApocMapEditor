@@ -196,7 +196,8 @@ test.describe('top toolbar', () => {
         groups: groups.map(g => ({ key: (g as HTMLElement).dataset.tbGroup, label: g.querySelector('.tb-label')!.textContent, role: g.getAttribute('role'), aria: g.getAttribute('aria-label') })),
         file: vis('#map-io button').map(b => b.textContent!.trim()),
         view: vis('#map-tools button, #map-tools input, #map-tools select').map(e => e.id),
-        others: vis('#toolbar button, #toolbar input, #toolbar select').filter(e => !e.closest('.mode-tabs') && !e.closest('[data-tb-group]')).length,
+        // #toolbar-version-copy is a persistent, mode-independent control (pinned to the panel's right edge), not a mode tool
+        others: vis('#toolbar button, #toolbar input, #toolbar select').filter(e => !e.closest('.mode-tabs') && !e.closest('[data-tb-group]') && e.id !== 'toolbar-version-copy').length,
       };
     });
     expect(r).toEqual({
