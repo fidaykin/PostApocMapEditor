@@ -9973,7 +9973,9 @@ const GitHubSync = (() => {
   function _cmSpriteUsers(pkg, bare) {
     const hex = typeof HexDB !== 'undefined' ? HexDB.getData().hexes.filter(h => h.package === pkg && h.spriteName === bare).map(h => h.id || h.spriteName) : [];
     const bld = typeof BldDB !== 'undefined' ? BldDB.getAll().filter(b => b.package === pkg && b.spriteName === bare).map(b => b.id || b.spriteName) : [];
-    return [...hex, ...bld];
+    // Actions are Common (D-47): no .package field, checked regardless of pkg.
+    const act = pkg === 'postapoc' && typeof ActionsDB !== 'undefined' ? ActionsDB.getAll().filter(a => a.spriteName === bare).map(a => a.id || a.spriteName) : [];
+    return [...hex, ...bld, ...act];
   }
 
   // pkg: the package whose folder is listed (packages/<pkg>/sprites/<category>/<name>). The default package also keeps a compat
@@ -10889,9 +10891,11 @@ const GitHubSync = (() => {
       // default package (it also writes the compat copy and refreshes its manifest), so it is offered only there; delete works on any.
       const cmPkg = typeof Packages !== 'undefined' ? (Packages.getActive() || 'postapoc') : 'postapoc';
       const cmOwn = cmPkg === 'postapoc';
-      const [hexFiles, bldFiles, mapList] = await Promise.all([
+      const [hexFiles, bldFiles, actionFiles, mapList] = await Promise.all([
         _listFolder(`packages/${cmPkg}/sprites/hex`),
         _listFolder(`packages/${cmPkg}/sprites/buildings`),
+        // Actions are Common (D-47): one shared pool under the default package, independent of the active one.
+        _listFolder('packages/postapoc/sprites/actions'),
         (isPATConfigured() ? _getMapListFresh() : fetch(`${BASE_URL}/maps/map_list.json?_=${Date.now()}`).then(r => r.ok ? r.json() : {maps:[]}))
           .catch(() => ({maps:[]})),
       ]);
@@ -10904,7 +10908,7 @@ const GitHubSync = (() => {
         } catch { return {name, ok: false, size: null}; }
       }));
 
-      const totalSize = [...hexFiles, ...bldFiles].reduce((s, f) => s + (f.size || 0), 0);
+      const totalSize = [...hexFiles, ...bldFiles, ...actionFiles].reduce((s, f) => s + (f.size || 0), 0);
       const authed = isPATConfigured();
       const authedOwn = authed && cmOwn;   // maps, databases and upload stay with the default package
       const e = _escHtml;
@@ -10912,13 +10916,15 @@ const GitHubSync = (() => {
 
       const spriteCard = (f, cat) => {
         const nameNoExt = f.name.replace(/\.png$/i, '');
+        // Actions are Common (D-47): always the default package's shared pool, never the active one.
+        const pkg = cat === 'actions' ? 'postapoc' : cmPkg;
         return `<div class="cm-file" data-cm-id="sprite-${e(cat)}-${e(f.name)}" title="${e(f.name)}\n${_fmtSize(f.size)}">
           <img src="${e(f.download_url)}" class="cm-thumb" onerror="this.style.display='none'">
           <div class="cm-fname">${e(nameNoExt)}</div>
           <div class="cm-fsize">${_fmtSize(f.size)}</div>
           <div class="cm-file-actions">
             <button class="cm-btn" onclick="GitHubSync._cmDownload('${sq(f.download_url)}','${sq(f.name)}')" title="Download">↓</button>
-            ${authed ? `<button class="cm-btn cm-btn-del" onclick="GitHubSync._cmDeleteSprite('${sq(cmPkg)}','${sq(cat)}','${sq(f.name)}')" title="Delete">✕</button>` : ''}
+            ${authed ? `<button class="cm-btn cm-btn-del" onclick="GitHubSync._cmDeleteSprite('${sq(pkg)}','${sq(cat)}','${sq(f.name)}')" title="Delete">✕</button>` : ''}
           </div>
         </div>`;
       };
@@ -10935,6 +10941,12 @@ const GitHubSync = (() => {
             ${authedOwn ? `<button class="cm-btn cm-btn-up" onclick="GitHubSync._cmUploadSprite('buildings')">+ Upload</button>` : ''}
           </div>
           <div class="cm-file-grid">${bldFiles.map(f => spriteCard(f, 'buildings')).join('')}</div>
+        </div>
+        <div class="cm-section">
+          <div class="cm-section-title">🎯 Sprites / actions <span class="cm-badge">${actionFiles.length}</span>
+            ${authed ? `<button class="cm-btn cm-btn-up" onclick="GitHubSync._cmUploadSprite('actions')">+ Upload</button>` : ''}
+          </div>
+          <div class="cm-file-grid">${actionFiles.map(f => spriteCard(f, 'actions')).join('')}</div>
         </div>
         <div class="cm-section">
           <div class="cm-section-title">🗺 Maps <span class="cm-badge">${(mapList.maps||[]).length}</span></div>
@@ -11899,7 +11911,7 @@ const UI = (() => {
 
   async function showSpritePicker(onSelect, opts = {}) {
     const folder    = opts.folder || 'packages/postapoc/sprites/hex';
-    const category  = folder.includes('buildings') ? 'buildings' : 'hex';
+    const category  = folder.includes('actions') ? 'actions' : folder.includes('buildings') ? 'buildings' : 'hex';
     const dbSprites = opts.getSprites ? opts.getSprites() : HexDB.getAll().map(h => h.spriteName).filter(Boolean);
     const authed    = GitHubSync.isPATConfigured();
 
@@ -12046,7 +12058,8 @@ const UI = (() => {
 
   async function _runSpriteUpload(files) {
     const pkg = (typeof Packages !== 'undefined') ? Packages.getActive() : 'postapoc';
-    const uploadCategory = (_spritePickerOpts.folder || '').includes('buildings') ? 'buildings' : 'hex';
+    const uploadFolder = _spritePickerOpts.folder || '';
+    const uploadCategory = uploadFolder.includes('actions') ? 'actions' : uploadFolder.includes('buildings') ? 'buildings' : 'hex';
     let ok = 0, skipped = 0;
     const pushes = [];   // server pushes to the shared pool; ONE manifest refresh once they all finished
     for (const rawFile of files) {
@@ -24893,7 +24906,11 @@ const ActionsDB = (() => {
                 <option value="ForcedTransformTo"${a.logic === 'ForcedTransformTo' ? ' selected' : ''}>Forced Transform To</option>
               </select></div>
             <div class="hexdb-row"><span class="hexdb-label">Sprite Name</span>
-              <input class="hexdb-input" id="act-f-spriteName" value="${_esc(a.spriteName)}" placeholder="icon file name (PNG)"></div>
+              <div style="display:flex;gap:4px;flex:1">
+                <input class="hexdb-input" id="act-f-spriteName" value="${_esc(a.spriteName)}" placeholder="icon file name (PNG)" style="flex:1;min-width:0">
+                <button type="button" onclick="ActionsDB.pickSprite()" title="Pick sprite from actions folder"
+                  style="padding:2px 7px;font-size:13px;cursor:pointer;flex-shrink:0">🖼</button>
+              </div></div>
           </div>
         </div>
         <div class="hexdb-section">
@@ -25209,7 +25226,18 @@ const ActionsDB = (() => {
     });
   }
 
-  return { init, add, deleteSelected, load, save, triggerLoad, getAll, getJson, actionsTargeting };
+  // Actions are Common (D-47): one shared sprite pool, no per-package folder split (unlike BldDB.pickSprite()).
+  function pickSprite() {
+    UI.showSpritePicker(name => {
+      const el = document.getElementById('act-f-spriteName');
+      if (el) { el.value = name; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+    }, {
+      folder: 'packages/postapoc/sprites/actions',
+      getSprites: () => _data.actions.map(a => a.spriteName).filter(Boolean),
+    });
+  }
+
+  return { init, add, deleteSelected, load, save, triggerLoad, getAll, getJson, actionsTargeting, pickSprite };
 })();
 
 window.ActionsDB = ActionsDB;
