@@ -3166,7 +3166,7 @@
       "actionBonusDrops": []
     },
     {
-      "id": "SHs_Decameroon_Artefact_New_2",
+      "id": "SHs_Decameroon_Artefact_TEST_2",
       "textId": "",
       "descIdleId": "",
       "descBuildId": "",
@@ -3176,23 +3176,24 @@
       "filter": "FilterBuilding",
       "spriteName": "BoneMine_Kaiju_1",
       "baseCostTaps": 1,
-      "canDestroy": true,
+      "canDestroy": false,
       "destroyTransformToMode": "Parents",
       "destroyTransformTo": "",
       "destroySources": [],
       "moveToStorageOnDestroy": true,
-      "resourceAwardedOnDestroy": true,
+      "resourceAwardedOnDestroy": false,
       "destroyIncome": [],
-      "destroyCost": [],
-      "canBuild": false,
-      "needRoad": true,
+      "canBuild": true,
+      "needRoad": false,
       "isRoad": false,
-      "availableTiles": [],
+      "availableTiles": [
+        "Plains"
+      ],
       "minLevel": 1,
       "price": [
         {
           "type": "Gold",
-          "amount": 1000
+          "amount": 1
         }
       ],
       "premiumPrice": 0,
@@ -3225,19 +3226,25 @@
       "facilityBonusResources": [],
       "facilityBonusInfluenceType": "Add",
       "productionFacilities": [],
-      "canStore": false,
-      "stores": [],
+      "canStore": true,
+      "stores": [
+        {
+          "type": "Stone",
+          "amount": 1000
+        }
+      ],
       "storageCapacity": [],
       "storageUpgradeId": "",
       "bonusDrop": false,
       "bonusTrigger": "Destroy",
       "bonuses": [],
-      "actionBonusDrops": [],
       "booster": "",
       "effects": "",
       "footprint": [],
       "package": "s-hs",
-      "underTerrainId": ""
+      "underTerrainId": "",
+      "destroyCost": [],
+      "actionBonusDrops": []
     }
   ]
 }
