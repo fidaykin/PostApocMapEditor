@@ -523,7 +523,7 @@
     },
     {
       "id": "SHs_Decameroon_Boat_1",
-      "textId": "btn_close",
+      "textId": "",
       "descIdleId": "",
       "descBuildId": "",
       "type": "Water Building",
@@ -3094,10 +3094,10 @@
           "amount": 9999
         }
       ],
-      "premiumPrice": 0,
-      "additionalBuildCondition": false,
-      "tilesTypeMode": "Type",
-      "tilesTypeValue": "Rivers",
+      "premiumPrice": 1000000,
+      "additionalBuildCondition": true,
+      "tilesTypeMode": "HexID",
+      "tilesTypeValue": "SHs_Decameroon_Settlements_1",
       "radius": 2,
       "hexEarnsOnTap": false,
       "destroyableByTap": false,
@@ -3118,8 +3118,11 @@
       "incomeConstant": [],
       "spendConstant": [],
       "buildingRadius": 3,
-      "canProduceEnabled": false,
-      "canProduce": [],
+      "canProduceEnabled": true,
+      "canProduce": [
+        "SHs_Decameroon_Water_1",
+        "Plain_1"
+      ],
       "availableTilesForProduce": [],
       "canProductionFacilities": true,
       "facilityBonusType": "Get",
