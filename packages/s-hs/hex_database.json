@@ -3257,6 +3257,56 @@
       "isLayered": true,
       "baseTerrainId": "",
       "actionBonusDrops": []
+    },
+    {
+      "id": "SHs_Decameroon_TEST2",
+      "textId": "",
+      "type": "Water",
+      "biome": "HSS",
+      "filterCategory": "FilterWater",
+      "spriteName": "DirtyWater",
+      "category": "💧 WATER / RIVER",
+      "terrainTypeId": -1,
+      "fallback": false,
+      "roadAllowed": false,
+      "descriptionIdleId": "",
+      "descriptionBuildId": "",
+      "baseCostTaps": 10,
+      "canDestroy": false,
+      "destroyTransformTo": "Plains_1",
+      "destroySource": [],
+      "canStored": false,
+      "destroyIncomeEnabled": false,
+      "destroyIncome": [],
+      "canBuild": false,
+      "buildRequiresRoad": false,
+      "buildAvailableTiles": [],
+      "buildMinLevel": 1,
+      "buildPrice": [],
+      "buildPremiumPrice": 0,
+      "buildPlacementRule": "",
+      "tapIncomeEnabled": false,
+      "destroyable": false,
+      "incomeTransformTo": "Plains_1",
+      "incomeCapacity": 3,
+      "incomeGetPerTap": [],
+      "incomePerTurn": [
+        {
+          "type": "Gold",
+          "amount": 1
+        }
+      ],
+      "incomeConstant": [],
+      "spendConstant": [],
+      "bonusDrop": false,
+      "bonusTrigger": "Destroy",
+      "bonuses": [],
+      "booster": "",
+      "effects": "",
+      "package": "s-hs",
+      "edgeFaces": [],
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     }
   ]
 }
