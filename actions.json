@@ -158,6 +158,81 @@
       "minLevel": 0,
       "probability": 1,
       "time": 0
+    },
+    {
+      "id": "NewAction_7",
+      "textId": "settings_music",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "ForcedTransformTo",
+      "spriteName": "Action_Fish",
+      "availableTiles": [
+        "Hs_Decameroon_DirtyWater_1"
+      ],
+      "price": [
+        {
+          "type": "Food",
+          "amount": 10
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "HexID",
+      "forcedTransformTo": "SHs_Decameroon_Fish_1",
+      "radius": 0,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 0.25,
+      "time": 0
+    },
+    {
+      "id": "NewAction_8",
+      "textId": "settings_version",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "",
+      "availableTiles": [
+        "Forests"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 99
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 0,
+      "additionalConditions": [],
+      "minLevel": 2,
+      "probability": 1,
+      "time": 0
+    },
+    {
+      "id": "NewAction_9",
+      "textId": "btn_ok",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "",
+      "availableTiles": [
+        "Forests"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 101
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 2,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
