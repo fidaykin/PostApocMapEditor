@@ -143,6 +143,57 @@ test.describe('Buildings: Is Counted / Start Counter', () => {
   });
 });
 
+// The locked field is never re-read from the form, and the game's JsonUtility fails a whole package's building apply on a
+// non-number: whatever an imported file holds is cleaned on the way in.
+test.describe('Buildings: imported Is Counted values are cleaned', () => {
+  const CASES = [
+    ['Str', '5', 5], ['Null', null, 0], ['Neg', -3, 0], ['Frac', 2.7, 2], ['Big', 2000000, 1000000],
+    ['Text', 'abc', 0], ['Missing', undefined, 0],
+  ] as const;
+  const FLAGS = [['T', true, true], ['STrue', 'true', true], ['One', 1, true], ['SFalse', 'false', false],
+    ['Zero', 0, false], ['N', null, false], ['None', undefined, false]] as const;
+  const json = JSON.stringify({ buildings: [
+    ...CASES.map(([id, startCounter]) => ({ id, spriteName: id, startCounter })),
+    ...FLAGS.map(([id, isCounted]) => ({ id: `Flag_${id}`, spriteName: id, isCounted })),
+  ] });
+  const pick = (list: any[]) => ({
+    counters: CASES.map(([id]) => list.find(b => b.id === id).startCounter),
+    flags: FLAGS.map(([id]) => list.find(b => b.id === `Flag_${id}`).isCounted),
+  });
+  const CLEAN = { counters: CASES.map(c => c[2]), flags: FLAGS.map(f => f[2]) };
+
+  test('load', async ({ page }) => {
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(j => BldDB.load(j), json);
+    expect(pick(await page.evaluate(() => BldDB.getAll() as any[]))).toEqual(CLEAN);
+  });
+
+  test('added entries and the restored autosave', async ({ page }) => {
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => (window as any).__startupSyncDone);
+    await page.evaluate(j => BldDB.addEntries(JSON.parse(j).buildings), json);
+    expect(pick(await page.evaluate(() => BldDB.getAll() as any[]))).toEqual(CLEAN);
+    await page.evaluate(j => localStorage.setItem('blddb_autosave', j), json);
+    await page.reload();
+    await page.waitForFunction(() => (window as any).BldDB?.getAll().some((b: any) => b.id === 'Str'));
+    expect(pick(await page.evaluate(() => BldDB.getAll() as any[]))).toEqual(CLEAN);
+  });
+
+  test('a locked road record publishes a number', async ({ page }) => {
+    const gh = await openBuilding(page);
+    await page.evaluate(() => BldDB.load(JSON.stringify({ buildings: [
+      { id: 'Counted_1', spriteName: 'Counted_1', buildingCategory: 'Standard', isRoad: true, isCounted: 'true', startCounter: '5' },
+    ] })));
+    await select(page, 'Counted_1');
+    await expect(counter(page)).toBeDisabled();
+    await page.locator('#bld-f-filter').fill('FilterOther');
+    await page.evaluate(() => GitHubSync.publishBuildingsDb({ skipManifest: true }));
+    const out = gh.json('packages/postapoc/building_database.json').buildings.find((b: any) => b.id === 'Counted_1');
+    expect(out.startCounter).toBe(5);
+    expect(out.isCounted).toBe(true);
+  });
+});
+
 // A merge base stored before these fields existed must not make untouched records look locally edited.
 test.describe('Buildings: a sync base saved without Is Counted', () => {
   /** Local = the migrated records; base = the same records as an older editor stored them (no new fields). */

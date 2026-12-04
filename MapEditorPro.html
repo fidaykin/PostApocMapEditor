@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.04";
-const COMMIT  = "3f67a8b2";
+const COMMIT  = "48ace8a1";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -22118,8 +22118,10 @@ const BldDB = (() => {
     if (bld.buildingCategory === undefined)       bld.buildingCategory = 'Standard';
     if (bld.filter === undefined)                 bld.filter = bld.filterCategory ?? 'FilterBuilding';
     if (bld.baseCostTaps === undefined)           bld.baseCostTaps = 1;
-    if (bld.isCounted === undefined)              bld.isCounted = false;
-    if (bld.startCounter === undefined)           bld.startCounter = 0;
+    // Cleaned, not only defaulted: a locked field is never re-read from the form, and a non-number here makes the game's
+    // JsonUtility fail the whole package's building apply.
+    bld.isCounted = [true, 'true', 1].includes(bld.isCounted);
+    bld.startCounter = _cleanInt(bld.startCounter, _INT_FIELDS['bld-f-startCounter']);
     if (bld.descIdleId === undefined)             bld.descIdleId = '';
     if (bld.descBuildId === undefined)            bld.descBuildId = '';
     if (bld.canDestroy === undefined)             bld.canDestroy = true;
