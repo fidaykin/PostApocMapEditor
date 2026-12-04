@@ -2873,8 +2873,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.01";
-const COMMIT  = "33e417c0";
+const VERSION = "2026.12.04";
+const COMMIT  = "6e396a8f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19296,12 +19296,14 @@ function bindIdField(el, opts) {
   function onKeydown(e) { if (e.key === 'Enter') commit(); }
 
   el.addEventListener('input', runValidate);
+  el.addEventListener('change', runValidate); // a Pick button writes the value and fires 'change' only
   el.addEventListener('blur', commit);
   el.addEventListener('keydown', onKeydown);
   runValidate();
 
   function destroy() {
     el.removeEventListener('input', runValidate);
+    el.removeEventListener('change', runValidate);
     el.removeEventListener('blur', commit);
     el.removeEventListener('keydown', onKeydown);
     hint.remove();
@@ -19388,6 +19390,19 @@ function _openPickModal(opts) {
       { label: 'Cancel', onClick: () => m.close('cancel') },
       { label: 'Apply', primary: true, onClick: () => { opts.onApply(chosen); m.close('applied'); } },
     ] });
+}
+
+// Pick button of a single-value id <input>: one choice from the shared modal, written back as if it had been typed.
+function _pickIdIntoInput(input, title, groups) {
+  _openPickModal({
+    title, groups, multi: false,
+    chosen: new Set(input.value ? [input.value] : []),
+    onApply: chosen => {
+      input.value = [...chosen][0] ?? '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+  });
 }
 
 // bindTagField: the one chip/tag add+remove+trim+invalid-state mechanism for multi-value id/reference
@@ -20539,9 +20554,12 @@ const HexDB = (() => {
     const destroyBody = [
       _checkRow('canDestroy', canDes, 'hex can be destroyed'),
       _row('Transform to', canDes
-        ? `<input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list"
-             data-field="destroyTransformTo" style="width:200px"
-             value="${_esc(hex.destroyTransformTo ?? 'Plains_1')}">`
+        ? `<div style="display:flex;gap:6px;align-items:center">
+             <input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list" placeholder="Hex ID"
+               data-field="destroyTransformTo" style="width:200px"
+               value="${_esc(hex.destroyTransformTo ?? 'Plains_1')}">
+             <button type="button" id="hexdb-destroyTransformTo-pick" class="hexdb-tool-btn" title="Pick tile ids">Pick…</button>
+           </div>`
         : `<input class="hexdb-input" value="Unbreakable"
              style="width:200px" disabled>`,
         'Tile ID that replaces this hex after destruction (e.g. Plains_1)'),
@@ -20730,6 +20748,8 @@ const HexDB = (() => {
     _textKeyHandles.forEach(h => h.destroy());
     const destroyToEl = document.getElementById('hexdb-destroyTransformTo');
     _textKeyHandles = destroyToEl ? [bindIdField(destroyToEl, { trim: true, validate: hexDbValidate(() => destroyToEl.value) })] : [];
+    document.getElementById('hexdb-destroyTransformTo-pick')?.addEventListener('click', () =>
+      _pickIdIntoInput(destroyToEl, 'Pick tile ids', [['Tiles', _data.hexes.map(h => h.id).filter(Boolean)]]));
 
     // ── Wire Type select → WATER EXITS block follows the type ─
     // Registered after the generic _readRecord listeners above, so the typed values are already saved.
@@ -22507,10 +22527,11 @@ const BldDB = (() => {
               <option${bld.destroyTransformToMode === 'Parents' ? ' selected' : ''}>Parents</option>
               <option${bld.destroyTransformToMode === 'HexID'   ? ' selected' : ''}>HexID</option>
             </select>
-            <input class="hexdb-input" id="bld-f-destroyTransformTo" type="text" placeholder="Tile or building ID"
+            <input class="hexdb-input" id="bld-f-destroyTransformTo" type="text" placeholder="Tile or Building ID+Enter"
               list="blddb-ref-id-list"
               value="${_esc(bld.destroyTransformTo)}"
               style="flex:1${bld.destroyTransformToMode === 'Parents' ? ';display:none' : ''}">
+            <button type="button" id="bld-destroyTransformTo-pick" class="hexdb-tool-btn" title="Pick tile and building ids"${bld.destroyTransformToMode === 'Parents' ? ' style="display:none"' : ''}>Pick…</button>
           </div>` : `<input class="hexdb-input" value="Unbreakable" style="width:160px" disabled>`}</div>
         <div class="hexdb-row"><span class="hexdb-label">Source <span class="hexdb-info" title="Read-only: Action IDs whose Available Tiles include this building's ID. Configure in the Actions Editor (D-47: single source of truth is Available Tiles).">ⓘ</span></span>
           ${_actionSourceHTML(bld.id, null)}</div>
@@ -22555,7 +22576,7 @@ const BldDB = (() => {
               <option${bld.tilesTypeMode === 'HexID'   ? ' selected' : ''}>HexID</option>
               <option${bld.tilesTypeMode === 'Type'    ? ' selected' : ''}>Type</option>
             </select>
-            <input class="hexdb-input" id="bld-f-tilesTypeValue" type="text" placeholder="ID or Type"
+            <input class="hexdb-input" id="bld-f-tilesTypeValue" type="text" placeholder="${bld.tilesTypeMode === 'Type' ? 'Type+Enter' : 'Tile ID+Enter'}"
               list="${bld.tilesTypeMode === 'Type' ? 'blddb-tile-type-list' : 'blddb-tile-id-list'}"
               value="${_esc(bld.tilesTypeValue)}"
               style="flex:1${bld.tilesTypeMode === 'Parents' ? ';display:none' : ''}">
@@ -22902,6 +22923,15 @@ const BldDB = (() => {
     }).filter(Boolean);
     const destroyToEl = g('bld-f-destroyTransformTo');
     if (destroyToEl && bld.destroyTransformToMode === 'HexID') _textKeyHandles.push(bindIdField(destroyToEl, { trim: true, validate: idSetValidate(() => destroyToEl.value, () => _refSetFor('canProduce'), 'Tile/Building ID not found') }));
+
+    g('bld-destroyTransformTo-pick')?.addEventListener('click', () => _pickIdIntoInput(destroyToEl,
+      'Pick tile and building ids', [['Tiles', _refs.hexIds], ['Buildings', _refs.bldIds]]));
+    const tilesValEl = g('bld-f-tilesTypeValue');
+    if (tilesValEl && bld.tilesTypeMode !== 'Parents') {
+      const isType = bld.tilesTypeMode === 'Type';
+      _textKeyHandles.push(bindIdField(tilesValEl, { trim: true, validate: idSetValidate(() => tilesValEl.value,
+        () => new Set(isType ? _refs.types : _refs.hexIds), isType ? 'Tile type not found' : 'Tile ID not found') }));
+    }
 
     // ── Wire toggles that trigger full re-render ──────────────
     const reRenderIds = [
