@@ -139,3 +139,104 @@ test.describe('Hex DB: a sync base saved with Plains_1', () => {
     expect(await page.evaluate(() => (HexDB.getAll() as any[]).filter(h => h.id === 'Old_B').map(h => h.baseCostTaps))).toEqual([5]);
   });
 });
+
+// Buildings carry the same wrong id (copied from hexes by Migrate to Building).
+const BLD = (id: string, extra: object = {}) => ({ id, type: 'Ground Building', buildingCategory: 'Standard', spriteName: id, baseCostTaps: 1, ...extra });
+const getB = (page: Page, id: string, pkg = 'postapoc') => page.evaluate(([i, p]) =>
+  (BldDB.getAll() as any[]).find(b => b.id === i && (b.package || 'postapoc') === p), [id, pkg]);
+
+test.describe('Buildings DB: Plains_1 transform targets become Plain_1', () => {
+  const RECORDS = [
+    BLD('Bfix_Direct_1', { ...OLD, destroyTransformToMode: 'Direct', incomeTransformToMode: 'HexID' }),
+    BLD('Bfix_Parents_1', { ...OLD, destroyTransformToMode: 'Parents', incomeTransformToMode: 'Parents' }),
+    BLD('Bfix_Empty_1', { destroyTransformTo: '', incomeTransformTo: '' }),
+    BLD('Bfix_Other_1', { destroyTransformTo: 'Rubble_1', incomeTransformTo: 'Rubble_2' }),
+    BLD('Bfixpkg_A_1', { ...OLD, package: 'fixpkg' }),
+  ];
+  const LOADERS: [string, (page: Page) => Promise<unknown>][] = [
+    ['Load DB (file text)', page => page.evaluate(t => BldDB.load(t), JSON.stringify({ version: 1, buildings: RECORDS }))],
+    ['addEntries (import)', page => page.evaluate(b => { BldDB.addEntries(b); }, RECORDS)],
+    ['server merge', page => page.evaluate(b => {
+      BldDB.removeByPackage('postapoc'); SyncMerge.clearBase('bld');
+      BldDB.mergeFromServer('postapoc', { buildings: b.filter((x: any) => !x.package) });
+      BldDB.mergeFromServer('fixpkg', { buildings: b.filter((x: any) => x.package) });
+    }, RECORDS)],
+  ];
+  for (const [name, load] of LOADERS) {
+    test(`${name}: only the Plains_1 values change, modes stay`, async ({ page }) => {
+      await boot(page);
+      await load(page);
+      expect(await getB(page, 'Bfix_Direct_1')).toMatchObject({ ...FIXED, destroyTransformToMode: 'Direct', incomeTransformToMode: 'HexID' });
+      expect(await getB(page, 'Bfix_Parents_1')).toMatchObject({ ...FIXED, destroyTransformToMode: 'Parents', incomeTransformToMode: 'Parents' });
+      expect(await getB(page, 'Bfix_Empty_1')).toMatchObject({ destroyTransformTo: '', incomeTransformTo: '', destroyTransformToMode: 'Parents' });
+      expect(await getB(page, 'Bfix_Other_1')).toMatchObject({ destroyTransformTo: 'Rubble_1', incomeTransformTo: 'Rubble_2' });
+      expect(await getB(page, 'Bfixpkg_A_1', 'fixpkg')).toMatchObject(FIXED);
+    });
+  }
+
+  test('the autosaved session and the startup sync are corrected', async ({ page }) => {
+    // The fake server serves the checkout's building_database.json, which still carries Plains_1.
+    const saved = { version: 1, buildings: [BLD('Bfix_Direct_1', OLD)] };
+    await boot(page, { storage: { blddb_autosave: JSON.stringify(saved) } });
+    expect(await getB(page, 'Bfix_Direct_1')).toMatchObject(FIXED);
+    expect(await page.evaluate(() => BldDB.getAll().length)).toBeGreaterThan(1);
+    expect(await page.evaluate(() => (BldDB.getAll() as any[])
+      .filter(b => b.destroyTransformTo === 'Plains_1' || b.incomeTransformTo === 'Plains_1').map(b => b.id))).toEqual([]);
+  });
+
+  test('a Hex DB that really has a tile Plains_1 keeps the value', async ({ page }) => {
+    await boot(page);
+    await seedHexes(page, [HEX('Plains_1')]);
+    await page.evaluate(b => { BldDB.addEntries(b); }, [BLD('Bfix_Direct_1', OLD)]);
+    expect(await getB(page, 'Bfix_Direct_1')).toMatchObject(OLD);
+    await page.evaluate(b => BldDB.mergeFromServer('fixpkg', { buildings: b }), [BLD('Bfixpkg_A_1', OLD)]);
+    expect(await getB(page, 'Bfixpkg_A_1', 'fixpkg')).toMatchObject(OLD);
+  });
+});
+
+test.describe('Buildings DB: a sync base saved with Plains_1', () => {
+  async function setupOldBase(page: Page) {
+    await boot(page);
+    await page.evaluate(() => {
+      const recs = BldDB.migrateCopy(['Old_A', 'Old_B', 'Old_C'].map(id => ({ id, package: 'oldpkg', spriteName: id, baseCostTaps: 1 }))) as any[];
+      const old = recs.map(r => ({ ...r, destroyTransformTo: 'Plains_1', incomeTransformTo: 'Plains_1' }));
+      BldDB.addEntries(old);
+      SyncMerge.saveBase('bld', 'oldpkg', old);
+    });
+  }
+  const server = (page: Page) => page.evaluate(() => ({
+    buildings: (SyncMerge.loadBase('bld') as any).oldpkg.map((b: any) => (b.id === 'Old_A' ? { ...b, baseCostTaps: 7 } : b)),
+  }));
+  const storedBase = (page: Page) => page.evaluate(() => (SyncMerge.loadBase('bld') as any).oldpkg);
+
+  test('serverChangesSince lists only what the server changed', async ({ page }) => {
+    await setupOldBase(page);
+    const data = await server(page);
+    const before = await storedBase(page);
+    expect(await page.evaluate(d => BldDB.serverChangesSince('oldpkg', d), data)).toEqual({ known: true, ids: ['Old_A'] });
+    expect(await storedBase(page)).toEqual(before);
+  });
+
+  test('merge takes the server version of an untouched record and keeps real local edits', async ({ page }) => {
+    await setupOldBase(page);
+    const data = await server(page);
+    await page.evaluate(() => { (BldDB.getAll() as any[]).find(b => b.id === 'Old_C').incomeTransformTo = 'Rubble_1'; });
+    data.buildings.find((b: any) => b.id === 'Old_C').baseCostTaps = 9;
+    const r = await page.evaluate(d => BldDB.mergeFromServer('oldpkg', d), data);
+    expect(r.conflicts).toEqual(['oldpkg::Old_C']);
+    expect(await getB(page, 'Old_A', 'oldpkg')).toMatchObject({ baseCostTaps: 7, ...FIXED });
+    expect(await getB(page, 'Old_C', 'oldpkg')).toMatchObject({ baseCostTaps: 1, incomeTransformTo: 'Rubble_1' });
+  });
+
+  test('of two local copies the edited one stays', async ({ page }) => {
+    await setupOldBase(page);
+    await page.evaluate(() => {
+      const list = BldDB.snapshotEntries() as any[];
+      const untouched = { ...list.find(b => b.id === 'Old_B'), destroyTransformTo: 'Plain_1', incomeTransformTo: 'Plain_1' };
+      const rest = list.filter(b => b.id !== 'Old_B');
+      // the edited copy comes first: against a raw base both copies look edited and the last (untouched) one wins
+      BldDB.restoreEntries([{ ...untouched, baseCostTaps: 5 }, untouched, ...rest]);
+    });
+    expect(await page.evaluate(() => (BldDB.getAll() as any[]).filter(b => b.id === 'Old_B').map(b => b.baseCostTaps))).toEqual([5]);
+  });
+});

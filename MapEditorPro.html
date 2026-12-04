@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.04";
-const COMMIT  = "d774c872";
+const COMMIT  = "0da3f13c";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -21538,6 +21538,7 @@ const HexDB = (() => {
 
   // Never mutate a HexDB entry in place without calling _autoSave: Terrain memoises lookups keyed on getRev().
   function getAll() { return _data.hexes || []; }
+  function hasTile(id) { return getAll().some(h => h && h.id === id); }
   function getRev() { return _rev; }
 
   // Generator/satellite role table (role -> tile id, resolved through tile classes, see GenUtils.resolveRoles). The ONE
@@ -22050,7 +22051,7 @@ const HexDB = (() => {
     if (n > 0) _autoSave();
     return n;
   }
-  return { init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
+  return { init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
 })();
 
 window.HexDB = HexDB;
@@ -22162,6 +22163,10 @@ const BldDB = (() => {
     if (bld.destroyableByTap === undefined)       bld.destroyableByTap = false;
     if (bld.incomeTransformToMode === undefined)  bld.incomeTransformToMode = 'Parents';
     if (bld.incomeTransformTo === undefined)      bld.incomeTransformTo = '';
+    // 'Plains_1' (the Hex DB's old wrong default, copied here by Migrate to Building) is not a tile id: corrected under
+    // the HexDB rule (see _fixTransformTargets there). The modes stay as they are.
+    for (const f of ['destroyTransformTo', 'incomeTransformTo'])
+      if (bld[f] === 'Plains_1' && !HexDB.hasTile('Plains_1')) bld[f] = 'Plain_1';
     if (bld.capacity === undefined)               bld.capacity = 0;
     if (!Array.isArray(bld.getPerTap))            bld.getPerTap = [];
     if (!Array.isArray(bld.incomePerTurn)) {
@@ -23691,10 +23696,17 @@ const BldDB = (() => {
     return { incoming, foreign };
   }
 
+  // The stored sync base of a package as a migrated copy: a base saved before a field existed must not make records that
+  // only got the field's default look changed. The stored object stays as it is.
+  function _syncBase(pkgId) {
+    const base = SyncMerge.loadBase('bld')[pkgId];
+    return base ? migrateCopy(base.filter(Boolean)) : null;
+  }
+
   // See HexDB.serverChangesSince.
   function serverChangesSince(pkgId, serverData) {
     const { incoming } = _serverEntries(pkgId, serverData);
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     return { known: !!base, ids: base ? SyncMerge.changedAgainst(base, incoming) : [] };
   }
 
@@ -23705,7 +23717,7 @@ const BldDB = (() => {
   function mergeFromServer(pkgId, serverData) {
     const { incoming, foreign } = _serverEntries(pkgId, serverData);
     const inPkg = b => (b.package || 'postapoc') === pkgId;
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     const res = SyncMerge.merge3(_data.buildings.filter(inPkg), incoming, base);
     const others = _data.buildings.filter(b => !inPkg(b));
     _data.buildings = pkgId === 'postapoc' ? [...res.merged, ...others] : [...others, ...res.merged];
@@ -23718,7 +23730,7 @@ const BldDB = (() => {
   }
 
   function _dedupeBlds() {
-    const r = SyncMerge.dedupe(_data.buildings, 'bld');
+    const r = SyncMerge.dedupe(_data.buildings, 'bld', migrateCopy);
     if (r.merged) { _data.buildings = r.list; SyncMerge.noteDuplicates('Buildings DB', r.merged); }
     return r.merged;
   }
