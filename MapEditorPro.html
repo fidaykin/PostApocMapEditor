@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.04";
-const COMMIT  = "d774c872";
+const COMMIT  = "3f67a8b2";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -9727,8 +9727,9 @@ const SyncMerge = (() => {
   // One copy per package+id (entries without an id are passed through). Which copy stays: one that differs from the
   // stored sync base of its package (a local edit is never discarded; the last such copy), else the last copy (the
   // package's own merge and addEntries append, so the last copy is the package DB's one). The kept copy takes the
-  // position of the first occurrence. Returns { list, merged } (merged = copies removed).
-  function dedupe(list, kind) {
+  // position of the first occurrence. migrate (optional) returns a migrated copy of a base entry list, so a base stored
+  // by an older editor compares equal to the migrated local copy. Returns { list, merged } (merged = copies removed).
+  function dedupe(list, kind, migrate) {
     const groups = new Map();
     (list || []).forEach((e, i) => {
       if (!e || !e.id) return;
@@ -9746,7 +9747,8 @@ const SyncMerge = (() => {
         const all = kind ? loadBase(kind) : {};
         for (const entries of Object.values(all)) for (const b of (Array.isArray(entries) ? entries : [])) if (b && b.id) bases.set(keyOf(b), b);
       }
-      const b = bases.get(k);
+      let b = bases.get(k);
+      if (b && migrate) b = migrate([b])[0];
       const edited = b ? idx.filter(i => !same(list[i], b)) : [];
       const keep = edited.length ? edited[edited.length - 1] : idx[idx.length - 1];
       put.set(idx[0], list[keep]);
@@ -23711,10 +23713,17 @@ const BldDB = (() => {
     return { incoming, foreign };
   }
 
+  // The stored sync base of a package as a migrated copy: a base saved before a field existed must not make records that
+  // only got the field's default look changed. The stored object stays as it is.
+  function _syncBase(pkgId) {
+    const base = SyncMerge.loadBase('bld')[pkgId];
+    return base ? migrateCopy(base.filter(Boolean)) : null;
+  }
+
   // See HexDB.serverChangesSince.
   function serverChangesSince(pkgId, serverData) {
     const { incoming } = _serverEntries(pkgId, serverData);
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     return { known: !!base, ids: base ? SyncMerge.changedAgainst(base, incoming) : [] };
   }
 
@@ -23725,7 +23734,7 @@ const BldDB = (() => {
   function mergeFromServer(pkgId, serverData) {
     const { incoming, foreign } = _serverEntries(pkgId, serverData);
     const inPkg = b => (b.package || 'postapoc') === pkgId;
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     const res = SyncMerge.merge3(_data.buildings.filter(inPkg), incoming, base);
     const others = _data.buildings.filter(b => !inPkg(b));
     _data.buildings = pkgId === 'postapoc' ? [...res.merged, ...others] : [...others, ...res.merged];
@@ -23738,7 +23747,7 @@ const BldDB = (() => {
   }
 
   function _dedupeBlds() {
-    const r = SyncMerge.dedupe(_data.buildings, 'bld');
+    const r = SyncMerge.dedupe(_data.buildings, 'bld', migrateCopy);
     if (r.merged) { _data.buildings = r.list; SyncMerge.noteDuplicates('Buildings DB', r.merged); }
     return r.merged;
   }

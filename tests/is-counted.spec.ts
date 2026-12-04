@@ -142,3 +142,52 @@ test.describe('Buildings: Is Counted / Start Counter', () => {
     expect(pasted).toMatchObject({ isCounted: true, startCounter: 5 });
   });
 });
+
+// A merge base stored before these fields existed must not make untouched records look locally edited.
+test.describe('Buildings: a sync base saved without Is Counted', () => {
+  /** Local = the migrated records; base = the same records as an older editor stored them (no new fields). */
+  async function setupOldBase(page: Page) {
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => (window as any).__startupSyncDone);
+    await page.evaluate(() => {
+      const recs = BldDB.migrateCopy(['Old_A', 'Old_B', 'Old_C'].map(id => ({ id, package: 'oldpkg', spriteName: id, baseCostTaps: 1 }))) as any[];
+      BldDB.addEntries(recs);
+      SyncMerge.saveBase('bld', 'oldpkg', recs.map(({ isCounted, startCounter, ...old }: any) => old));
+    });
+  }
+  /** The published file, still without the new fields; Old_A was changed by someone else. */
+  const server = (page: Page) => page.evaluate(() => ({
+    buildings: (SyncMerge.loadBase('bld') as any).oldpkg.map((b: any) => (b.id === 'Old_A' ? { ...b, baseCostTaps: 7 } : b)),
+  }));
+  const storedBase = (page: Page) => page.evaluate(() => (SyncMerge.loadBase('bld') as any).oldpkg);
+
+  test('serverChangesSince lists only what the server changed', async ({ page }) => {
+    await setupOldBase(page);
+    const data = await server(page);
+    const before = await storedBase(page);
+    expect(await page.evaluate(d => BldDB.serverChangesSince('oldpkg', d), data)).toEqual({ known: true, ids: ['Old_A'] });
+    expect(await storedBase(page)).toEqual(before);
+  });
+
+  test('merge takes the server version of an untouched record and keeps real local edits', async ({ page }) => {
+    await setupOldBase(page);
+    const data = await server(page);
+    // Old_C: counting switched on locally and not published yet.
+    await page.evaluate(() => { (BldDB.getAll() as any[]).find(b => b.id === 'Old_C').isCounted = true; });
+    data.buildings.find((b: any) => b.id === 'Old_C').baseCostTaps = 9;
+    const r = await page.evaluate(d => BldDB.mergeFromServer('oldpkg', d), data);
+    expect(r.conflicts).toEqual(['oldpkg::Old_C']);
+    expect(await rec(page, 'Old_A')).toMatchObject({ baseCostTaps: 7, isCounted: false, startCounter: 0 });
+    expect(await rec(page, 'Old_C')).toMatchObject({ baseCostTaps: 1, isCounted: true });
+  });
+
+  test('of two local copies the edited one stays', async ({ page }) => {
+    await setupOldBase(page);
+    await page.evaluate(() => {
+      const list = BldDB.snapshotEntries() as any[];
+      const untouched = list.find(b => b.id === 'Old_B');
+      BldDB.restoreEntries([{ ...untouched, baseCostTaps: 5 }, ...list]);
+    });
+    expect(await page.evaluate(() => (BldDB.getAll() as any[]).filter(b => b.id === 'Old_B').map(b => b.baseCostTaps))).toEqual([5]);
+  });
+});
