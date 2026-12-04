@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.04";
-const COMMIT  = "6e396a8f";
+const COMMIT  = "d774c872";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -7978,7 +7978,7 @@ const Tools = (() => {
     return recs.find(h => (h.package || 'postapoc') === 'postapoc') || recs[0] || null;
   }
   // What placing `bldId` on (col,row) would destroy, or null. terrainId/toId: a forest or rocks tile is really replaced by
-  // the ground its Hex DB record says it turns into when destroyed (destroyTransformTo, else Plains_1).
+  // the ground its Hex DB record says it turns into when destroyed (destroyTransformTo, else Plain_1).
   function _objReplaceInfo(col, row, bldId) {
     const old = objectsData[col + ',' + row];
     if (old === bldId) return null;
@@ -7989,7 +7989,7 @@ const Tools = (() => {
       const id = mapData[row * MAP_WIDTH + col], rec = _hexRecOf(id);
       if (rec && _REPLACE_TERRAIN_TYPES.has(rec.type)) {
         terrainId = id;
-        toId = rec.destroyTransformTo && Terrain.byHexId(rec.destroyTransformTo) ? rec.destroyTransformTo : 'Plains_1';
+        toId = rec.destroyTransformTo && Terrain.byHexId(rec.destroyTransformTo) ? rec.destroyTransformTo : 'Plain_1';
         labels.push(id + ' -> ' + toId);
       }
     }
@@ -9727,8 +9727,9 @@ const SyncMerge = (() => {
   // One copy per package+id (entries without an id are passed through). Which copy stays: one that differs from the
   // stored sync base of its package (a local edit is never discarded; the last such copy), else the last copy (the
   // package's own merge and addEntries append, so the last copy is the package DB's one). The kept copy takes the
-  // position of the first occurrence. Returns { list, merged } (merged = copies removed).
-  function dedupe(list, kind) {
+  // position of the first occurrence. migrate (optional) returns a migrated copy of a base entry list, so a base stored
+  // by an older editor compares equal to the migrated local copy. Returns { list, merged } (merged = copies removed).
+  function dedupe(list, kind, migrate) {
     const groups = new Map();
     (list || []).forEach((e, i) => {
       if (!e || !e.id) return;
@@ -9746,7 +9747,8 @@ const SyncMerge = (() => {
         const all = kind ? loadBase(kind) : {};
         for (const entries of Object.values(all)) for (const b of (Array.isArray(entries) ? entries : [])) if (b && b.id) bases.set(keyOf(b), b);
       }
-      const b = bases.get(k);
+      let b = bases.get(k);
+      if (b && migrate) b = migrate([b])[0];
       const edited = b ? idx.filter(i => !same(list[i], b)) : [];
       const keep = edited.length ? edited[edited.length - 1] : idx[idx.length - 1];
       put.set(idx[0], list[keep]);
@@ -19535,7 +19537,7 @@ const HexDB = (() => {
       category:'', terrainTypeId:-1, fallback:false,
       roadAllowed:false, allowedRoads:[],
       descriptionIdleId:'', descriptionBuildId:'', baseCostTaps:0,
-      canDestroy:false, destroyTransformTo:'Plains_1',
+      canDestroy:false, destroyTransformTo:'Plain_1',
       destroySource:[], canStored:false,
       destroyIncomeEnabled:false, destroyIncome:[],
       canBuild:false, buildRequiresRoad:false,
@@ -19543,7 +19545,7 @@ const HexDB = (() => {
       buildPrice:[], buildPremiumPrice:0,
       buildPlacementRule:'',
       tapIncomeEnabled:false, destroyable:false,
-      incomeTransformTo:'Plains_1', incomeCapacity:3,
+      incomeTransformTo:'Plain_1', incomeCapacity:3,
       incomeGetPerTap:[], incomePerTurn:[],
       incomeConstant:[],
       spendConstant:[{type:'Pollution',amount:1}],
@@ -20557,12 +20559,12 @@ const HexDB = (() => {
         ? `<div style="display:flex;gap:6px;align-items:center">
              <input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list" placeholder="Hex ID"
                data-field="destroyTransformTo" style="width:200px"
-               value="${_esc(hex.destroyTransformTo ?? 'Plains_1')}">
+               value="${_esc(hex.destroyTransformTo ?? 'Plain_1')}">
              <button type="button" id="hexdb-destroyTransformTo-pick" class="hexdb-tool-btn" title="Pick tile ids">Pick…</button>
            </div>`
         : `<input class="hexdb-input" value="Unbreakable"
              style="width:200px" disabled>`,
-        'Tile ID that replaces this hex after destruction (e.g. Plains_1)'),
+        'Tile ID that replaces this hex after destruction (e.g. Plain_1)'),
       _row('Source', _actionSourceHTML(hex.id, hex.type),
         "Read-only: Action IDs whose Available Tiles include this hex's ID or type. Configure in the Actions Editor (D-47: single source of truth is Available Tiles)."),
       _checkRow('canStored', hex.canStored ?? false, 'hex moves to storage on destroy'),
@@ -20625,7 +20627,7 @@ const HexDB = (() => {
         return `<div style="display:flex;gap:6px;align-items:center">
           <input class="hexdb-input" list="hexdb-id-list"
             data-field="incomeTransformTo" style="width:160px"
-            value="${_esc(hex.incomeTransformTo ?? 'Plains_1')}"${d}>
+            value="${_esc(hex.incomeTransformTo ?? 'Plain_1')}"${d}>
         </div>`;
       })()),
       // Capacity
@@ -21162,6 +21164,7 @@ const HexDB = (() => {
       const newTiles = static_.hexes.filter(h => h && h.id && (h.package || 'postapoc') === 'postapoc' && !existingKeys.has(SyncMerge.keyOf(h)));
       if (!newTiles.length && staticVersion <= savedVersion) return;
       newTiles.forEach(h => _data.hexes.push(h));
+      _fixTransformTargets(newTiles);
       _data.dbVersion = Math.max(savedVersion, staticVersion);
       _migrateSpecialFields(_data.hexes);
       _autoSave();
@@ -21347,7 +21350,17 @@ const HexDB = (() => {
     document.getElementById('hexdb-list').scrollTop = 999999;
   }
 
+  // Older editors filled the transform targets with 'Plains_1', which is not a tile id: the tile is 'Plain_1'. A stored
+  // 'Plains_1' is corrected unless the local list or the records being migrated really have a tile with that id.
+  function _fixTransformTargets(hexes) {
+    if ([_data.hexes, hexes].some(list => list.some(h => h && h.id === 'Plains_1'))) return;
+    hexes.forEach(h => {
+      for (const f of ['destroyTransformTo', 'incomeTransformTo']) if (h[f] === 'Plains_1') h[f] = 'Plain_1';
+    });
+  }
+
   function _migrateDestroyFields(hexes) {
+    _fixTransformTargets(hexes);
     hexes.forEach(h => {
       if (!Array.isArray(h.destroyIncome)) {
         h.destroyIncome = [];
@@ -21363,7 +21376,7 @@ const HexDB = (() => {
         delete h.destroyIncomeGems;
       }
       if (h.canDestroy === undefined)           h.canDestroy = false;
-      if (!h.destroyTransformTo)                h.destroyTransformTo = 'Plains_1';
+      if (!h.destroyTransformTo)                h.destroyTransformTo = 'Plain_1';
       if (!Array.isArray(h.destroySource))      h.destroySource = [];
       if (h.canStored === undefined)            h.canStored = false;
       if (h.destroyIncomeEnabled === undefined) h.destroyIncomeEnabled = false;
@@ -21400,6 +21413,7 @@ const HexDB = (() => {
   }
 
   function _migrateIncomeFields(hexes) {
+    _fixTransformTargets(hexes);
     hexes.forEach(h => {
       // Migrate incomePerTurn from number to array
       if (!Array.isArray(h.incomePerTurn)) {
@@ -21415,7 +21429,7 @@ const HexDB = (() => {
       if (h.tapIncomeEnabled === undefined)   h.tapIncomeEnabled = false;
       if (h.destroyable === undefined)        h.destroyable = false;
       // Parent Hex was removed (designer, 2026-10-27): only a concrete Hex ID is allowed; '__parent__' is not a tile id
-      if (!h.incomeTransformTo || h.incomeTransformTo === '__parent__') h.incomeTransformTo = 'Plains_1';
+      if (!h.incomeTransformTo || h.incomeTransformTo === '__parent__') h.incomeTransformTo = 'Plain_1';
       if (h.incomeCapacity === undefined)    h.incomeCapacity = 3;
       if (!Array.isArray(h.incomeGetPerTap)) h.incomeGetPerTap = [];
       if (!Array.isArray(h.incomeConstant))  h.incomeConstant = [];
@@ -21572,11 +21586,18 @@ const HexDB = (() => {
     return { incoming, foreign };
   }
 
+  // The stored sync base of a package as a migrated copy: a base saved by an older editor (e.g. with 'Plains_1') must not
+  // make records that were only corrected by the migrations look changed. The stored object stays as it is.
+  function _syncBase(pkgId) {
+    const base = SyncMerge.loadBase('hex')[pkgId];
+    return base ? migrateCopy(base.filter(Boolean)) : null;
+  }
+
   // What the server changed since this browser last synced the package (ClickUp 869fnyg6y): ids whose server record differs
   // from the stored merge base, are new on the server, or are gone from it. known=false: this browser never synced it.
   function serverChangesSince(pkgId, serverData) {
     const { incoming } = _serverEntries(pkgId, serverData);
-    const base = SyncMerge.loadBase('hex')[pkgId] || null;
+    const base = _syncBase(pkgId);
     return { known: !!base, ids: base ? SyncMerge.changedAgainst(base, incoming) : [] };
   }
 
@@ -21588,7 +21609,7 @@ const HexDB = (() => {
   function mergeFromServer(pkgId, serverData) {
     const { incoming, foreign } = _serverEntries(pkgId, serverData);
     const inPkg = h => (h.package || 'postapoc') === pkgId;
-    const base = SyncMerge.loadBase('hex')[pkgId] || null;
+    const base = _syncBase(pkgId);
     const res = SyncMerge.merge3(_data.hexes.filter(inPkg), incoming, base);
     const others = _data.hexes.filter(h => !inPkg(h));
     _data.hexes = pkgId === 'postapoc' ? [...res.merged, ...others] : [...others, ...res.merged];
@@ -21732,7 +21753,7 @@ const HexDB = (() => {
 
   // One copy per package+id in the local list (SyncMerge.dedupe: a locally edited copy wins). Toasts the count.
   function _dedupeHexes() {
-    const r = SyncMerge.dedupe(_data.hexes, 'hex');
+    const r = SyncMerge.dedupe(_data.hexes, 'hex', migrateCopy);
     if (r.merged) { _data.hexes = r.list; SyncMerge.noteDuplicates('Hex DB', r.merged); }
     return r.merged;
   }

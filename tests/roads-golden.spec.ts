@@ -8,7 +8,8 @@ import { seedRoadsWorld } from './roads-fixtures';
 // `off` mode — it was never meant to freeze the hex record schema itself against unrelated features. The golden files
 // were first generated at the plan commit (91be7d0, before any roads change); regenerating them (ROADS_GOLDEN_WRITE=1)
 // is legitimate again whenever an unrelated, already-reviewed schema change (not a roads one) needs reflecting here —
-// e.g. Actions MVP's `actionBonusDrops` (journal D-47 п.2, 2026-11-27) — but never to paper over an actual roads diff.
+// e.g. Actions MVP's `actionBonusDrops` (journal D-47 п.2, 2026-11-27) or the transform default 'Plains_1' -> 'Plain_1'
+// — but never to paper over an actual roads diff.
 const DIR = path.join(__dirname, 'fixtures', 'roads');
 const GOLD = {
   basePkg: path.join(DIR, 'off-mode-postapoc-hex_database.json'),
