@@ -74,6 +74,16 @@ test('section 8 end to end: backfill, the four set-exact lists, active publish o
   // Back to off: neither field nor schema is written any more (and no confirm is needed)
   await page.evaluate(() => HexDB.setRoadsMode('off'));
   expect(await page.evaluate(() => RoadPerms.writeMode())).toBe('off');
+  // the downgrade guard: over the active server files both publishes are refused and write nothing
+  const putsBefore = gh.puts.length;
+  const refused = await page.evaluate(() => Packages.publishPackage('decameroon'));
+  expect(refused.ok).toBe(false);
+  expect(refused.error).toContain('"decameroon" on the server is Active, this publish would write Off');
+  expect(refused.error).toContain('Use Pull from server on the PACKAGES tab for "decameroon" first');
+  expect(await page.evaluate(() => GitHubSync.publishHexDbOnly())).toBe(false);
+  expect(gh.puts.length).toBe(putsBefore);
+  // a deliberate rollback happens outside the editor (the hex files are restored in gh-pages; here: removed)
+  for (const p of ['packages/decameroon/hex_database.json', 'packages/postapoc/hex_database.json', 'hex_database.json']) gh.remove(p);
   expect((await page.evaluate(() => Packages.publishPackage('decameroon'))).ok).toBe(true);
   expect(await page.evaluate(() => GitHubSync.publishHexDbOnly())).toBe(true);
   const dec2 = JSON.parse(gh.read('packages/decameroon/hex_database.json')!.toString('utf8'));
