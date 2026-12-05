@@ -2873,8 +2873,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.04";
-const COMMIT  = "0da3f13c";
+const VERSION = "2026.12.05";
+const COMMIT  = "b1cacd6e";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -21904,6 +21904,8 @@ const HexDB = (() => {
           spriteName: hex.spriteName || '',
           ...(hexPkg !== 'postapoc' ? { package: hexPkg } : {}),   // the building stays in the hex's package (its sprite is stored there)
           baseCostTaps: hex.baseCostTaps ?? 0,
+          isCounted: false,
+          startCounter: 0,
           // Destroy
           canDestroy: hex.canDestroy ?? false,
           destroyTransformToMode: hex.destroyTransformTo ? 'Direct' : 'Parents',
@@ -22080,6 +22082,7 @@ const BldDB = (() => {
       buildingCategory: 'Standard',
       biome: 'Summer', filter: 'FilterBuilding', spriteName: '',
       baseCostTaps: 1,
+      isCounted: false, startCounter: 0,
       // Destroy
       canDestroy: true,
       destroyTransformToMode: 'Parents', destroyTransformTo: '',
@@ -22135,6 +22138,10 @@ const BldDB = (() => {
     if (bld.buildingCategory === undefined)       bld.buildingCategory = 'Standard';
     if (bld.filter === undefined)                 bld.filter = bld.filterCategory ?? 'FilterBuilding';
     if (bld.baseCostTaps === undefined)           bld.baseCostTaps = 1;
+    // Cleaned, not only defaulted: a locked field is never re-read from the form, and a non-number here makes the game's
+    // JsonUtility fail the whole package's building apply.
+    bld.isCounted = [true, 'true', 1].includes(bld.isCounted);
+    bld.startCounter = _cleanInt(bld.startCounter, _INT_FIELDS['bld-f-startCounter']);
     if (bld.descIdleId === undefined)             bld.descIdleId = '';
     if (bld.descBuildId === undefined)            bld.descBuildId = '';
     if (bld.canDestroy === undefined)             bld.canDestroy = true;
@@ -22354,6 +22361,7 @@ const BldDB = (() => {
     'bld-f-premiumPrice':  { min: 0, max: 1000000, def: 0 },
     'bld-f-radius':        { min: 0, max: 10000,   def: 0 },
     'bld-f-buildingRadius':{ min: 0, max: 10000,   def: 0 },
+    'bld-f-startCounter':  { min: 0, max: 1000000, def: 0 },
   };
   function _cleanInt(raw, { min, max, def }) {
     const n = Math.trunc(parseFloat(String(raw ?? '').replace(',', '.')));
@@ -22433,6 +22441,36 @@ const BldDB = (() => {
     return `<div class="level-cards">${cards}</div>
       <button class="hexdb-res-add" data-abd-add="1">+ Add Action</button>
       <datalist id="act-bonus-id-list-bld">${idOpts}</datalist>`;
+  }
+
+  // Is Counted: the game lets such a building be built only as many times as its counter allows. A locked control
+  // shows "not counted" but the stored values stay (_readRecord skips disabled controls).
+  function _countedLockReason(bld) {
+    if (_isRoadLike(bld)) return 'Not available for roads and bridges';
+    if (String(bld.skinSlot ?? '').trim()) return 'Not available for records with a Skin Slot: the counter belongs to the base building';
+    return '';
+  }
+  function _isProducedElsewhere(bld) {
+    return !!bld.id && _data.buildings.some(o => o !== bld && (
+      (Array.isArray(o.canProduce) && o.canProduce.includes(bld.id)) ||
+      (Array.isArray(o.spawnsSatellites) && o.spawnsSatellites.some(r => r && r.buildingId === bld.id))));
+  }
+  function _countedHTML(bld) {
+    const lock = _countedLockReason(bld);
+    const on = !lock && !!bld.isCounted;
+    const title = lock ? ` title="${_esc(lock)}"` : '';
+    const counter = on
+      ? `<input class="hexdb-input" id="bld-f-startCounter" type="number" step="1" min="0" max="1000000"
+            value="${_cleanInt(bld.startCounter, _INT_FIELDS['bld-f-startCounter'])}">`
+      : `<input class="hexdb-input" id="bld-f-startCounter" type="text" value="Infinity" disabled${title}>`;
+    const warn = on && _isProducedElsewhere(bld)
+      ? '<div class="hexdb-row" id="bld-isCounted-warn" style="font-size:12px"><span class="hexdb-label"></span><span style="flex:1;color:#d97706">! This building is listed in Produce or Satellite Spawning of another building: players can get it there for free and store it, so its count is unlimited.</span></div>'
+      : '';
+    return `<div class="hexdb-row"><span class="hexdb-label">Is Counted <span class="hexdb-info" title="The player can build this building only as many times as the counter allows (shop, event and gift buildings)">ⓘ</span></span>
+          <input id="bld-f-isCounted" type="checkbox"${on ? ' checked' : ''}${lock ? ' disabled' : ''}${title}></div>
+        ${warn}
+        <div class="hexdb-row"><span class="hexdb-label">Start Counter <span class="hexdb-info" title="How many the player gets when the building first becomes available. Integer, 0–1 000 000. Infinity when Is Counted is off.">ⓘ</span></span>
+          ${counter}</div>`;
   }
 
   // Same-id, different-package match is an intentional cross-package reskin (see SP5
@@ -22537,6 +22575,7 @@ const BldDB = (() => {
           <input class="hexdb-input" id="bld-f-baseCostTaps" type="number" step="1" min="0" max="100000"
             oninput="this.value=Math.min(100000,Math.max(0,parseInt(this.value,10)||0))"
             value="${Math.min(100000, Math.max(0, bld.baseCostTaps ?? 0))}"></div>
+        ${_countedHTML(bld)}
       </div>
     </div>`;
 
@@ -22970,6 +23009,7 @@ const BldDB = (() => {
       'bld-f-facilityBonusType', 'bld-f-canStore',
       'bld-f-bonusDrop', 'bld-f-bonusTrigger',
       'bld-f-isRoad', 'bld-f-buildingCategory',   // Roads V1: the Available Tiles lock and the roads messages follow them
+      'bld-f-isCounted', 'bld-f-skinSlot',        // Start Counter / the Is Counted lock follow them
     ];
     reRenderIds.forEach(id => {
       const el = g(id);
@@ -23242,6 +23282,9 @@ const BldDB = (() => {
     bld.underTerrainId  = iv('bld-f-underTerrainId');
     { const sk = iv('bld-f-skinSlot').trim(); if (sk) bld.skinSlot = sk; else delete bld.skinSlot; }
     bld.baseCostTaps = Math.min(100000, Math.max(0, nv('bld-f-baseCostTaps')));
+    if (g('bld-f-isCounted') && !g('bld-f-isCounted').disabled) bld.isCounted = bv('bld-f-isCounted');
+    if (g('bld-f-startCounter') && !g('bld-f-startCounter').disabled)
+      bld.startCounter = Math.min(1000000, Math.max(0, nv('bld-f-startCounter')));
 
     // DESTROY
     bld.canDestroy               = bv('bld-f-canDestroy');
