@@ -2873,8 +2873,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.01";
-const COMMIT  = "6e396a8f";
+const VERSION = "2026.12.05";
+const COMMIT  = "05225b77";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -7978,7 +7978,7 @@ const Tools = (() => {
     return recs.find(h => (h.package || 'postapoc') === 'postapoc') || recs[0] || null;
   }
   // What placing `bldId` on (col,row) would destroy, or null. terrainId/toId: a forest or rocks tile is really replaced by
-  // the ground its Hex DB record says it turns into when destroyed (destroyTransformTo, else Plains_1).
+  // the ground its Hex DB record says it turns into when destroyed (destroyTransformTo, else Plain_1).
   function _objReplaceInfo(col, row, bldId) {
     const old = objectsData[col + ',' + row];
     if (old === bldId) return null;
@@ -7989,7 +7989,7 @@ const Tools = (() => {
       const id = mapData[row * MAP_WIDTH + col], rec = _hexRecOf(id);
       if (rec && _REPLACE_TERRAIN_TYPES.has(rec.type)) {
         terrainId = id;
-        toId = rec.destroyTransformTo && Terrain.byHexId(rec.destroyTransformTo) ? rec.destroyTransformTo : 'Plains_1';
+        toId = rec.destroyTransformTo && Terrain.byHexId(rec.destroyTransformTo) ? rec.destroyTransformTo : 'Plain_1';
         labels.push(id + ' -> ' + toId);
       }
     }
@@ -9727,8 +9727,9 @@ const SyncMerge = (() => {
   // One copy per package+id (entries without an id are passed through). Which copy stays: one that differs from the
   // stored sync base of its package (a local edit is never discarded; the last such copy), else the last copy (the
   // package's own merge and addEntries append, so the last copy is the package DB's one). The kept copy takes the
-  // position of the first occurrence. Returns { list, merged } (merged = copies removed).
-  function dedupe(list, kind) {
+  // position of the first occurrence. migrate (optional) returns a migrated copy of a base entry list, so a base stored
+  // by an older editor compares equal to the migrated local copy. Returns { list, merged } (merged = copies removed).
+  function dedupe(list, kind, migrate) {
     const groups = new Map();
     (list || []).forEach((e, i) => {
       if (!e || !e.id) return;
@@ -9746,7 +9747,8 @@ const SyncMerge = (() => {
         const all = kind ? loadBase(kind) : {};
         for (const entries of Object.values(all)) for (const b of (Array.isArray(entries) ? entries : [])) if (b && b.id) bases.set(keyOf(b), b);
       }
-      const b = bases.get(k);
+      let b = bases.get(k);
+      if (b && migrate) b = migrate([b])[0];
       const edited = b ? idx.filter(i => !same(list[i], b)) : [];
       const keep = edited.length ? edited[edited.length - 1] : idx[idx.length - 1];
       put.set(idx[0], list[keep]);
@@ -10037,7 +10039,15 @@ const GitHubSync = (() => {
       const file = input.files[0]; if (!file) return;
       try {
         // ghPath is one of _CM_DB_FILES, all at the repo ROOT: none of them is covered by a package manifest.
-        await _putText(ghPath, await file.text(), `upload: ${ghPath}`);
+        const text = await file.text();
+        if (ghPath === 'hex_database.json') {   // a base hex write like any other: the roads level is never lowered
+          let data;
+          try { data = _parseHexDb(text); }
+          catch (e) { throw new Error(`${file.name} cannot be uploaded as ${ghPath}: ${e.message}. Nothing was published.`); }
+          assertCompleteRoadsData(data);
+          await assertRoadsNotLowered('postapoc', RoadPerms.fileLevel(data), true);
+        }
+        await _putText(ghPath, text, `upload: ${ghPath}`);
         UI.toast(`✅ Uploaded ${ghPath}`);
         openContentManager();
       } catch(e) { UI.toast('❌ ' + e.message); }
@@ -10140,7 +10150,9 @@ const GitHubSync = (() => {
   // ask for the raw media type then.
   async function _readRepoBytes(path) {
     const url = `${GH_API}/${_ghPath(path)}?ref=${BRANCH}`;
-    const headers = { 'Authorization': `Bearer ${getPAT()}`, 'Accept': 'application/vnd.github+json' };
+    // Without a token the read is anonymous (the publish confirms read the roads level before anyone is asked for one).
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (getPAT()) headers['Authorization'] = `Bearer ${getPAT()}`;
     const res = await fetch(url, { cache: 'no-store', headers });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`GitHub GET ${path}: ${res.status}`);
@@ -10456,21 +10468,75 @@ const GitHubSync = (() => {
   }
 
   // opts.skipManifest: the caller runs several publishes and does ONE refreshBaseManifestSafely() at the end.
-  // Roads V1 gate: throws (so _withPublishBtn reports it) BEFORE the first write. Only auto-fixable problems (duplicate ids)
-  // offer "Fix and continue". Mode off never blocks. Returns the warnings.
+  // ── Roads downgrade guard: no hex write may lower the published roads level (RoadPerms.fileLevel), and there is no way in
+  // the UI to lower it. Closed by default: a published file that cannot be read or parsed stops the write (404 = none).
+  function _parseHexDb(text) {
+    const data = JSON.parse(text);
+    if (!data || !Array.isArray(data.hexes)) throw new Error('not a hex database (no "hexes" array)');
+    return data;
+  }
+  const _unchecked = (path, e) => new Error(`Roads data: could not check ${path} on the server (${e && e.message}). Nothing was published.`);
+  function publishedRoadsLevel(path, bytes) {
+    try { return RoadPerms.fileLevel(_parseHexDb(new TextDecoder().decode(bytes))); }
+    catch (e) { throw _unchecked(path, e); }
+  }
+  // Level of what is published for pkg, read live (Contents API, not Pages); null = nothing published. The base package
+  // lives in two files: the higher level counts.
+  async function serverRoadsLevel(pkg) {
+    const paths = pkg === 'postapoc' ? ['hex_database.json', 'packages/postapoc/hex_database.json'] : [`packages/${pkg}/hex_database.json`];
+    const levels = await Promise.all(paths.map(async path => {
+      let bytes;
+      try { bytes = await _readRepoBytes(path); }
+      catch (e) { throw _unchecked(path, e); }
+      return bytes ? publishedRoadsLevel(path, bytes) : null;
+    }));
+    const found = levels.filter(l => l !== null);
+    return found.length ? Math.max(...found) : null;
+  }
+  // asFile: the refused thing is a file written as it is (ZIP import, upload), so the browser's mode alone changes nothing.
+  // A refusal means the server has lists (level >= 1): the advice is Pull from server, never Backfill's default lists.
+  function assertLevelKept(pkg, server, mine, asFile) {
+    if (server === null || mine >= server) return;
+    const names = RoadPerms.LEVEL_NAMES;
+    const pull = `Pull from server on the PACKAGES tab for "${pkg}" first (it replaces this browser's local records of that package)`;
+    const todo = asFile
+      ? `The file has to be exported again with "Roads data" set to ${names[server]} (HEX DB). Before that export, use ${pull}.`
+      : `Use ${pull}, then switch "Roads data" to ${names[server]} in HEX DB.`;
+    throw new Error(`Roads data: "${pkg}" on the server is ${names[server]}, ${asFile ? 'this file is' : 'this publish would write'} ${names[mine]}. Nothing was published. ${todo} ${RoadPerms.BACKFILL_ONLY}`);
+  }
+  // Returns the published level (null = nothing published).
+  async function assertRoadsNotLowered(pkg, level = RoadPerms.modeLevel(RoadPerms.writeMode()), asFile = false) {
+    const server = await serverRoadsLevel(pkg);
+    assertLevelKept(pkg, server, level, asFile);
+    return server;
+  }
+  // For a hex file written as it is (ZIP import, Content Manager upload) rather than exported in the browser's mode:
+  // an active file (roadsSchema) needs a list on every record.
+  function assertCompleteRoadsData(data) {
+    if (RoadPerms.fileLevel(data) < 2) return;
+    const unset = data.hexes.filter(h => !Array.isArray(h && h.allowedRoads));
+    if (unset.length) throw new Error(`Roads data: the file has roadsSchema but ${unset.length} record(s) have no allowedRoads list (${unset.slice(0, 3).map(h => h && h.id).join(', ')}). Nothing was published.`);
+  }
+
+  // Roads V1 gate: throws (so _withPublishBtn reports it) BEFORE the first write: first the downgrade guard, then the
+  // data checks. Only auto-fixable problems (duplicate ids) offer "Fix and continue". The data checks never block in mode
+  // off. Returns the warnings.
   async function roadsGate(pkg) {
+    const server = await assertRoadsNotLowered(pkg);
     let g = RoadPerms.gate({ pkg });
     if (g.errors.length && g.errors.every(e => e.fix === 'dedupe')) {
       const ok = await UI.confirm('Road permissions', `${g.errors.length} tile(s) list the same road id twice.`, g.errors.slice(0, 10).map(e => e.message).join('\n'), 'Fix and continue');
       if (ok) { HexDB.fixRoadDuplicates(pkg); g = RoadPerms.gate({ pkg }); }
     }
-    if (!g.ok) throw new Error(RoadPerms.gateMessage(g));
+    if (!g.ok) throw new Error(RoadPerms.gateMessage(g, pkg, server));
     return g.warnings;
   }
 
+  // opts.onBlocked: called when the roads gate stopped the publish before any write (a multi-part publish then stops too).
   async function publishHexDbOnly(opts) {
     return _withPublishBtn('Publish HexDB', async () => {
-      await roadsGate('postapoc');
+      try { await roadsGate('postapoc'); }
+      catch (e) { if (opts && opts.onBlocked) opts.onBlocked(); throw e; }
       UI.progress(10, 'Publishing hex_database.json…');
       const all = HexDB.getData();
       const hexes = (all.hexes || []).filter(_isBaseEntry);
@@ -11023,7 +11089,7 @@ const GitHubSync = (() => {
     isPATConfigured, getPAT, setPAT, validatePAT,
     openPATSettings, _onValidateClick,
     TERRAIN_SPRITE_SETS, terrainSpriteProblem, uploadTerrainSprites, sha256Hex, _readRepoBytes, buildManifest, manifestRegistryFields, publishManifest, refreshBaseManifest, refreshBaseManifestSafely, _manifestPathProblem, _semParse, _semCmp, _bumpPatch, _missingNote,
-    _putText, _putBinary, _putContents, _encodeText, _encodeBlob, _listFolder, _snapshotFile, _fileSha, _removeFile, _restoreFile, _withPublishBtn, roadsGate, BASE_URL, readRepoFile, readRepoJson, atlasStatus, requestAtlasRebuild,
+    _putText, _putBinary, _putContents, _encodeText, _encodeBlob, _listFolder, _snapshotFile, _fileSha, _removeFile, _restoreFile, _withPublishBtn, roadsGate, serverRoadsLevel, assertRoadsNotLowered, assertLevelKept, publishedRoadsLevel, assertCompleteRoadsData, BASE_URL, readRepoFile, readRepoJson, atlasStatus, requestAtlasRebuild,
     _cmDownload, _cmUploadSprite, _cmUploadDb, _cmDeleteSprite, _cmDeleteMap, _cmSetAutoLoadMap,
     get lastMapName() { return _lastMapName; },
     set lastMapName(v) { _lastMapName = v; localStorage.setItem('ghLastMapName', v); },
@@ -16247,18 +16313,37 @@ const Packages = (() => {
     } catch(e) { UI.toast('⚠ Could not request the rebuild: ' + e.message, { ms: 8000 }); }
   }
 
+  // "Roads data" state shown on top of both publish confirms. Returns null (after a toast: open no dialog) when the
+  // downgrade guard would refuse the publish or cannot read the published hex file. Publish checks again before writing.
+  async function _roadStateText(id) {
+    const mine = RoadPerms.modeLevel(RoadPerms.writeMode());
+    let server;
+    try {
+      server = await GitHubSync.serverRoadsLevel(id);
+      GitHubSync.assertLevelKept(id, server, mine);
+    } catch (e) { UI.toast(`❌ ${e.message}`, { ms: 9000 }); return null; }
+    const names = RoadPerms.LEVEL_NAMES;
+    const { set, total } = RoadPerms.coverage(HexDB.getData().hexes.filter(h => (h.package || 'postapoc') === id));
+    return `Roads data: this browser ${names[mine]} · server ${server === null ? 'not published yet' : names[server]} · records with a road list: ${set} of ${total}`
+      + (mine === 0 ? '\nRoad permissions will NOT be published.' : '');
+  }
+
   async function openPublishConfirm(id) {
     if (isDefault(id)) {
       // postapoc: the existing base publish functions (they also write the root copies old game builds read)
+      const roads = await _roadStateText(id);
+      if (roads === null) return;
       let d;
       try { d = await diffAgainstServer(id); }
       catch(e) { return UI.toast('⚠ Could not compare the base package with the server', { detail: e.message, ms: 6000 }); }
       if (!(await _confirmOverServerChanges(id, 'postapoc')).go) return;
       const ok = await UI.confirm('Publish base package',
         'This is the base package: every player and old game build reads it. Publish hex_database.json, building_database.json and the changed sprites?',
-        _formatDiff(d) + _roadWarningsText(id), 'Publish base package');
+        `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish base package');
       if (!ok) return;
-      const a = await GitHubSync.publishHexDbOnly({ skipManifest: true });
+      let blocked = false;
+      const a = await GitHubSync.publishHexDbOnly({ skipManifest: true, onBlocked: () => { blocked = true; } });
+      if (blocked) return;   // the hex part was refused before any write: buildings and sprites stay unpublished too
       const b = await GitHubSync.publishBuildingsDb({ skipManifest: true });
       const c = await GitHubSync.publishAllSprites({ skipManifest: true });
       if (a || b || c) await GitHubSync.refreshBaseManifestSafely(true);   // one refresh (one version bump) for all three
@@ -16272,6 +16357,8 @@ const Packages = (() => {
     }
     const entry = getEntry(id);
     const name  = entry?.name || id;
+    const roads = await _roadStateText(id);
+    if (roads === null) return;
     let d;
     try { d = await diffAgainstServer(id); }
     catch(e) { return UI.toast(`⚠ Could not compare "${name}" with the server`, { detail: e.message, ms: 6000 }); }
@@ -16284,7 +16371,7 @@ const Packages = (() => {
     const newer = guard.newer;
     const ok = await UI.confirm('Publish Package',
       `Publish "${name}"? ${head}${nothing ? ' No entry differs from the server; unchanged sprites are skipped and the version number is still updated.' : ''}${newer && !newer.known && !nothing ? ' This browser has no record of its last sync with the server, so changes made elsewhere cannot be told apart from yours: check the list below.' : ''}`,
-      _formatDiff(d) + _roadWarningsText(id), 'Publish');
+      `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish');
     if (ok) openPublishDialog(id);
   }
 
@@ -17068,6 +17155,7 @@ const Packages = (() => {
       if (tiles) warnings.push(`${tiles} tiles list road ids unknown here (${[...unknownIds].slice(0, 5).join(', ')}); they are kept and shown in red in the Hex DB.`);
     }
     plan.hexes = hexes; plan.buildings = buildings;
+    plan.roadsSchema = Number(hexData && hexData.roadsSchema) >= 1 ? Number(hexData.roadsSchema) : null;
     plan.summary.hexCount = hexes.length; plan.summary.bldCount = buildings.length;
     plan.summary.spriteCount = plan.sprites.length; plan.summary.missingSprites = missing; plan.summary.ignoredCount = plan.ignored.length;
     return finish();
@@ -17362,6 +17450,9 @@ const Packages = (() => {
     // either: the server DB then points at the sprite the user keeps, and the summary says so.
     const spriteJobs = plan.sprites.map(sp => ({ ...sp, serverPath: `packages/${newId}/sprites/${sp.category}/${sp.name}.png`, keep: mode !== 'replace' && stored.has(sp.name) }));
 
+    // The hex file this import writes; a ZIP exported in mode active keeps its roadsSchema.
+    const hexFile = { version: 1, ...(plan.roadsSchema ? { roadsSchema: plan.roadsSchema } : {}), package: newId, hexes };
+
     const written = [];
     const snaps = new Map();   // path -> { sha, content } | null, taken for EVERY target before the first write
     const put = async (path, base64, message) => {
@@ -17385,6 +17476,11 @@ const Packages = (() => {
           snaps.set(path, await GitHubSync._snapshotFile(path));
         if (mode === 'new' && [pkgJsonPath, hexPath, bldPath].some(x => snaps.get(x)))
           throw new Error(`the package id "${newId}" was taken on the server by someone else while the import started`);
+        // Roads downgrade guard, on the level of the file itself (not the browser's mode), before anything is written.
+        GitHubSync.assertCompleteRoadsData(hexFile);
+        const published = snaps.get(hexPath);
+        if (published) GitHubSync.assertLevelKept(newId,
+          GitHubSync.publishedRoadsLevel(hexPath, Uint8Array.from(atob(published.content), c => c.charCodeAt(0))), RoadPerms.fileLevel(hexFile), true);
       }
       if (mode === 'replace') {
         localTouched = true;
@@ -17423,7 +17519,7 @@ const Packages = (() => {
       await putText(pkgJsonPath,
         JSON.stringify({ id: newId, name, version, description: det.description, dependencies: det.dependencies, ...(plan.preview ? { preview: 'preview.png' } : {}), ...(changelog.length ? { changelog } : {}), isDefault: false }, null, 2), `import package: ${newId}`);
       UI.progress(5, 'Writing package.json…');
-      await putText(hexPath, JSON.stringify({ version: 1, package: newId, hexes }, null, 2), `import ${newId}: hex_database.json`);
+      await putText(hexPath, JSON.stringify(hexFile, null, 2), `import ${newId}: hex_database.json`);
       UI.progress(15, 'Writing hex_database.json…');
       await putText(bldPath, JSON.stringify({ version: 1, package: newId, buildings }, null, 2), `import ${newId}: building_database.json`);
       UI.progress(25, 'Writing building_database.json…');
@@ -17539,7 +17635,7 @@ const Packages = (() => {
       _importResult = { status: 'failed', remaining: rb.remaining, changed: rb.changed };
       if (rb.remaining.length || rb.changed.length) _showImportFailed(e.message, rb.remaining, rb.changed);
       else if (localMode) UI.toast(`⚠ Import failed: ${e.message}. Nothing was changed.`, { ms: 8000 });
-      else if (!written.length) UI.toast(`⚠ Import refused: ${e.message}. Nothing was written to the server.`, { ms: 8000 });
+      else if (!written.length) UI.toast(`⚠ Import refused: ${String(e.message).replace(/\.$/, '')}. Nothing was written to the server.`, { ms: 8000 });
       else UI.toast(`⚠ Import failed: ${e.message}. What this import wrote to the server was removed again.`, { ms: 8000 });
       renderPanel();
       renderActiveDropdowns();
@@ -19051,7 +19147,7 @@ const RoadPerms = (() => {
       if (!h || !inScope(h)) return;
       const pkg = _pkgOf(h);
       if (!Array.isArray(h.allowedRoads)) {
-        if (sc.requireField) add(errors, 'unset', h.id, pkg, `${h.id}: no road permissions yet (run Backfill roads)`);
+        if (sc.requireField) add(errors, 'unset', h.id, pkg, `${h.id}: no road permissions yet`);
         // a same-id override created before the backfill, while the base tile has a list: it would silently allow nothing
         if (pkg !== BASE_PKG) {
           const b = baseById.get(h.id);
@@ -19112,6 +19208,15 @@ const RoadPerms = (() => {
     return true;
   }
 
+  // ── Roads level of a hex file or write mode (rollout guard): 0 off (no lists), 1 stage (a record has a list), 2 active
+  // (roadsSchema >= 1). A publish never writes a lower level than the published file holds.
+  const LEVEL_NAMES = ['Off', 'Stage', 'Active'];
+  const modeLevel = mode => Math.max(0, WRITE_MODES.indexOf(mode));
+  function fileLevel(data) {
+    if (data && Number(data.roadsSchema) >= 1) return 2;
+    return data && Array.isArray(data.hexes) && data.hexes.some(h => h && Array.isArray(h.allowedRoads)) ? 1 : 0;
+  }
+
   // The check run before any publish write. pkg: 'postapoc' (base files) or a package id. In mode off nothing blocks
   // (the editor then writes exactly what it wrote before); in stage/active every error blocks and unset records are errors.
   function gate({ pkg, mode, hexes, buildings }) {
@@ -19124,10 +19229,16 @@ const RoadPerms = (() => {
     if (m === 'off') return { ok: true, mode: m, errors: [], warnings: v.warnings };
     return { ok: v.errors.length === 0, mode: m, errors: v.errors, warnings: v.warnings };
   }
-  // One line naming the count and the first three offenders.
-  function gateMessage(g) {
+  // Backfill writes DEFAULT lists: publishing them over published ones silently undoes what the owner set.
+  const BACKFILL_ONLY = 'Backfill roads is only for records the server has no list for.';
+  // One line naming the count and the first three offenders, then where missing lists come from. server: the published
+  // roads level of pkg as the downgrade guard read it (null = nothing published).
+  function gateMessage(g, pkg, server) {
     const n = g.errors.length;
-    return `Road permissions: ${n} problem${n === 1 ? '' : 's'} block the publish. ` + g.errors.slice(0, 3).map(e => e.message).join('; ') + (n > 3 ? `; and ${n - 3} more` : '');
+    const advice = !g.errors.some(e => e.rule === 'unset') ? ''
+      : server >= 1 ? ` Records without a list: use Pull from server on the PACKAGES tab for "${pkg}" first (it replaces this browser's local records of that package). ${BACKFILL_ONLY}`
+      : ' Records without a list: run Backfill roads.';
+    return `Road permissions: ${n} problem${n === 1 ? '' : 's'} block the publish. ` + g.errors.slice(0, 3).map(e => e.message).join('; ') + (n > 3 ? `; and ${n - 3} more` : '') + '.' + advice;
   }
 
   // Counts of records that have a list: { total, set, unset }. Mode active needs unset == 0 for every file it publishes.
@@ -19200,7 +19311,7 @@ const RoadPerms = (() => {
   // Convenience getter for live code (the only place that reads BldDB).
   function currentTypes() { try { return typesFrom(BldDB.getAll()); } catch (e) { return typesFrom([]); } }
 
-  return { typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
+  return { LEVEL_NAMES, modeLevel, fileLevel, typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, BACKFILL_ONLY, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
 })();
 
 window.RoadPerms = RoadPerms;
@@ -19296,12 +19407,14 @@ function bindIdField(el, opts) {
   function onKeydown(e) { if (e.key === 'Enter') commit(); }
 
   el.addEventListener('input', runValidate);
+  el.addEventListener('change', runValidate); // a Pick button writes the value and fires 'change' only
   el.addEventListener('blur', commit);
   el.addEventListener('keydown', onKeydown);
   runValidate();
 
   function destroy() {
     el.removeEventListener('input', runValidate);
+    el.removeEventListener('change', runValidate);
     el.removeEventListener('blur', commit);
     el.removeEventListener('keydown', onKeydown);
     hint.remove();
@@ -19388,6 +19501,19 @@ function _openPickModal(opts) {
       { label: 'Cancel', onClick: () => m.close('cancel') },
       { label: 'Apply', primary: true, onClick: () => { opts.onApply(chosen); m.close('applied'); } },
     ] });
+}
+
+// Pick button of a single-value id <input>: one choice from the shared modal, written back as if it had been typed.
+function _pickIdIntoInput(input, title, groups) {
+  _openPickModal({
+    title, groups, multi: false,
+    chosen: new Set(input.value ? [input.value] : []),
+    onApply: chosen => {
+      input.value = [...chosen][0] ?? '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+  });
 }
 
 // bindTagField: the one chip/tag add+remove+trim+invalid-state mechanism for multi-value id/reference
@@ -19520,7 +19646,7 @@ const HexDB = (() => {
       category:'', terrainTypeId:-1, fallback:false,
       roadAllowed:false, allowedRoads:[],
       descriptionIdleId:'', descriptionBuildId:'', baseCostTaps:0,
-      canDestroy:false, destroyTransformTo:'Plains_1',
+      canDestroy:false, destroyTransformTo:'Plain_1',
       destroySource:[], canStored:false,
       destroyIncomeEnabled:false, destroyIncome:[],
       canBuild:false, buildRequiresRoad:false,
@@ -19528,7 +19654,7 @@ const HexDB = (() => {
       buildPrice:[], buildPremiumPrice:0,
       buildPlacementRule:'',
       tapIncomeEnabled:false, destroyable:false,
-      incomeTransformTo:'Plains_1', incomeCapacity:3,
+      incomeTransformTo:'Plain_1', incomeCapacity:3,
       incomeGetPerTap:[], incomePerTurn:[],
       incomeConstant:[],
       spendConstant:[{type:'Pollution',amount:1}],
@@ -20539,12 +20665,15 @@ const HexDB = (() => {
     const destroyBody = [
       _checkRow('canDestroy', canDes, 'hex can be destroyed'),
       _row('Transform to', canDes
-        ? `<input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list"
-             data-field="destroyTransformTo" style="width:200px"
-             value="${_esc(hex.destroyTransformTo ?? 'Plains_1')}">`
+        ? `<div style="display:flex;gap:6px;align-items:center">
+             <input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list" placeholder="Hex ID"
+               data-field="destroyTransformTo" style="width:200px"
+               value="${_esc(hex.destroyTransformTo ?? 'Plain_1')}">
+             <button type="button" id="hexdb-destroyTransformTo-pick" class="hexdb-tool-btn" title="Pick tile ids">Pick…</button>
+           </div>`
         : `<input class="hexdb-input" value="Unbreakable"
              style="width:200px" disabled>`,
-        'Tile ID that replaces this hex after destruction (e.g. Plains_1)'),
+        'Tile ID that replaces this hex after destruction (e.g. Plain_1)'),
       _row('Source', _actionSourceHTML(hex.id, hex.type),
         "Read-only: Action IDs whose Available Tiles include this hex's ID or type. Configure in the Actions Editor (D-47: single source of truth is Available Tiles)."),
       _checkRow('canStored', hex.canStored ?? false, 'hex moves to storage on destroy'),
@@ -20607,7 +20736,7 @@ const HexDB = (() => {
         return `<div style="display:flex;gap:6px;align-items:center">
           <input class="hexdb-input" list="hexdb-id-list"
             data-field="incomeTransformTo" style="width:160px"
-            value="${_esc(hex.incomeTransformTo ?? 'Plains_1')}"${d}>
+            value="${_esc(hex.incomeTransformTo ?? 'Plain_1')}"${d}>
         </div>`;
       })()),
       // Capacity
@@ -20730,6 +20859,8 @@ const HexDB = (() => {
     _textKeyHandles.forEach(h => h.destroy());
     const destroyToEl = document.getElementById('hexdb-destroyTransformTo');
     _textKeyHandles = destroyToEl ? [bindIdField(destroyToEl, { trim: true, validate: hexDbValidate(() => destroyToEl.value) })] : [];
+    document.getElementById('hexdb-destroyTransformTo-pick')?.addEventListener('click', () =>
+      _pickIdIntoInput(destroyToEl, 'Pick tile ids', [['Tiles', _data.hexes.map(h => h.id).filter(Boolean)]]));
 
     // ── Wire Type select → WATER EXITS block follows the type ─
     // Registered after the generic _readRecord listeners above, so the typed values are already saved.
@@ -21142,6 +21273,7 @@ const HexDB = (() => {
       const newTiles = static_.hexes.filter(h => h && h.id && (h.package || 'postapoc') === 'postapoc' && !existingKeys.has(SyncMerge.keyOf(h)));
       if (!newTiles.length && staticVersion <= savedVersion) return;
       newTiles.forEach(h => _data.hexes.push(h));
+      _fixTransformTargets(newTiles);
       _data.dbVersion = Math.max(savedVersion, staticVersion);
       _migrateSpecialFields(_data.hexes);
       _autoSave();
@@ -21327,7 +21459,17 @@ const HexDB = (() => {
     document.getElementById('hexdb-list').scrollTop = 999999;
   }
 
+  // Older editors filled the transform targets with 'Plains_1', which is not a tile id: the tile is 'Plain_1'. A stored
+  // 'Plains_1' is corrected unless the local list or the records being migrated really have a tile with that id.
+  function _fixTransformTargets(hexes) {
+    if ([_data.hexes, hexes].some(list => list.some(h => h && h.id === 'Plains_1'))) return;
+    hexes.forEach(h => {
+      for (const f of ['destroyTransformTo', 'incomeTransformTo']) if (h[f] === 'Plains_1') h[f] = 'Plain_1';
+    });
+  }
+
   function _migrateDestroyFields(hexes) {
+    _fixTransformTargets(hexes);
     hexes.forEach(h => {
       if (!Array.isArray(h.destroyIncome)) {
         h.destroyIncome = [];
@@ -21343,7 +21485,7 @@ const HexDB = (() => {
         delete h.destroyIncomeGems;
       }
       if (h.canDestroy === undefined)           h.canDestroy = false;
-      if (!h.destroyTransformTo)                h.destroyTransformTo = 'Plains_1';
+      if (!h.destroyTransformTo)                h.destroyTransformTo = 'Plain_1';
       if (!Array.isArray(h.destroySource))      h.destroySource = [];
       if (h.canStored === undefined)            h.canStored = false;
       if (h.destroyIncomeEnabled === undefined) h.destroyIncomeEnabled = false;
@@ -21380,6 +21522,7 @@ const HexDB = (() => {
   }
 
   function _migrateIncomeFields(hexes) {
+    _fixTransformTargets(hexes);
     hexes.forEach(h => {
       // Migrate incomePerTurn from number to array
       if (!Array.isArray(h.incomePerTurn)) {
@@ -21395,7 +21538,7 @@ const HexDB = (() => {
       if (h.tapIncomeEnabled === undefined)   h.tapIncomeEnabled = false;
       if (h.destroyable === undefined)        h.destroyable = false;
       // Parent Hex was removed (designer, 2026-10-27): only a concrete Hex ID is allowed; '__parent__' is not a tile id
-      if (!h.incomeTransformTo || h.incomeTransformTo === '__parent__') h.incomeTransformTo = 'Plains_1';
+      if (!h.incomeTransformTo || h.incomeTransformTo === '__parent__') h.incomeTransformTo = 'Plain_1';
       if (h.incomeCapacity === undefined)    h.incomeCapacity = 3;
       if (!Array.isArray(h.incomeGetPerTap)) h.incomeGetPerTap = [];
       if (!Array.isArray(h.incomeConstant))  h.incomeConstant = [];
@@ -21504,6 +21647,7 @@ const HexDB = (() => {
 
   // Never mutate a HexDB entry in place without calling _autoSave: Terrain memoises lookups keyed on getRev().
   function getAll() { return _data.hexes || []; }
+  function hasTile(id) { return getAll().some(h => h && h.id === id); }
   function getRev() { return _rev; }
 
   // Generator/satellite role table (role -> tile id, resolved through tile classes, see GenUtils.resolveRoles). The ONE
@@ -21552,11 +21696,18 @@ const HexDB = (() => {
     return { incoming, foreign };
   }
 
+  // The stored sync base of a package as a migrated copy: a base saved by an older editor (e.g. with 'Plains_1') must not
+  // make records that were only corrected by the migrations look changed. The stored object stays as it is.
+  function _syncBase(pkgId) {
+    const base = SyncMerge.loadBase('hex')[pkgId];
+    return base ? migrateCopy(base.filter(Boolean)) : null;
+  }
+
   // What the server changed since this browser last synced the package (ClickUp 869fnyg6y): ids whose server record differs
   // from the stored merge base, are new on the server, or are gone from it. known=false: this browser never synced it.
   function serverChangesSince(pkgId, serverData) {
     const { incoming } = _serverEntries(pkgId, serverData);
-    const base = SyncMerge.loadBase('hex')[pkgId] || null;
+    const base = _syncBase(pkgId);
     return { known: !!base, ids: base ? SyncMerge.changedAgainst(base, incoming) : [] };
   }
 
@@ -21568,7 +21719,7 @@ const HexDB = (() => {
   function mergeFromServer(pkgId, serverData) {
     const { incoming, foreign } = _serverEntries(pkgId, serverData);
     const inPkg = h => (h.package || 'postapoc') === pkgId;
-    const base = SyncMerge.loadBase('hex')[pkgId] || null;
+    const base = _syncBase(pkgId);
     const res = SyncMerge.merge3(_data.hexes.filter(inPkg), incoming, base);
     const others = _data.hexes.filter(h => !inPkg(h));
     _data.hexes = pkgId === 'postapoc' ? [...res.merged, ...others] : [...others, ...res.merged];
@@ -21679,7 +21830,12 @@ const HexDB = (() => {
     if (m !== 'off') {
       if (m === 'active') {
         const c = RoadPerms.coverage(_data.hexes);
-        if (c.unset > 0) { UI.toast(`⚠ ${c.unset} tile${c.unset === 1 ? ' has' : 's have'} no road list yet: Run Backfill roads first`, { ms: 6000 }); _syncRoadsModeUI(); return; }
+        if (c.unset > 0) {
+          // No server read here (switching the mode must not depend on the network): worded for published and unpublished roads.
+          const pkgs = [...new Set(_data.hexes.filter(h => !Array.isArray(h.allowedRoads)).map(h => h.package || 'postapoc'))].join(', ');
+          UI.toast(`⚠ ${c.unset} tile${c.unset === 1 ? ' has' : 's have'} no road list yet (${pkgs}). If these roads were already published, use Pull from server on the PACKAGES tab for those packages first; otherwise run Backfill roads`, { ms: 12000 });
+          _syncRoadsModeUI(); return;
+        }
       }
       const ok = await UI.confirm('Roads data', 'Old game builds read roadAllowed; publishing allowedRoads needs the Unity build with the new parser, otherwise its CI fails. Continue?', '', 'Continue');
       if (!ok) { _syncRoadsModeUI(); return; }
@@ -21712,7 +21868,7 @@ const HexDB = (() => {
 
   // One copy per package+id in the local list (SyncMerge.dedupe: a locally edited copy wins). Toasts the count.
   function _dedupeHexes() {
-    const r = SyncMerge.dedupe(_data.hexes, 'hex');
+    const r = SyncMerge.dedupe(_data.hexes, 'hex', migrateCopy);
     if (r.merged) { _data.hexes = r.list; SyncMerge.noteDuplicates('Hex DB', r.merged); }
     return r.merged;
   }
@@ -21862,6 +22018,8 @@ const HexDB = (() => {
           spriteName: hex.spriteName || '',
           ...(hexPkg !== 'postapoc' ? { package: hexPkg } : {}),   // the building stays in the hex's package (its sprite is stored there)
           baseCostTaps: hex.baseCostTaps ?? 0,
+          isCounted: false,
+          startCounter: 0,
           // Destroy
           canDestroy: hex.canDestroy ?? false,
           destroyTransformToMode: hex.destroyTransformTo ? 'Direct' : 'Parents',
@@ -21913,6 +22071,8 @@ const HexDB = (() => {
           effects: hex.effects || '',
         };
 
+        let baseRefused = null;   // roads downgrade guard: set = nothing of the base package is published by this migration
+
         // Resolve sprite: SpriteStore (hex) first, then GitHub public hex folder as fallback.
         // Register locally before pushRecord so BldDB image displays immediately.
         if (newBld.spriteName && GitHubSync.isPATConfigured()) {
@@ -21951,8 +22111,12 @@ const HexDB = (() => {
                 await SpriteStore.save(newBld.spriteName, spriteDataUrl, 'buildings', hexPkg);
                 // Push to GitHub buildings folder (fire-and-forget); other packages ship their sprites on publish
                 // Awaited: the manifest refresh below hashes what is on the server, so the push must have landed.
-                if (hexPkg === 'postapoc') await GitHubSync.pushSprite(newBld.spriteName, spriteBlob, 'buildings')
-                  .catch(e => console.warn('[migrate] pushSprite buildings failed:', e.message));
+                if (hexPkg === 'postapoc') {
+                  try { await GitHubSync.assertRoadsNotLowered('postapoc'); }
+                  catch (e) { baseRefused = e.message; }
+                  if (!baseRefused) await GitHubSync.pushSprite(newBld.spriteName, spriteBlob, 'buildings')
+                    .catch(e => console.warn('[migrate] pushSprite buildings failed:', e.message));
+                }
               }
             } else {
               console.warn('[migrate] sprite not found for:', newBld.spriteName);
@@ -21982,10 +22146,11 @@ const HexDB = (() => {
         UI.toast(`"${label}" migrated to Buildings DB`);
 
         // Auto-publish updated databases
-        if (GitHubSync.isPATConfigured()) {
-          let published = false;
-          try { published = (await GitHubSync.publishHexDbOnly({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishHexDb failed:', e.message); }
-          try { published = (await GitHubSync.publishBuildingsDb({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishBuildingsDb failed:', e.message); }
+        if (baseRefused) UI.toast(`❌ Publish after migrate skipped: ${baseRefused}`, { ms: 9000 });
+        else if (GitHubSync.isPATConfigured()) {
+          let published = false, blocked = false;
+          try { published = (await GitHubSync.publishHexDbOnly({ skipManifest: true, onBlocked: () => { blocked = true; } })) || published; } catch(e) { console.warn('[migrate] publishHexDb failed:', e.message); }
+          if (!blocked) try { published = (await GitHubSync.publishBuildingsDb({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishBuildingsDb failed:', e.message); }
           if (published) await GitHubSync.refreshBaseManifestSafely(true);   // one refresh for both publishes
         }
       }
@@ -22009,7 +22174,7 @@ const HexDB = (() => {
     if (n > 0) _autoSave();
     return n;
   }
-  return { init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
+  return { init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
 })();
 
 window.HexDB = HexDB;
@@ -22038,6 +22203,7 @@ const BldDB = (() => {
       buildingCategory: 'Standard',
       biome: 'Summer', filter: 'FilterBuilding', spriteName: '',
       baseCostTaps: 1,
+      isCounted: false, startCounter: 0,
       // Destroy
       canDestroy: true,
       destroyTransformToMode: 'Parents', destroyTransformTo: '',
@@ -22093,6 +22259,10 @@ const BldDB = (() => {
     if (bld.buildingCategory === undefined)       bld.buildingCategory = 'Standard';
     if (bld.filter === undefined)                 bld.filter = bld.filterCategory ?? 'FilterBuilding';
     if (bld.baseCostTaps === undefined)           bld.baseCostTaps = 1;
+    // Cleaned, not only defaulted: a locked field is never re-read from the form, and a non-number here makes the game's
+    // JsonUtility fail the whole package's building apply.
+    bld.isCounted = [true, 'true', 1].includes(bld.isCounted);
+    bld.startCounter = _cleanInt(bld.startCounter, _INT_FIELDS['bld-f-startCounter']);
     if (bld.descIdleId === undefined)             bld.descIdleId = '';
     if (bld.descBuildId === undefined)            bld.descBuildId = '';
     if (bld.canDestroy === undefined)             bld.canDestroy = true;
@@ -22121,6 +22291,10 @@ const BldDB = (() => {
     if (bld.destroyableByTap === undefined)       bld.destroyableByTap = false;
     if (bld.incomeTransformToMode === undefined)  bld.incomeTransformToMode = 'Parents';
     if (bld.incomeTransformTo === undefined)      bld.incomeTransformTo = '';
+    // 'Plains_1' (the Hex DB's old wrong default, copied here by Migrate to Building) is not a tile id: corrected under
+    // the HexDB rule (see _fixTransformTargets there). The modes stay as they are.
+    for (const f of ['destroyTransformTo', 'incomeTransformTo'])
+      if (bld[f] === 'Plains_1' && !HexDB.hasTile('Plains_1')) bld[f] = 'Plain_1';
     if (bld.capacity === undefined)               bld.capacity = 0;
     if (!Array.isArray(bld.getPerTap))            bld.getPerTap = [];
     if (!Array.isArray(bld.incomePerTurn)) {
@@ -22308,6 +22482,7 @@ const BldDB = (() => {
     'bld-f-premiumPrice':  { min: 0, max: 1000000, def: 0 },
     'bld-f-radius':        { min: 0, max: 10000,   def: 0 },
     'bld-f-buildingRadius':{ min: 0, max: 10000,   def: 0 },
+    'bld-f-startCounter':  { min: 0, max: 1000000, def: 0 },
   };
   function _cleanInt(raw, { min, max, def }) {
     const n = Math.trunc(parseFloat(String(raw ?? '').replace(',', '.')));
@@ -22387,6 +22562,36 @@ const BldDB = (() => {
     return `<div class="level-cards">${cards}</div>
       <button class="hexdb-res-add" data-abd-add="1">+ Add Action</button>
       <datalist id="act-bonus-id-list-bld">${idOpts}</datalist>`;
+  }
+
+  // Is Counted: the game lets such a building be built only as many times as its counter allows. A locked control
+  // shows "not counted" but the stored values stay (_readRecord skips disabled controls).
+  function _countedLockReason(bld) {
+    if (_isRoadLike(bld)) return 'Not available for roads and bridges';
+    if (String(bld.skinSlot ?? '').trim()) return 'Not available for records with a Skin Slot: the counter belongs to the base building';
+    return '';
+  }
+  function _isProducedElsewhere(bld) {
+    return !!bld.id && _data.buildings.some(o => o !== bld && (
+      (Array.isArray(o.canProduce) && o.canProduce.includes(bld.id)) ||
+      (Array.isArray(o.spawnsSatellites) && o.spawnsSatellites.some(r => r && r.buildingId === bld.id))));
+  }
+  function _countedHTML(bld) {
+    const lock = _countedLockReason(bld);
+    const on = !lock && !!bld.isCounted;
+    const title = lock ? ` title="${_esc(lock)}"` : '';
+    const counter = on
+      ? `<input class="hexdb-input" id="bld-f-startCounter" type="number" step="1" min="0" max="1000000"
+            value="${_cleanInt(bld.startCounter, _INT_FIELDS['bld-f-startCounter'])}">`
+      : `<input class="hexdb-input" id="bld-f-startCounter" type="text" value="Infinity" disabled${title}>`;
+    const warn = on && _isProducedElsewhere(bld)
+      ? '<div class="hexdb-row" id="bld-isCounted-warn" style="font-size:12px"><span class="hexdb-label"></span><span style="flex:1;color:#d97706">! This building is listed in Produce or Satellite Spawning of another building: players can get it there for free and store it, so its count is unlimited.</span></div>'
+      : '';
+    return `<div class="hexdb-row"><span class="hexdb-label">Is Counted <span class="hexdb-info" title="The player can build this building only as many times as the counter allows (shop, event and gift buildings)">ⓘ</span></span>
+          <input id="bld-f-isCounted" type="checkbox"${on ? ' checked' : ''}${lock ? ' disabled' : ''}${title}></div>
+        ${warn}
+        <div class="hexdb-row"><span class="hexdb-label">Start Counter <span class="hexdb-info" title="How many the player gets when the building first becomes available. Integer, 0–1 000 000. Infinity when Is Counted is off.">ⓘ</span></span>
+          ${counter}</div>`;
   }
 
   // Same-id, different-package match is an intentional cross-package reskin (see SP5
@@ -22491,6 +22696,7 @@ const BldDB = (() => {
           <input class="hexdb-input" id="bld-f-baseCostTaps" type="number" step="1" min="0" max="100000"
             oninput="this.value=Math.min(100000,Math.max(0,parseInt(this.value,10)||0))"
             value="${Math.min(100000, Math.max(0, bld.baseCostTaps ?? 0))}"></div>
+        ${_countedHTML(bld)}
       </div>
     </div>`;
 
@@ -22507,10 +22713,11 @@ const BldDB = (() => {
               <option${bld.destroyTransformToMode === 'Parents' ? ' selected' : ''}>Parents</option>
               <option${bld.destroyTransformToMode === 'HexID'   ? ' selected' : ''}>HexID</option>
             </select>
-            <input class="hexdb-input" id="bld-f-destroyTransformTo" type="text" placeholder="Tile or building ID"
+            <input class="hexdb-input" id="bld-f-destroyTransformTo" type="text" placeholder="Tile or Building ID+Enter"
               list="blddb-ref-id-list"
               value="${_esc(bld.destroyTransformTo)}"
               style="flex:1${bld.destroyTransformToMode === 'Parents' ? ';display:none' : ''}">
+            <button type="button" id="bld-destroyTransformTo-pick" class="hexdb-tool-btn" title="Pick tile and building ids"${bld.destroyTransformToMode === 'Parents' ? ' style="display:none"' : ''}>Pick…</button>
           </div>` : `<input class="hexdb-input" value="Unbreakable" style="width:160px" disabled>`}</div>
         <div class="hexdb-row"><span class="hexdb-label">Source <span class="hexdb-info" title="Read-only: Action IDs whose Available Tiles include this building's ID. Configure in the Actions Editor (D-47: single source of truth is Available Tiles).">ⓘ</span></span>
           ${_actionSourceHTML(bld.id, null)}</div>
@@ -22555,7 +22762,7 @@ const BldDB = (() => {
               <option${bld.tilesTypeMode === 'HexID'   ? ' selected' : ''}>HexID</option>
               <option${bld.tilesTypeMode === 'Type'    ? ' selected' : ''}>Type</option>
             </select>
-            <input class="hexdb-input" id="bld-f-tilesTypeValue" type="text" placeholder="ID or Type"
+            <input class="hexdb-input" id="bld-f-tilesTypeValue" type="text" placeholder="${bld.tilesTypeMode === 'Type' ? 'Type+Enter' : 'Tile ID+Enter'}"
               list="${bld.tilesTypeMode === 'Type' ? 'blddb-tile-type-list' : 'blddb-tile-id-list'}"
               value="${_esc(bld.tilesTypeValue)}"
               style="flex:1${bld.tilesTypeMode === 'Parents' ? ';display:none' : ''}">
@@ -22903,6 +23110,15 @@ const BldDB = (() => {
     const destroyToEl = g('bld-f-destroyTransformTo');
     if (destroyToEl && bld.destroyTransformToMode === 'HexID') _textKeyHandles.push(bindIdField(destroyToEl, { trim: true, validate: idSetValidate(() => destroyToEl.value, () => _refSetFor('canProduce'), 'Tile/Building ID not found') }));
 
+    g('bld-destroyTransformTo-pick')?.addEventListener('click', () => _pickIdIntoInput(destroyToEl,
+      'Pick tile and building ids', [['Tiles', _refs.hexIds], ['Buildings', _refs.bldIds]]));
+    const tilesValEl = g('bld-f-tilesTypeValue');
+    if (tilesValEl && bld.tilesTypeMode !== 'Parents') {
+      const isType = bld.tilesTypeMode === 'Type';
+      _textKeyHandles.push(bindIdField(tilesValEl, { trim: true, validate: idSetValidate(() => tilesValEl.value,
+        () => new Set(isType ? _refs.types : _refs.hexIds), isType ? 'Tile type not found' : 'Tile ID not found') }));
+    }
+
     // ── Wire toggles that trigger full re-render ──────────────
     const reRenderIds = [
       'bld-f-canDestroy', 'bld-f-resourceAwardedOnDestroy',
@@ -22914,6 +23130,7 @@ const BldDB = (() => {
       'bld-f-facilityBonusType', 'bld-f-canStore',
       'bld-f-bonusDrop', 'bld-f-bonusTrigger',
       'bld-f-isRoad', 'bld-f-buildingCategory',   // Roads V1: the Available Tiles lock and the roads messages follow them
+      'bld-f-isCounted', 'bld-f-skinSlot',        // Start Counter / the Is Counted lock follow them
     ];
     reRenderIds.forEach(id => {
       const el = g(id);
@@ -23186,6 +23403,9 @@ const BldDB = (() => {
     bld.underTerrainId  = iv('bld-f-underTerrainId');
     { const sk = iv('bld-f-skinSlot').trim(); if (sk) bld.skinSlot = sk; else delete bld.skinSlot; }
     bld.baseCostTaps = Math.min(100000, Math.max(0, nv('bld-f-baseCostTaps')));
+    if (g('bld-f-isCounted') && !g('bld-f-isCounted').disabled) bld.isCounted = bv('bld-f-isCounted');
+    if (g('bld-f-startCounter') && !g('bld-f-startCounter').disabled)
+      bld.startCounter = Math.min(1000000, Math.max(0, nv('bld-f-startCounter')));
 
     // DESTROY
     bld.canDestroy               = bv('bld-f-canDestroy');
@@ -23640,10 +23860,17 @@ const BldDB = (() => {
     return { incoming, foreign };
   }
 
+  // The stored sync base of a package as a migrated copy: a base saved before a field existed must not make records that
+  // only got the field's default look changed. The stored object stays as it is.
+  function _syncBase(pkgId) {
+    const base = SyncMerge.loadBase('bld')[pkgId];
+    return base ? migrateCopy(base.filter(Boolean)) : null;
+  }
+
   // See HexDB.serverChangesSince.
   function serverChangesSince(pkgId, serverData) {
     const { incoming } = _serverEntries(pkgId, serverData);
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     return { known: !!base, ids: base ? SyncMerge.changedAgainst(base, incoming) : [] };
   }
 
@@ -23654,7 +23881,7 @@ const BldDB = (() => {
   function mergeFromServer(pkgId, serverData) {
     const { incoming, foreign } = _serverEntries(pkgId, serverData);
     const inPkg = b => (b.package || 'postapoc') === pkgId;
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     const res = SyncMerge.merge3(_data.buildings.filter(inPkg), incoming, base);
     const others = _data.buildings.filter(b => !inPkg(b));
     _data.buildings = pkgId === 'postapoc' ? [...res.merged, ...others] : [...others, ...res.merged];
@@ -23667,7 +23894,7 @@ const BldDB = (() => {
   }
 
   function _dedupeBlds() {
-    const r = SyncMerge.dedupe(_data.buildings, 'bld');
+    const r = SyncMerge.dedupe(_data.buildings, 'bld', migrateCopy);
     if (r.merged) { _data.buildings = r.list; SyncMerge.noteDuplicates('Buildings DB', r.merged); }
     return r.merged;
   }

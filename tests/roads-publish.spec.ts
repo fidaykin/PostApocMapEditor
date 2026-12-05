@@ -290,11 +290,11 @@ test.describe('Roads write mode selector (E6)', () => {
     await expect(page.locator('#dialog-modal.open')).toHaveCount(0);
   });
 
-  test('active is refused while records have no list ("Run Backfill roads first"); allowed once every record has one', async ({ page }) => {
+  test('active is refused while records have no list (Pull from server if published, else Backfill); allowed once every record has one', async ({ page }) => {
     await seedRoadsWorld(page);
     await page.evaluate(() => App.setMode('hexdb'));
     await sel(page).selectOption('active');
-    await expect(page.locator('#toast-container')).toContainText('Run Backfill roads first');
+    await expect(page.locator('#toast-container')).toContainText(/\d+ tiles have no road list yet \([^)]*postapoc[^)]*\)\. If these roads were already published, use Pull from server on the PACKAGES tab for those packages first; otherwise run Backfill roads/);
     await expect(page.locator('#dialog-modal.open')).toHaveCount(0);
     await expect(sel(page)).toHaveValue('off');
     expect(await page.evaluate(() => RoadPerms.writeMode())).toBe('off');
