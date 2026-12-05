@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.05";
-const COMMIT  = "b1cacd6e";
+const COMMIT  = "b774499f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10039,7 +10039,15 @@ const GitHubSync = (() => {
       const file = input.files[0]; if (!file) return;
       try {
         // ghPath is one of _CM_DB_FILES, all at the repo ROOT: none of them is covered by a package manifest.
-        await _putText(ghPath, await file.text(), `upload: ${ghPath}`);
+        const text = await file.text();
+        if (ghPath === 'hex_database.json') {   // a base hex write like any other: the roads level is never lowered
+          let data;
+          try { data = _parseHexDb(text); }
+          catch (e) { throw new Error(`${file.name} cannot be uploaded as ${ghPath}: ${e.message}. Nothing was published.`); }
+          assertCompleteRoadsData(data);
+          await assertRoadsNotLowered('postapoc', RoadPerms.fileLevel(data));
+        }
+        await _putText(ghPath, text, `upload: ${ghPath}`);
         UI.toast(`✅ Uploaded ${ghPath}`);
         openContentManager();
       } catch(e) { UI.toast('❌ ' + e.message); }
@@ -10458,9 +10466,52 @@ const GitHubSync = (() => {
   }
 
   // opts.skipManifest: the caller runs several publishes and does ONE refreshBaseManifestSafely() at the end.
-  // Roads V1 gate: throws (so _withPublishBtn reports it) BEFORE the first write. Only auto-fixable problems (duplicate ids)
-  // offer "Fix and continue". Mode off never blocks. Returns the warnings.
+  // ── Roads downgrade guard: no hex write may lower the published roads level (RoadPerms.fileLevel), and there is no way in
+  // the UI to lower it. Closed by default: a published file that cannot be read or parsed stops the write (404 = none).
+  function _parseHexDb(text) {
+    const data = JSON.parse(text);
+    if (!data || !Array.isArray(data.hexes)) throw new Error('not a hex database (no "hexes" array)');
+    return data;
+  }
+  const _unchecked = (path, e) => new Error(`Roads data: could not check ${path} on the server (${e && e.message}). Nothing was published.`);
+  function publishedRoadsLevel(path, bytes) {
+    try { return RoadPerms.fileLevel(_parseHexDb(new TextDecoder().decode(bytes))); }
+    catch (e) { throw _unchecked(path, e); }
+  }
+  // Level of what is published for pkg, read live (Contents API, not Pages); null = nothing published. The base package
+  // lives in two files: the higher level counts.
+  async function serverRoadsLevel(pkg) {
+    const paths = pkg === 'postapoc' ? ['hex_database.json', 'packages/postapoc/hex_database.json'] : [`packages/${pkg}/hex_database.json`];
+    const levels = await Promise.all(paths.map(async path => {
+      let bytes;
+      try { bytes = await _readRepoBytes(path); }
+      catch (e) { throw _unchecked(path, e); }
+      return bytes ? publishedRoadsLevel(path, bytes) : null;
+    }));
+    const found = levels.filter(l => l !== null);
+    return found.length ? Math.max(...found) : null;
+  }
+  function assertLevelKept(pkg, server, mine) {
+    if (server === null || mine >= server) return;
+    const names = RoadPerms.LEVEL_NAMES;
+    throw new Error(`Roads data: "${pkg}" on the server is ${names[server]}, this publish would write ${names[mine]}. Nothing was published. Switch "Roads data" to ${names[server]} in HEX DB (run Backfill roads first if asked).`);
+  }
+  async function assertRoadsNotLowered(pkg, level = RoadPerms.modeLevel(RoadPerms.writeMode())) {
+    assertLevelKept(pkg, await serverRoadsLevel(pkg), level);
+  }
+  // For a hex file written as it is (ZIP import, Content Manager upload) rather than exported in the browser's mode:
+  // an active file (roadsSchema) needs a list on every record.
+  function assertCompleteRoadsData(data) {
+    if (RoadPerms.fileLevel(data) < 2) return;
+    const unset = data.hexes.filter(h => !Array.isArray(h && h.allowedRoads));
+    if (unset.length) throw new Error(`Roads data: the file has roadsSchema but ${unset.length} record(s) have no allowedRoads list (${unset.slice(0, 3).map(h => h && h.id).join(', ')}). Nothing was published.`);
+  }
+
+  // Roads V1 gate: throws (so _withPublishBtn reports it) BEFORE the first write: first the downgrade guard, then the
+  // data checks. Only auto-fixable problems (duplicate ids) offer "Fix and continue". The data checks never block in mode
+  // off. Returns the warnings.
   async function roadsGate(pkg) {
+    await assertRoadsNotLowered(pkg);
     let g = RoadPerms.gate({ pkg });
     if (g.errors.length && g.errors.every(e => e.fix === 'dedupe')) {
       const ok = await UI.confirm('Road permissions', `${g.errors.length} tile(s) list the same road id twice.`, g.errors.slice(0, 10).map(e => e.message).join('\n'), 'Fix and continue');
@@ -10470,9 +10521,11 @@ const GitHubSync = (() => {
     return g.warnings;
   }
 
+  // opts.onBlocked: called when the roads gate stopped the publish before any write (a multi-part publish then stops too).
   async function publishHexDbOnly(opts) {
     return _withPublishBtn('Publish HexDB', async () => {
-      await roadsGate('postapoc');
+      try { await roadsGate('postapoc'); }
+      catch (e) { if (opts && opts.onBlocked) opts.onBlocked(); throw e; }
       UI.progress(10, 'Publishing hex_database.json…');
       const all = HexDB.getData();
       const hexes = (all.hexes || []).filter(_isBaseEntry);
@@ -11025,7 +11078,7 @@ const GitHubSync = (() => {
     isPATConfigured, getPAT, setPAT, validatePAT,
     openPATSettings, _onValidateClick,
     TERRAIN_SPRITE_SETS, terrainSpriteProblem, uploadTerrainSprites, sha256Hex, _readRepoBytes, buildManifest, manifestRegistryFields, publishManifest, refreshBaseManifest, refreshBaseManifestSafely, _manifestPathProblem, _semParse, _semCmp, _bumpPatch, _missingNote,
-    _putText, _putBinary, _putContents, _encodeText, _encodeBlob, _listFolder, _snapshotFile, _fileSha, _removeFile, _restoreFile, _withPublishBtn, roadsGate, BASE_URL, readRepoFile, readRepoJson, atlasStatus, requestAtlasRebuild,
+    _putText, _putBinary, _putContents, _encodeText, _encodeBlob, _listFolder, _snapshotFile, _fileSha, _removeFile, _restoreFile, _withPublishBtn, roadsGate, serverRoadsLevel, assertRoadsNotLowered, assertLevelKept, publishedRoadsLevel, assertCompleteRoadsData, BASE_URL, readRepoFile, readRepoJson, atlasStatus, requestAtlasRebuild,
     _cmDownload, _cmUploadSprite, _cmUploadDb, _cmDeleteSprite, _cmDeleteMap, _cmSetAutoLoadMap,
     get lastMapName() { return _lastMapName; },
     set lastMapName(v) { _lastMapName = v; localStorage.setItem('ghLastMapName', v); },
@@ -16260,7 +16313,9 @@ const Packages = (() => {
         'This is the base package: every player and old game build reads it. Publish hex_database.json, building_database.json and the changed sprites?',
         _formatDiff(d) + _roadWarningsText(id), 'Publish base package');
       if (!ok) return;
-      const a = await GitHubSync.publishHexDbOnly({ skipManifest: true });
+      let blocked = false;
+      const a = await GitHubSync.publishHexDbOnly({ skipManifest: true, onBlocked: () => { blocked = true; } });
+      if (blocked) return;   // the hex part was refused before any write: buildings and sprites stay unpublished too
       const b = await GitHubSync.publishBuildingsDb({ skipManifest: true });
       const c = await GitHubSync.publishAllSprites({ skipManifest: true });
       if (a || b || c) await GitHubSync.refreshBaseManifestSafely(true);   // one refresh (one version bump) for all three
@@ -17070,6 +17125,7 @@ const Packages = (() => {
       if (tiles) warnings.push(`${tiles} tiles list road ids unknown here (${[...unknownIds].slice(0, 5).join(', ')}); they are kept and shown in red in the Hex DB.`);
     }
     plan.hexes = hexes; plan.buildings = buildings;
+    plan.roadsSchema = Number(hexData && hexData.roadsSchema) >= 1 ? Number(hexData.roadsSchema) : null;
     plan.summary.hexCount = hexes.length; plan.summary.bldCount = buildings.length;
     plan.summary.spriteCount = plan.sprites.length; plan.summary.missingSprites = missing; plan.summary.ignoredCount = plan.ignored.length;
     return finish();
@@ -17364,6 +17420,9 @@ const Packages = (() => {
     // either: the server DB then points at the sprite the user keeps, and the summary says so.
     const spriteJobs = plan.sprites.map(sp => ({ ...sp, serverPath: `packages/${newId}/sprites/${sp.category}/${sp.name}.png`, keep: mode !== 'replace' && stored.has(sp.name) }));
 
+    // The hex file this import writes; a ZIP exported in mode active keeps its roadsSchema.
+    const hexFile = { version: 1, ...(plan.roadsSchema ? { roadsSchema: plan.roadsSchema } : {}), package: newId, hexes };
+
     const written = [];
     const snaps = new Map();   // path -> { sha, content } | null, taken for EVERY target before the first write
     const put = async (path, base64, message) => {
@@ -17387,6 +17446,11 @@ const Packages = (() => {
           snaps.set(path, await GitHubSync._snapshotFile(path));
         if (mode === 'new' && [pkgJsonPath, hexPath, bldPath].some(x => snaps.get(x)))
           throw new Error(`the package id "${newId}" was taken on the server by someone else while the import started`);
+        // Roads downgrade guard, on the level of the file itself (not the browser's mode), before anything is written.
+        GitHubSync.assertCompleteRoadsData(hexFile);
+        const published = snaps.get(hexPath);
+        if (published) GitHubSync.assertLevelKept(newId,
+          GitHubSync.publishedRoadsLevel(hexPath, Uint8Array.from(atob(published.content), c => c.charCodeAt(0))), RoadPerms.fileLevel(hexFile));
       }
       if (mode === 'replace') {
         localTouched = true;
@@ -17425,7 +17489,7 @@ const Packages = (() => {
       await putText(pkgJsonPath,
         JSON.stringify({ id: newId, name, version, description: det.description, dependencies: det.dependencies, ...(plan.preview ? { preview: 'preview.png' } : {}), ...(changelog.length ? { changelog } : {}), isDefault: false }, null, 2), `import package: ${newId}`);
       UI.progress(5, 'Writing package.json…');
-      await putText(hexPath, JSON.stringify({ version: 1, package: newId, hexes }, null, 2), `import ${newId}: hex_database.json`);
+      await putText(hexPath, JSON.stringify(hexFile, null, 2), `import ${newId}: hex_database.json`);
       UI.progress(15, 'Writing hex_database.json…');
       await putText(bldPath, JSON.stringify({ version: 1, package: newId, buildings }, null, 2), `import ${newId}: building_database.json`);
       UI.progress(25, 'Writing building_database.json…');
@@ -17541,7 +17605,7 @@ const Packages = (() => {
       _importResult = { status: 'failed', remaining: rb.remaining, changed: rb.changed };
       if (rb.remaining.length || rb.changed.length) _showImportFailed(e.message, rb.remaining, rb.changed);
       else if (localMode) UI.toast(`⚠ Import failed: ${e.message}. Nothing was changed.`, { ms: 8000 });
-      else if (!written.length) UI.toast(`⚠ Import refused: ${e.message}. Nothing was written to the server.`, { ms: 8000 });
+      else if (!written.length) UI.toast(`⚠ Import refused: ${String(e.message).replace(/\.$/, '')}. Nothing was written to the server.`, { ms: 8000 });
       else UI.toast(`⚠ Import failed: ${e.message}. What this import wrote to the server was removed again.`, { ms: 8000 });
       renderPanel();
       renderActiveDropdowns();
@@ -19114,6 +19178,15 @@ const RoadPerms = (() => {
     return true;
   }
 
+  // ── Roads level of a hex file or write mode (rollout guard): 0 off (no lists), 1 stage (a record has a list), 2 active
+  // (roadsSchema >= 1). A publish never writes a lower level than the published file holds.
+  const LEVEL_NAMES = ['Off', 'Stage', 'Active'];
+  const modeLevel = mode => Math.max(0, WRITE_MODES.indexOf(mode));
+  function fileLevel(data) {
+    if (data && Number(data.roadsSchema) >= 1) return 2;
+    return data && Array.isArray(data.hexes) && data.hexes.some(h => h && Array.isArray(h.allowedRoads)) ? 1 : 0;
+  }
+
   // The check run before any publish write. pkg: 'postapoc' (base files) or a package id. In mode off nothing blocks
   // (the editor then writes exactly what it wrote before); in stage/active every error blocks and unset records are errors.
   function gate({ pkg, mode, hexes, buildings }) {
@@ -19202,7 +19275,7 @@ const RoadPerms = (() => {
   // Convenience getter for live code (the only place that reads BldDB).
   function currentTypes() { try { return typesFrom(BldDB.getAll()); } catch (e) { return typesFrom([]); } }
 
-  return { typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
+  return { LEVEL_NAMES, modeLevel, fileLevel, typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
 })();
 
 window.RoadPerms = RoadPerms;
@@ -21957,6 +22030,8 @@ const HexDB = (() => {
           effects: hex.effects || '',
         };
 
+        let baseRefused = null;   // roads downgrade guard: set = nothing of the base package is published by this migration
+
         // Resolve sprite: SpriteStore (hex) first, then GitHub public hex folder as fallback.
         // Register locally before pushRecord so BldDB image displays immediately.
         if (newBld.spriteName && GitHubSync.isPATConfigured()) {
@@ -21995,8 +22070,12 @@ const HexDB = (() => {
                 await SpriteStore.save(newBld.spriteName, spriteDataUrl, 'buildings', hexPkg);
                 // Push to GitHub buildings folder (fire-and-forget); other packages ship their sprites on publish
                 // Awaited: the manifest refresh below hashes what is on the server, so the push must have landed.
-                if (hexPkg === 'postapoc') await GitHubSync.pushSprite(newBld.spriteName, spriteBlob, 'buildings')
-                  .catch(e => console.warn('[migrate] pushSprite buildings failed:', e.message));
+                if (hexPkg === 'postapoc') {
+                  try { await GitHubSync.assertRoadsNotLowered('postapoc'); }
+                  catch (e) { baseRefused = e.message; }
+                  if (!baseRefused) await GitHubSync.pushSprite(newBld.spriteName, spriteBlob, 'buildings')
+                    .catch(e => console.warn('[migrate] pushSprite buildings failed:', e.message));
+                }
               }
             } else {
               console.warn('[migrate] sprite not found for:', newBld.spriteName);
@@ -22026,10 +22105,11 @@ const HexDB = (() => {
         UI.toast(`"${label}" migrated to Buildings DB`);
 
         // Auto-publish updated databases
-        if (GitHubSync.isPATConfigured()) {
-          let published = false;
-          try { published = (await GitHubSync.publishHexDbOnly({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishHexDb failed:', e.message); }
-          try { published = (await GitHubSync.publishBuildingsDb({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishBuildingsDb failed:', e.message); }
+        if (baseRefused) UI.toast(`❌ Publish after migrate skipped: ${baseRefused}`, { ms: 9000 });
+        else if (GitHubSync.isPATConfigured()) {
+          let published = false, blocked = false;
+          try { published = (await GitHubSync.publishHexDbOnly({ skipManifest: true, onBlocked: () => { blocked = true; } })) || published; } catch(e) { console.warn('[migrate] publishHexDb failed:', e.message); }
+          if (!blocked) try { published = (await GitHubSync.publishBuildingsDb({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishBuildingsDb failed:', e.message); }
           if (published) await GitHubSync.refreshBaseManifestSafely(true);   // one refresh for both publishes
         }
       }
