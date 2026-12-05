@@ -37,6 +37,12 @@ The editor writes according to a setting the owner controls (HEX DB toolbar, "Ro
 
 `off` produces exactly the files the editor wrote before Roads V1. A record without a list never gets a synthetic `[]` in any mode. In `stage` and `active` the editor refuses to publish while a record of the published file has no list, lists an unknown or duplicate id, or a package contains a road or bridge building.
 
+## Levels and the downgrade guard
+
+A hex file has a **level**: `off` (no record has `allowedRoads`) < `stage` (a record has it, an empty list too) < `active` (`roadsSchema` >= 1). Before its first write, every path that writes a hex database to the server (Publish base, Publish HexDB, Publish Package, ZIP import, the Content Manager upload of the root `hex_database.json`) reads the published file through the GitHub API (the base package: the root file and `packages/postapoc/`, the higher level counts). If the new file would have a lower level than the published one, nothing is written and the message names the package, both levels and what to do: Pull from server on the PACKAGES tab for the package first, then switch "Roads data" to the server's level; a file written as it is has to be exported again at that level. Backfill is only for records the server has no list for (it fills default lists, which would replace the published ones on the next publish); the validation gate's message about records without a list follows the same rule. A published file that cannot be read or parsed also stops the write; a missing one (404) does not. A file written as it is (ZIP, upload) is judged by its own level, and an `active` one must have a list on every record. The editor has no way to lower a level; a rollback restores the files in `gh-pages`.
+
+The publish confirms of the base package and of a content package show the state: `Roads data: this browser <level> · server <level> · records with a road list: N of M` (`server not published yet` when there is no file), plus `Road permissions will NOT be published.` in mode `off`. When the guard would refuse, no dialog opens and the refusal is shown instead.
+
 ## Transition order
 
 1. Game build with the `allowedRoads` parser is released (until then `stage`/`active` data would fail the game repository's daily schema check).

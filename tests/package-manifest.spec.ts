@@ -595,7 +595,8 @@ test.describe('I4/I5/M5: consistency and failures', () => {
     gh.setRegistry([{ id: 'rc', name: 'R', version: '1.0.0' }]);
     gh.setJson('packages/rc/package.json', { id: 'rc', name: 'R', version: '1.0.0', isDefault: false });
     let fired = false;
-    gh.failGet = p => { if (!fired && p === 'packages/rc/hex_database.json') { fired = true; gh.setRegistry([{ id: 'other', name: 'O', version: '1.0.0' }]); } return false; };
+    // fires on the first read AFTER the hex DB was written (the roads downgrade guard reads it before the registry is read)
+    gh.failGet = p => { if (!fired && p === 'packages/rc/hex_database.json' && gh.putPaths().includes(p)) { fired = true; gh.setRegistry([{ id: 'other', name: 'O', version: '1.0.0' }]); } return false; };
     await openEditor(page, { gh, pat: true });
     await seedHexes(page, [{ id: 'Rc_A', package: 'rc', type: 'Plains', spriteName: 'Rc_A' }]);
     const r = await page.evaluate(() => Packages.publishPackage('rc', { bump: 'patch' }));
