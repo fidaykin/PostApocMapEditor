@@ -108,7 +108,7 @@ test.describe('same-id override that differs from the base', () => {
     await page.evaluate(() => { Packages.openPublishConfirm('decameroon'); });
     await expect(page.locator('#dialog-modal.open')).toBeVisible();
     await expect(page.locator('#dialog-details')).toContainText('differs from the base tile');
-    await page.locator('#dialog-actions button', { hasText: 'Cancel' }).click();
+    await page.locator('#dialog-actions button', { hasText: 'Cancel' }).dispatchEvent('click');   // the sticky startup toast lies over the button
     expect(gh.puts.length).toBe(puts0);
     // positive control: an identical list shows no such line
     await page.evaluate(() => { HexDB.setAllowedRoads('decameroon::Plain_1', ['road']); Packages.openPublishConfirm('decameroon'); });

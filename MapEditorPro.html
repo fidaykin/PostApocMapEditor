@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.05";
-const COMMIT  = "b774499f";
+const COMMIT  = "bbf77773";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10150,7 +10150,9 @@ const GitHubSync = (() => {
   // ask for the raw media type then.
   async function _readRepoBytes(path) {
     const url = `${GH_API}/${_ghPath(path)}?ref=${BRANCH}`;
-    const headers = { 'Authorization': `Bearer ${getPAT()}`, 'Accept': 'application/vnd.github+json' };
+    // Without a token the read is anonymous (the publish confirms read the roads level before anyone is asked for one).
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (getPAT()) headers['Authorization'] = `Bearer ${getPAT()}`;
     const res = await fetch(url, { cache: 'no-store', headers });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`GitHub GET ${path}: ${res.status}`);
@@ -16302,16 +16304,33 @@ const Packages = (() => {
     } catch(e) { UI.toast('⚠ Could not request the rebuild: ' + e.message, { ms: 8000 }); }
   }
 
+  // "Roads data" state shown on top of both publish confirms. Returns null (after a toast: open no dialog) when the
+  // downgrade guard would refuse the publish or cannot read the published hex file. Publish checks again before writing.
+  async function _roadStateText(id) {
+    const mine = RoadPerms.modeLevel(RoadPerms.writeMode());
+    let server;
+    try {
+      server = await GitHubSync.serverRoadsLevel(id);
+      GitHubSync.assertLevelKept(id, server, mine);
+    } catch (e) { UI.toast(`❌ ${e.message}`, { ms: 9000 }); return null; }
+    const names = RoadPerms.LEVEL_NAMES;
+    const { set, total } = RoadPerms.coverage(HexDB.getData().hexes.filter(h => (h.package || 'postapoc') === id));
+    return `Roads data: this browser ${names[mine]} · server ${server === null ? 'not published yet' : names[server]} · records with a road list: ${set} of ${total}`
+      + (mine === 0 ? '\nRoad permissions will NOT be published.' : '');
+  }
+
   async function openPublishConfirm(id) {
     if (isDefault(id)) {
       // postapoc: the existing base publish functions (they also write the root copies old game builds read)
+      const roads = await _roadStateText(id);
+      if (roads === null) return;
       let d;
       try { d = await diffAgainstServer(id); }
       catch(e) { return UI.toast('⚠ Could not compare the base package with the server', { detail: e.message, ms: 6000 }); }
       if (!(await _confirmOverServerChanges(id, 'postapoc')).go) return;
       const ok = await UI.confirm('Publish base package',
         'This is the base package: every player and old game build reads it. Publish hex_database.json, building_database.json and the changed sprites?',
-        _formatDiff(d) + _roadWarningsText(id), 'Publish base package');
+        `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish base package');
       if (!ok) return;
       let blocked = false;
       const a = await GitHubSync.publishHexDbOnly({ skipManifest: true, onBlocked: () => { blocked = true; } });
@@ -16329,6 +16348,8 @@ const Packages = (() => {
     }
     const entry = getEntry(id);
     const name  = entry?.name || id;
+    const roads = await _roadStateText(id);
+    if (roads === null) return;
     let d;
     try { d = await diffAgainstServer(id); }
     catch(e) { return UI.toast(`⚠ Could not compare "${name}" with the server`, { detail: e.message, ms: 6000 }); }
@@ -16341,7 +16362,7 @@ const Packages = (() => {
     const newer = guard.newer;
     const ok = await UI.confirm('Publish Package',
       `Publish "${name}"? ${head}${nothing ? ' No entry differs from the server; unchanged sprites are skipped and the version number is still updated.' : ''}${newer && !newer.known && !nothing ? ' This browser has no record of its last sync with the server, so changes made elsewhere cannot be told apart from yours: check the list below.' : ''}`,
-      _formatDiff(d) + _roadWarningsText(id), 'Publish');
+      `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish');
     if (ok) openPublishDialog(id);
   }
 

@@ -148,22 +148,25 @@ async function baseWorld(page: Page) {
   await seedSprites(page, [{ name: 'Guard_Sprite', category: 'hex', dataUrl: dataUrl(TINY_PNG) }]);
   return gh;
 }
-const publishBaseAll = (page: Page) => page.evaluate(async () => { UI.confirm = async () => true; await Packages.openPublishConfirm('postapoc'); });
+/** Confirms the base publish dialog; `whileOpen` changes the server after the dialog's own check, before the publish. */
+async function publishBaseAll(page: Page, whileOpen: () => void = () => {}) {
+  await page.exposeFunction('whileConfirmOpen', whileOpen);
+  await page.evaluate(async () => { UI.confirm = async () => { await (window as any).whileConfirmOpen(); return true; }; await Packages.openPublishConfirm('postapoc'); });
+}
 
 test.describe('downgrade guard: base publish of hex, buildings and sprites', () => {
   test('a refused hex part sends no buildings and no sprites either', async ({ page }) => {
     const gh = await baseWorld(page);
-    setBaseLevels(gh, 2, 2);
-    await publishBaseAll(page);
+    await publishBaseAll(page, () => setBaseLevels(gh, 2, 2));
     expect(writes(gh)).toBe(0);
     await expect(page.locator('#toast-container')).toContainText(refusal('postapoc', 2, 0));
   });
 
   test('an unreadable hex file: nothing at all is written', async ({ page }) => {
     const gh = await baseWorld(page);
-    gh.failGet = p => p === ROOT_HEX;
-    await publishBaseAll(page);
+    await publishBaseAll(page, () => { gh.failGet = p => p === ROOT_HEX; });
     expect(writes(gh)).toBe(0);
+    await expect(page.locator('#toast-container')).toContainText(`Roads data: could not check ${ROOT_HEX} on the server`);
   });
 
   test('a hex part blocked by the road validation gate sends nothing either', async ({ page }) => {
@@ -328,4 +331,105 @@ test.describe('downgrade guard: ZIP import publish', () => {
     await expect.poll(async () => (await page.evaluate(() => (Packages as any).getImportResult()))?.status).toBe('ok');
     expect(gh.requests.filter(r => r.method !== 'GET')).toEqual([]);
   });
+});
+
+// ── The roads state in both publish dialogs ──
+const stateLine = (browser: string, server: string, set: number, total: number) =>
+  `Roads data: this browser ${browser} · ${server} · records with a road list: ${set} of ${total}`;
+const NOT_PUBLISHED = 'Road permissions will NOT be published.';
+const openConfirm = (page: Page, id: string) => page.evaluate(id => { void Packages.openPublishConfirm(id); }, id);
+const details = (page: Page) => page.locator('#dialog-details');
+/** Waits for the confirm `title`, passing the "server has newer changes" question if it comes first. */
+async function reachConfirm(page: Page, title: string) {
+  await expect(page.locator('#dialog-title')).toHaveText(new RegExp(`^(${title}|The server has newer changes)$`));
+  const anyway = page.getByRole('button', { name: 'Publish anyway' });
+  if (await anyway.isVisible()) await anyway.dispatchEvent('click');   // a sticky startup toast may lie over the button
+  await expect(page.locator('#dialog-title')).toHaveText(title);
+}
+
+test.describe('roads state in the Publish Package dialog', () => {
+  test('first publish in off: server not published yet, only this package is counted, and the off warning', async ({ page }) => {
+    const gh = await packageWorld(page);
+    await page.evaluate(() => HexDB.addEntries([{ id: 'Pp_Hex_2', package: 'pp', type: 'Plains' }, { id: 'Qq_Hex_1', package: 'qq', type: 'Plains', allowedRoads: [] }]));
+    await openConfirm(page, 'pp');
+    await expect(page.locator('#dialog-title')).toHaveText('Publish Package');
+    await expect(details(page)).toContainText(stateLine('Off', 'server not published yet', 1, 2));
+    await expect(details(page)).toContainText(NOT_PUBLISHED);
+    expect(writes(gh)).toBe(0);
+  });
+
+  for (const [server, mine] of [[0, 0], [0, 1], [1, 2], [2, 2]] as const) {
+    test(`server ${NAMES[server]}, mode ${NAMES[mine]}`, async ({ page }) => {
+      const gh = await packageWorld(page);
+      gh.setJson(PP_HEX, levelFile('pp', server));
+      await setMode(page, MODES[mine]);
+      await openConfirm(page, 'pp');
+      await reachConfirm(page, 'Publish Package');
+      await expect(details(page)).toContainText(stateLine(NAMES[mine], `server ${NAMES[server]}`, 1, 1));
+      if (mine === 0) await expect(details(page)).toContainText(NOT_PUBLISHED);
+      else await expect(details(page)).not.toContainText(NOT_PUBLISHED);
+    });
+  }
+
+  test('without a token the state is still read and shown', async ({ page }) => {
+    const gh = new FakeGitHub();
+    gh.setRegistry([{ id: 'pp', name: 'PP', version: '1.0.0' }]);
+    gh.setJson('packages/pp/package.json', { id: 'pp', name: 'PP', version: '1.0.0', isDefault: false });
+    await openEditor(page, { gh });
+    await page.waitForFunction(() => !!Packages.getEntry('pp') && (window as any).__startupSyncDone);
+    const sent: (string | undefined)[] = [];   // an empty "Bearer " is answered with 401 by the real API
+    page.on('request', r => { if (r.url().includes(PP_HEX)) sent.push(r.headers()['authorization']); });
+    await openConfirm(page, 'pp');
+    await expect(details(page)).toContainText(stateLine('Off', 'server not published yet', 0, 0));
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.filter(a => a !== undefined)).toEqual([]);
+  });
+});
+
+test.describe('roads state in the base publish dialog', () => {
+  test('the higher server level and the base records only (also one without a package)', async ({ page }) => {
+    const { gh } = await seedRoadsWorld(page);
+    await backfillBase(page);
+    await page.evaluate(() => { HexDB.getData().hexes.push({ id: 'No_Package_1', type: 'Plains' } as any); });
+    const total = await page.evaluate(() => HexDB.getAll().filter((h: any) => !h.package || h.package === 'postapoc').length);
+    setBaseLevels(gh, 1, 0);
+    await setMode(page, 'stage');
+    await openConfirm(page, 'postapoc');
+    await reachConfirm(page, 'Publish base package');
+    await expect(details(page)).toContainText(stateLine('Stage', 'server Stage', total - 1, total));
+    await expect(details(page)).not.toContainText(NOT_PUBLISHED);
+  });
+
+  test('nothing published in off: server not published yet and the off warning', async ({ page }) => {
+    const { gh } = await seedRoadsWorld(page);
+    gh.remove(ROOT_HEX); gh.remove(BASE_HEX);
+    const total = await page.evaluate(() => HexDB.getAll().filter((h: any) => !h.package || h.package === 'postapoc').length);
+    await openConfirm(page, 'postapoc');
+    await reachConfirm(page, 'Publish base package');
+    await expect(details(page)).toContainText(stateLine('Off', 'server not published yet', 0, total));
+    await expect(details(page)).toContainText(NOT_PUBLISHED);
+  });
+});
+
+test.describe('a publish the guard would refuse opens no dialog', () => {
+  for (const id of ['pp', 'postapoc'] as const) {
+    test(`${id}: lower mode than the server`, async ({ page }) => {
+      const gh = id === 'pp' ? await packageWorld(page) : await baseWorld(page);
+      if (id === 'pp') gh.setJson(PP_HEX, levelFile('pp', 2)); else setBaseLevels(gh, 2, 2);
+      await page.evaluate(id => Packages.openPublishConfirm(id), id);
+      await expect(page.locator('#toast-container')).toContainText(refusal(id, 2, 0));
+      await expect(page.locator('#dialog-title')).toBeHidden();
+      expect(writes(gh)).toBe(0);
+    });
+
+    test(`${id}: unreadable server hex file`, async ({ page }) => {
+      const gh = id === 'pp' ? await packageWorld(page) : await baseWorld(page);
+      const path = id === 'pp' ? PP_HEX : ROOT_HEX;
+      gh.write(path, '{ not json');
+      await page.evaluate(id => Packages.openPublishConfirm(id), id);
+      await expect(page.locator('#toast-container')).toContainText(`Roads data: could not check ${path} on the server`);
+      await expect(page.locator('#dialog-title')).toBeHidden();
+      expect(writes(gh)).toBe(0);
+    });
+  }
 });

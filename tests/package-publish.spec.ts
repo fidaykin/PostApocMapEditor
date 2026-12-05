@@ -54,7 +54,8 @@ test('a server entry without an id is listed as removed', async ({ page }) => {
 test('a failing read of the published files blocks the dialog and writes nothing', async ({ page }) => {
   const gh = new FakeGitHub();
   await setup(page, gh);
-  await page.route(/packages\/difpkg\/hex_database\.json/, r => r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: 'boom' }));
+  // only the Pages copy the diff reads: an unreadable repo file is refused earlier by the roads check (roads-guard.spec)
+  await page.route(/github\.io\/.*packages\/difpkg\/hex_database\.json/, r => r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: 'boom' }));
   await page.evaluate(() => { Packages.openPublishConfirm('difpkg'); });
   await expect(page.locator('#toast-container')).toContainText('Could not compare');
   await expect(page.locator('#dialog-details')).toHaveCount(0);
