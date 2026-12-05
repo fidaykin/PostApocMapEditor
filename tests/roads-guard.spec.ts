@@ -8,8 +8,17 @@ const MODES = ['off', 'stage', 'active'] as const;
 const NAMES = ['Off', 'Stage', 'Active'];
 const ROOT_HEX = 'hex_database.json', BASE_HEX = 'packages/postapoc/hex_database.json';
 const setMode = (page: Page, m: string) => page.evaluate((m) => localStorage.setItem('roadsWriteMode', m), m);
+const pullFirst = (pkg: string) =>
+  `Pull from server on the PACKAGES tab for "${pkg}" first (it replaces this browser's local records of that package)`;
+const BACKFILL_ONLY = 'Backfill roads is only for records the server has no list for.';
 const refusal = (pkg: string, server: number, mine: number) =>
-  `Roads data: "${pkg}" on the server is ${NAMES[server]}, this publish would write ${NAMES[mine]}. Nothing was published. Switch "Roads data" to ${NAMES[server]} in HEX DB (run Backfill roads first if asked).`;
+  `Roads data: "${pkg}" on the server is ${NAMES[server]}, this publish would write ${NAMES[mine]}. Nothing was published. ` +
+  `Use ${pullFirst(pkg)}, then switch "Roads data" to ${NAMES[server]} in HEX DB. ${BACKFILL_ONLY}`;
+/** For a file written as it is (ZIP import, Content Manager upload): switching the browser's mode does not change it. */
+const fileRefusal = (pkg: string, server: number, file: number) =>
+  `Roads data: "${pkg}" on the server is ${NAMES[server]}, this file is ${NAMES[file]}. Nothing was published. ` +
+  `The file has to be exported again with "Roads data" set to ${NAMES[server]} (HEX DB). ` +
+  `Before that export, use ${pullFirst(pkg)}. ${BACKFILL_ONLY}`;
 
 const levelFile = (pkg: string, level: number) => ({
   version: 1, ...(level === 2 ? { roadsSchema: 1 } : {}), package: pkg,
@@ -215,6 +224,38 @@ test.describe('downgrade guard: Migrate to Buildings auto-publish', () => {
   });
 });
 
+// ── The gate's advice for records without a list depends on what is published ──
+test.describe('road gate: where to get the missing lists', () => {
+  const PULL = `Records without a list: use ${pullFirst('pp')}. ${BACKFILL_ONLY}`;
+  const BACKFILL = 'Records without a list: run Backfill roads.';
+  for (const [server, advice, other] of [[null, BACKFILL, 'Pull from server'], [0, BACKFILL, 'Pull from server'], [1, PULL, 'run Backfill'], [2, PULL, 'run Backfill']] as const) {
+    test(`server ${server === null ? 'not published' : NAMES[server]}: an unset record`, async ({ page }) => {
+      const gh = await packageWorld(page);
+      if (server !== null) gh.setJson(PP_HEX, levelFile('pp', server));
+      await page.evaluate(() => HexDB.addEntries([{ id: 'Pp_Unset', package: 'pp', type: 'Plains' }]));
+      await setMode(page, 'active');
+      const r = await publishPp(page);
+      expect(r.ok).toBe(false);
+      expect(r.error).toContain('Pp_Unset: no road permissions yet');
+      expect(r.error).toContain(advice);
+      expect(r.error).not.toContain(other);
+      expect(writes(gh)).toBe(0);
+    });
+  }
+
+  test('a gate error that is not a missing list carries no such advice', async ({ page }) => {
+    const gh = await packageWorld(page);
+    gh.setJson(PP_HEX, levelFile('pp', 2));
+    await page.evaluate(() => HexDB.addEntries([{ id: 'Pp_Gone', package: 'pp', type: 'Plains', allowedRoads: ['gone_road'] }]));
+    await setMode(page, 'active');
+    const r = await publishPp(page);
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain('gone_road');
+    expect(r.error).not.toContain('Records without a list');
+    expect(writes(gh)).toBe(0);
+  });
+});
+
 async function cmUpload(page: Page, ghPath: string, text: string) {
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.evaluate(p => { void GitHubSync._cmUploadDb(p); }, ghPath)]);
   await chooser.setFiles({ name: ghPath, mimeType: 'application/json', buffer: Buffer.from(text) });
@@ -222,8 +263,8 @@ async function cmUpload(page: Page, ghPath: string, text: string) {
 
 test.describe('downgrade guard: Content Manager upload of the root hex_database.json', () => {
   const refused: [string, string, string][] = [
-    ['a file without lists over an active server', JSON.stringify(levelFile('postapoc', 0)), refusal('postapoc', 2, 0)],
-    ['a stage file over an active server', JSON.stringify(levelFile('postapoc', 1)), refusal('postapoc', 2, 1)],
+    ['a file without lists over an active server', JSON.stringify(levelFile('postapoc', 0)), fileRefusal('postapoc', 2, 0)],
+    ['a stage file over an active server', JSON.stringify(levelFile('postapoc', 1)), fileRefusal('postapoc', 2, 1)],
     ['an active file with a record without a list', JSON.stringify({ version: 1, roadsSchema: 1, hexes: [{ id: 'No_List' }] }), 'No_List'],
     ['a file that is not JSON', 'oops', 'Nothing was published.'],
   ];
@@ -286,7 +327,7 @@ test.describe('downgrade guard: ZIP import publish', () => {
       expect(await importReplace(page, await oldZip([listed], false), how)).toBe('failed');
       expect(writes(gh)).toBe(0);
       expect(await localHexIds(page)).toEqual(before);
-      await expect(page.locator('#toast-container')).toContainText(refusal('old', 2, 1));
+      await expect(page.locator('#toast-container')).toContainText(fileRefusal('old', 2, 1));
       await expect(page.locator('#toast-container')).toContainText('Nothing was written to the server.');
     });
   }

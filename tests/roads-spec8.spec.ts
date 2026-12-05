@@ -79,6 +79,7 @@ test('section 8 end to end: backfill, the four set-exact lists, active publish o
   const refused = await page.evaluate(() => Packages.publishPackage('decameroon'));
   expect(refused.ok).toBe(false);
   expect(refused.error).toContain('"decameroon" on the server is Active, this publish would write Off');
+  expect(refused.error).toContain('Use Pull from server on the PACKAGES tab for "decameroon" first');
   expect(await page.evaluate(() => GitHubSync.publishHexDbOnly())).toBe(false);
   expect(gh.puts.length).toBe(putsBefore);
   // a deliberate rollback happens outside the editor (the hex files are restored in gh-pages; here: removed)

@@ -2874,7 +2874,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.05";
-const COMMIT  = "bbf77773";
+const COMMIT  = "132d976f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10045,7 +10045,7 @@ const GitHubSync = (() => {
           try { data = _parseHexDb(text); }
           catch (e) { throw new Error(`${file.name} cannot be uploaded as ${ghPath}: ${e.message}. Nothing was published.`); }
           assertCompleteRoadsData(data);
-          await assertRoadsNotLowered('postapoc', RoadPerms.fileLevel(data));
+          await assertRoadsNotLowered('postapoc', RoadPerms.fileLevel(data), true);
         }
         await _putText(ghPath, text, `upload: ${ghPath}`);
         UI.toast(`✅ Uploaded ${ghPath}`);
@@ -10493,13 +10493,22 @@ const GitHubSync = (() => {
     const found = levels.filter(l => l !== null);
     return found.length ? Math.max(...found) : null;
   }
-  function assertLevelKept(pkg, server, mine) {
+  // asFile: the refused thing is a file written as it is (ZIP import, upload), so the browser's mode alone changes nothing.
+  // A refusal means the server has lists (level >= 1): the advice is Pull from server, never Backfill's default lists.
+  function assertLevelKept(pkg, server, mine, asFile) {
     if (server === null || mine >= server) return;
     const names = RoadPerms.LEVEL_NAMES;
-    throw new Error(`Roads data: "${pkg}" on the server is ${names[server]}, this publish would write ${names[mine]}. Nothing was published. Switch "Roads data" to ${names[server]} in HEX DB (run Backfill roads first if asked).`);
+    const pull = `Pull from server on the PACKAGES tab for "${pkg}" first (it replaces this browser's local records of that package)`;
+    const todo = asFile
+      ? `The file has to be exported again with "Roads data" set to ${names[server]} (HEX DB). Before that export, use ${pull}.`
+      : `Use ${pull}, then switch "Roads data" to ${names[server]} in HEX DB.`;
+    throw new Error(`Roads data: "${pkg}" on the server is ${names[server]}, ${asFile ? 'this file is' : 'this publish would write'} ${names[mine]}. Nothing was published. ${todo} ${RoadPerms.BACKFILL_ONLY}`);
   }
-  async function assertRoadsNotLowered(pkg, level = RoadPerms.modeLevel(RoadPerms.writeMode())) {
-    assertLevelKept(pkg, await serverRoadsLevel(pkg), level);
+  // Returns the published level (null = nothing published).
+  async function assertRoadsNotLowered(pkg, level = RoadPerms.modeLevel(RoadPerms.writeMode()), asFile = false) {
+    const server = await serverRoadsLevel(pkg);
+    assertLevelKept(pkg, server, level, asFile);
+    return server;
   }
   // For a hex file written as it is (ZIP import, Content Manager upload) rather than exported in the browser's mode:
   // an active file (roadsSchema) needs a list on every record.
@@ -10513,13 +10522,13 @@ const GitHubSync = (() => {
   // data checks. Only auto-fixable problems (duplicate ids) offer "Fix and continue". The data checks never block in mode
   // off. Returns the warnings.
   async function roadsGate(pkg) {
-    await assertRoadsNotLowered(pkg);
+    const server = await assertRoadsNotLowered(pkg);
     let g = RoadPerms.gate({ pkg });
     if (g.errors.length && g.errors.every(e => e.fix === 'dedupe')) {
       const ok = await UI.confirm('Road permissions', `${g.errors.length} tile(s) list the same road id twice.`, g.errors.slice(0, 10).map(e => e.message).join('\n'), 'Fix and continue');
       if (ok) { HexDB.fixRoadDuplicates(pkg); g = RoadPerms.gate({ pkg }); }
     }
-    if (!g.ok) throw new Error(RoadPerms.gateMessage(g));
+    if (!g.ok) throw new Error(RoadPerms.gateMessage(g, pkg, server));
     return g.warnings;
   }
 
@@ -17471,7 +17480,7 @@ const Packages = (() => {
         GitHubSync.assertCompleteRoadsData(hexFile);
         const published = snaps.get(hexPath);
         if (published) GitHubSync.assertLevelKept(newId,
-          GitHubSync.publishedRoadsLevel(hexPath, Uint8Array.from(atob(published.content), c => c.charCodeAt(0))), RoadPerms.fileLevel(hexFile));
+          GitHubSync.publishedRoadsLevel(hexPath, Uint8Array.from(atob(published.content), c => c.charCodeAt(0))), RoadPerms.fileLevel(hexFile), true);
       }
       if (mode === 'replace') {
         localTouched = true;
@@ -19138,7 +19147,7 @@ const RoadPerms = (() => {
       if (!h || !inScope(h)) return;
       const pkg = _pkgOf(h);
       if (!Array.isArray(h.allowedRoads)) {
-        if (sc.requireField) add(errors, 'unset', h.id, pkg, `${h.id}: no road permissions yet (run Backfill roads)`);
+        if (sc.requireField) add(errors, 'unset', h.id, pkg, `${h.id}: no road permissions yet`);
         // a same-id override created before the backfill, while the base tile has a list: it would silently allow nothing
         if (pkg !== BASE_PKG) {
           const b = baseById.get(h.id);
@@ -19220,10 +19229,16 @@ const RoadPerms = (() => {
     if (m === 'off') return { ok: true, mode: m, errors: [], warnings: v.warnings };
     return { ok: v.errors.length === 0, mode: m, errors: v.errors, warnings: v.warnings };
   }
-  // One line naming the count and the first three offenders.
-  function gateMessage(g) {
+  // Backfill writes DEFAULT lists: publishing them over published ones silently undoes what the owner set.
+  const BACKFILL_ONLY = 'Backfill roads is only for records the server has no list for.';
+  // One line naming the count and the first three offenders, then where missing lists come from. server: the published
+  // roads level of pkg as the downgrade guard read it (null = nothing published).
+  function gateMessage(g, pkg, server) {
     const n = g.errors.length;
-    return `Road permissions: ${n} problem${n === 1 ? '' : 's'} block the publish. ` + g.errors.slice(0, 3).map(e => e.message).join('; ') + (n > 3 ? `; and ${n - 3} more` : '');
+    const advice = !g.errors.some(e => e.rule === 'unset') ? ''
+      : server >= 1 ? ` Records without a list: use Pull from server on the PACKAGES tab for "${pkg}" first (it replaces this browser's local records of that package). ${BACKFILL_ONLY}`
+      : ' Records without a list: run Backfill roads.';
+    return `Road permissions: ${n} problem${n === 1 ? '' : 's'} block the publish. ` + g.errors.slice(0, 3).map(e => e.message).join('; ') + (n > 3 ? `; and ${n - 3} more` : '') + '.' + advice;
   }
 
   // Counts of records that have a list: { total, set, unset }. Mode active needs unset == 0 for every file it publishes.
@@ -19296,7 +19311,7 @@ const RoadPerms = (() => {
   // Convenience getter for live code (the only place that reads BldDB).
   function currentTypes() { try { return typesFrom(BldDB.getAll()); } catch (e) { return typesFrom([]); } }
 
-  return { LEVEL_NAMES, modeLevel, fileLevel, typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
+  return { LEVEL_NAMES, modeLevel, fileLevel, typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, BACKFILL_ONLY, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
 })();
 
 window.RoadPerms = RoadPerms;
@@ -21815,7 +21830,12 @@ const HexDB = (() => {
     if (m !== 'off') {
       if (m === 'active') {
         const c = RoadPerms.coverage(_data.hexes);
-        if (c.unset > 0) { UI.toast(`⚠ ${c.unset} tile${c.unset === 1 ? ' has' : 's have'} no road list yet: Run Backfill roads first`, { ms: 6000 }); _syncRoadsModeUI(); return; }
+        if (c.unset > 0) {
+          // No server read here (switching the mode must not depend on the network): worded for published and unpublished roads.
+          const pkgs = [...new Set(_data.hexes.filter(h => !Array.isArray(h.allowedRoads)).map(h => h.package || 'postapoc'))].join(', ');
+          UI.toast(`⚠ ${c.unset} tile${c.unset === 1 ? ' has' : 's have'} no road list yet (${pkgs}). If these roads were already published, use Pull from server on the PACKAGES tab for those packages first; otherwise run Backfill roads`, { ms: 12000 });
+          _syncRoadsModeUI(); return;
+        }
       }
       const ok = await UI.confirm('Roads data', 'Old game builds read roadAllowed; publishing allowedRoads needs the Unity build with the new parser, otherwise its CI fails. Continue?', '', 'Continue');
       if (!ok) { _syncRoadsModeUI(); return; }
