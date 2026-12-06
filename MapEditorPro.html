@@ -2873,8 +2873,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.05";
-const COMMIT  = "05225b77";
+const VERSION = "2026.12.06";
+const COMMIT  = "09795c3f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10687,7 +10687,10 @@ const GitHubSync = (() => {
       let n = 0;
       for (const f of todo) {
         UI.progress(Math.round(100 * n / todo.length), `Writing ${f.path}…`);
-        try { await _putText(f.path, f.text, `publish: ${f.path}`); n++; }
+        try {
+          await _putText(f.path, f.text, `publish: ${f.path}`); n++;
+          if (f.path === 'actions.json') { try { ActionsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] actions base not updated:', e.message); } }
+        }
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
       }
       UI.progressDone(`✅ ${n} shared file(s) published`);
@@ -10829,7 +10832,7 @@ const GitHubSync = (() => {
     if (!res.ok) throw new Error(`actions.json not found (${res.status})`);
     const data = await res.json();
     if (!Array.isArray(data?.actions)) return;
-    ActionsDB.load(JSON.stringify(data));
+    ActionsDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload (1an60e000z2)
   }
 
   // JSON from the published site; null on 404 (a brand-new package has no database files yet).
@@ -25030,7 +25033,7 @@ const ActionsDB = (() => {
   }
 
   function _autoSave() {
-    StorageGuard.setItem('actionsdb_autosave', JSON.stringify(_data), 'Actions DB autosave');
+    return StorageGuard.setItem('actionsdb_autosave', JSON.stringify(_data), 'Actions DB autosave');
   }
 
   // Validation shown next to the field; publish still goes through GitHubSync.publishCommon's
@@ -25396,6 +25399,7 @@ const ActionsDB = (() => {
       parsed.actions.forEach(_migrate);
       _data    = parsed;
       _selFilt = -1;
+      SyncMerge.clearBase(_SYNC_KIND);   // the local copy was replaced wholesale: the base no longer describes it
       _autoSave();
       _applyFilter();
       _buildList();
@@ -25404,6 +25408,39 @@ const ActionsDB = (() => {
       if (_filtered.length) _selectIdx(0);
       UI.toast(`Loaded ${_data.actions.length} action(s)`);
     } catch(e) { UI.toast('Error loading Actions DB: ' + e.message); }
+  }
+
+  // Startup sync (ClickUp 1an60e000z2): the published actions.json is MERGED into the local table, like Hex and Buildings,
+  // instead of replacing it. The base is the server copy at the previous sync (or the last publish): an action edited,
+  // added or deleted locally is kept; one the user never touched takes the server's version.
+  const _SYNC_KIND = 'actions', _SYNC_PKG = 'common';
+  function _syncBase() {
+    const b = SyncMerge.loadBase(_SYNC_KIND)[_SYNC_PKG];
+    return Array.isArray(b) ? b : null;
+  }
+  function _serverActions(serverData) {
+    return (serverData && Array.isArray(serverData.actions) ? serverData.actions : []).map(a => _migrate(structuredClone(a)));
+  }
+  function mergeFromServer(serverData) {
+    const incoming = _serverActions(serverData);
+    const res = SyncMerge.merge3(_data.actions, incoming, _syncBase());
+    _data = { ...serverData, actions: res.merged };
+    if (_autoSave()) SyncMerge.saveBase(_SYNC_KIND, _SYNC_PKG, incoming);   // base only after the local copy is stored
+    const keep = _selFilt >= 0 ? _filtered[_selFilt] : -1;
+    _applyFilter();
+    _selFilt = keep >= 0 ? _filtered.indexOf(keep) : -1;
+    _buildList();
+    if (_selFilt < 0) {
+      const right = document.getElementById('act-right');
+      if (right) right.innerHTML = _emptyRightHTML();
+    }
+    if (res.kept) UI.toast(`Actions: kept ${res.kept} local edit(s) not yet published`, { ms: 6000 });
+    return { conflicts: res.conflicts, fromServer: res.fromServer, kept: res.kept, dropped: res.dropped };
+  }
+  // After a publish the published copy is what the server holds: make it the base, or a later change by someone else
+  // would look like a conflict with this browser's (already published) copy and be ignored.
+  function rebaseTo(serverData) {
+    return SyncMerge.saveBase(_SYNC_KIND, _SYNC_PKG, _serverActions(serverData));
   }
 
   function save() {
@@ -25512,7 +25549,7 @@ const ActionsDB = (() => {
     });
   }
 
-  return { init, add, deleteSelected, load, save, triggerLoad, getAll, getJson, actionsTargeting, pickSprite };
+  return { init, add, deleteSelected, load, mergeFromServer, rebaseTo, save, triggerLoad, getAll, getJson, actionsTargeting, pickSprite };
 })();
 
 window.ActionsDB = ActionsDB;

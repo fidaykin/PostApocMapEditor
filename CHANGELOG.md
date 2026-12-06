@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Fixed
+- Actions: unpublished Actions edits (a new action, a Sprite Name) no longer disappear on a page reload. Startup used to replace the local Actions table with the published `actions.json`; it now merges like Hex DB and Buildings DB: a locally added, edited or deleted action is kept, an action you never touched takes the server's update, and a toast says how many local edits were kept. Publish Common Data records the published `actions.json` as the merge base. Load Actions DB from a file still replaces everything. Upgrades DB has the same replace-on-startup behaviour and is not changed here (ClickUp 1an60e000z2).
+
 ### Tools
 - Pattern brush shows what it would paint: the tiles of the pattern under the brush are drawn translucent on the map, and the panel says which cell of the pattern is under the cursor.
 - Pattern brush: the list of server maps was always empty (the tool read a `BASE_URL` it cannot see); it now lists the maps of the server, tells you when the list cannot be read and asks again next time.
