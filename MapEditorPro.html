@@ -656,6 +656,8 @@ body:not(.mode-map) #statusbar { display: none; }
   width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated;
 }
 .sprite-picker-thumb span { font-size: 9px; color: var(--muted); word-break: break-all; text-align: center; }
+.sprite-picker-thumb .no-file-mark { color: var(--warn, #e0a030); font-size: 9px; font-weight: 600; }
+.sprite-picker-thumb.no-file { border-style: dashed; border-color: var(--warn, #e0a030); }
 .btn { padding: 7px 18px; border-radius: 4px; border: none; cursor: pointer; font-size: 13px; }
 .btn-primary { background: var(--accent); color: #000; }
 .btn-danger  { background: var(--danger); color: #fff; }
@@ -2874,7 +2876,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.06";
-const COMMIT  = "09795c3f";
+const COMMIT  = "d876598e";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -11957,9 +11959,20 @@ const UI = (() => {
     const img = document.createElement('img');
     img.src = imgSrc;
     img.alt = name;
-    img.onerror = () => { img.style.opacity = '0.3'; };
     const lbl = document.createElement('span');
     lbl.textContent = name;
+    // A name the database references but whose file is not there (typo, not uploaded yet) shows a "no file" mark instead of
+    // a broken icon (ClickUp 1an60e000ru). It stays selectable: the picker also lists names so they can be re-used.
+    img.onerror = () => {
+      img.style.opacity = '0.3';
+      if (thumb.classList.contains('no-file')) return;
+      thumb.classList.add('no-file');
+      thumb.title = `No file named "${name}" was found for this sprite`;
+      const mark = document.createElement('span');
+      mark.className = 'no-file-mark';
+      mark.textContent = 'no file';
+      thumb.insertBefore(mark, lbl.nextSibling);
+    };
     thumb.appendChild(img);
     thumb.appendChild(lbl);
     if (isCustom && onDelete) {
