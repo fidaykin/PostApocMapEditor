@@ -160,6 +160,32 @@
       "minLevel": 0,
       "probability": 1,
       "time": 0
+    },
+    {
+      "id": "NewAction_7",
+      "textId": "btn_ok",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "Action_Chop",
+      "availableTiles": [
+        "Forests"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 3,
+      "radiusMax": false,
+      "additionalConditions": [],
+      "minLevel": 1,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
