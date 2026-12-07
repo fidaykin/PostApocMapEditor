@@ -65,10 +65,10 @@ test.describe('Settlement sprites', () => {
     expect((await data(page)).main.levels).toEqual([]);
   });
 
-  test('a range left without a sprite shows the "inherit previous" placeholder', async ({ page }) => {
+  test('a range left without a sprite shows the "not set: previous" placeholder', async ({ page }) => {
     await openEditor(page, { gh: new FakeGitHub() });
     await page.evaluate((f) => { SettlementSpritesDB.load(JSON.stringify(f)); App.setMode('settlements'); SettlementSpritesDB.render(); }, file());
-    await expect(page.locator('.sts-block[data-kind="main"] .sts-row .sts-sprite').first()).toHaveAttribute('placeholder', 'inherit previous');
+    await expect(page.locator('.sts-block[data-kind="main"] .sts-row .sts-sprite').first()).toHaveAttribute('placeholder', /^not set: previous/);
   });
 
   test('a reload keeps unpublished local edits; an untouched copy takes the server update', async ({ page }) => {
@@ -145,5 +145,38 @@ test.describe('Settlement sprites', () => {
     await openEditor(page, { gh: new FakeGitHub() });
     await page.evaluate(() => { App.setMode('settlements'); SettlementSpritesDB.render(); });
     await expect(page.locator('.sts-upload')).toBeDisabled();
+  });
+});
+
+test.describe('Settlement sprites block on the SETTLEMENTS tab', () => {
+  test('the block is the first thing on the tab and stays visible next to the settlement list', async ({ page }) => {
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => App.setMode('settlements'));
+    const box = await page.locator('#sts-section').boundingBox();
+    const list = await page.locator('#stt-left').boundingBox();
+    expect(box!.height).toBeGreaterThan(100);
+    expect(box!.y).toBeLessThan(list!.y);
+    await expect(page.locator('#sts-section .sts-block')).toHaveCount(2);
+    await expect(page.locator('#stt-list')).toBeVisible();
+    // opening a settlement record does not replace the block
+    await page.evaluate(() => SttDB.add && SttDB.add());
+    await expect(page.locator('#sts-section .sts-block')).toHaveCount(2);
+  });
+
+  test('the "To" column and the preview follow the ranges', async ({ page }) => {
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate((f) => { SettlementSpritesDB.load(JSON.stringify(f)); App.setMode('settlements'); }, file());
+    const rows = page.locator('.sts-block[data-kind="main"] .sts-row .sts-to');
+    await expect(rows.nth(0)).toHaveText('10');
+    await expect(rows.nth(1)).toHaveText('onward');
+    await expect(page.locator('.sts-block[data-kind="main"] .sts-pv')).toHaveCount(2);   // level 1 and the range starting at 11
+  });
+
+  test('Publish Common Data and Load from file are in the block header', async ({ page }) => {
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => App.setMode('settlements'));
+    await expect(page.locator('#sts-section .sts-publish')).toBeVisible();
+    await page.locator('#sts-file-input').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ main: { default: 'From_File' } })) });
+    await expect.poll(async () => (await data(page)).main.default).toBe('From_File');
   });
 });

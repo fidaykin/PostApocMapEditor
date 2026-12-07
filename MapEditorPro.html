@@ -843,7 +843,9 @@ body.mode-common #hexdb-main    { display: none; }
 body.mode-common #common-main   { display: block; }
 body.mode-settlements #main             { display: none; }
 body.mode-settlements #hexdb-main       { display: none; }
-body.mode-settlements #settlements-main { display: grid; }
+body.mode-settlements #settlements-main { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#sts-section { grid-column: 1 / -1; grid-row: 1; max-height: 42vh; overflow-y: auto; border-bottom: 1px solid var(--border); background: var(--bg); }
+#settlements-main > #stt-left, #settlements-main > #stt-right { grid-row: 2; }
 #hexdb-main       { display: none; }
 #buildings-main   { display: none; }
 #settlements-main { display: none; }
@@ -1174,22 +1176,45 @@ body.mode-common #map-io    { display: none; }
 .idfield-invalid { border-color: #e55 !important; }
 .idfield-hint { font-size: 11px; display: block; }
 .idfield-hint:empty { display: none; }
-#sts-panel{padding:16px;overflow:auto;color:#e6e8ee}
-#sts-panel h2{margin:0 0 6px;font-size:16px} #sts-panel h2 small{font-weight:400;color:#8b93a3;font-size:12px;margin-left:8px}
-.sts-cols{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
-.sts-block{flex:1 1 320px;min-width:0;border:1px solid #353a46;border-radius:6px;padding:12px;background:#23262f}
-.sts-block h3{margin:0 0 8px;font-size:14px}
-.sts-field,.sts-row{display:flex;align-items:center;gap:8px;margin:4px 0}
-.sts-field span{width:90px;color:#8b93a3} .sts-default,.sts-sprite{flex:1;min-width:0} .sts-from{width:64px}
-.sts-img{width:32px;height:32px;object-fit:contain;background:#14161b;border-radius:3px}
-.sts-sub{margin:10px 0 4px;color:#8b93a3;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
-.sts-hint{color:#8b93a3;font-size:12px;margin:4px 0} .sts-chips{display:flex;flex-wrap:wrap;gap:6px}
-.sts-chip{border:1px solid #353a46;border-radius:12px;padding:2px 10px;font-size:12px}
-.sts-tray{margin-top:16px;border:1px solid #353a46;border-radius:6px;padding:12px;background:#23262f}
+#sts-panel{padding:14px 16px;color:var(--text)}
+.sts-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#sts-panel h2{margin:0;font-size:16px}
+.sts-tag{padding:2px 10px;border-radius:10px;background:#1f3b4d;color:#4fc3f7;font-size:12px}
+.sts-grow{flex:1 1 0;min-width:0}
+.sts-lead{max-width:940px;margin:6px 0 10px}
+.sts-cols{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
+.sts-block{flex:1 1 380px;min-width:0;border:1px solid var(--border);border-radius:6px;padding:14px;background:var(--panel)}
+.sts-block h3{margin:0 0 6px;font-size:15px} .sts-block h3 small{font-weight:400;color:#8b93a3;font-size:12px;margin-left:6px}
+.sts-default-row{display:flex;align-items:center;gap:12px}
+.sts-default-row .sts-default{width:100%;box-sizing:border-box}
+.sts-head,.sts-row{display:grid;grid-template-columns:64px 64px minmax(0,1fr) 28px;gap:8px;align-items:center}
+.sts-head{color:#8b93a3;font-size:11px;padding:0 0 4px} .sts-row{padding:6px 0;border-top:1px solid var(--border)}
+.sts-to{color:#8b93a3} .sts-spr{display:flex;align-items:center;gap:8px;min-width:0} .sts-sprite{flex:1;min-width:0}
+.sts-del{background:none;border:0;color:#8b93a3;cursor:pointer} .sts-from{width:100%;box-sizing:border-box}
+.sts-add{margin-top:6px;width:100%;padding:6px;border-radius:4px;border:1px dashed var(--border);background:none;color:#8b93a3;cursor:pointer}
+.sts-img{width:32px;height:32px;object-fit:contain;background:var(--bg);border-radius:3px;flex-shrink:0}
+.sts-img-lg{width:64px;height:64px;border-radius:4px} .sts-img-sm{width:28px;height:28px;vertical-align:middle}
+.sts-sub{margin:12px 0 6px;color:#8b93a3;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.sts-hint{color:#8b93a3;font-size:12px;margin:4px 0} .sts-warn{color:#f0a030;font-size:12px}
+.sts-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sts-chip{border:1px solid var(--border);border-radius:12px;padding:3px 10px;font-size:12px;color:#8b93a3;cursor:pointer}
+.sts-chip.on{border-color:#4fc3f7;background:#1f3b4d;color:#4fc3f7}
+.sts-pvs{display:flex;flex-wrap:wrap;gap:10px} .sts-pv{width:92px;text-align:center;font-size:12px}
+.sts-tray{margin-top:0;border:1px solid var(--border);border-radius:6px;padding:12px;background:var(--panel)}
+.sts-reserved{border-style:dashed;border-color:#5a4a10}
+.sts-field{display:flex;align-items:center;gap:10px;color:#8b93a3}
 .sts-pool{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.sts-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;width:110px;padding:6px;background:#14161b;border:1px solid #353a46;border-radius:4px;color:#e6e8ee;cursor:pointer;font-size:11px}
+.sts-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;width:110px;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;font-size:11px}
 .sts-thumb .sts-img{width:64px;height:64px} .sts-thumb span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
 .sts-upload:disabled{opacity:.5;cursor:not-allowed}
+#sts-panel input[type=text],#sts-panel input[type=number],#sts-panel select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:4px;font-size:13px}
+#sts-panel input:focus,#sts-panel select:focus{outline:none;border-color:var(--accent)}
+#sts-panel button{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 12px;border-radius:4px;font-size:13px;cursor:pointer}
+#sts-panel button:hover:not(:disabled){border-color:var(--accent)}
+#sts-panel .sts-publish{background:#2e7d5b;border-color:#2e7d5b;color:#fff;font-weight:600}
+#sts-panel .sts-add{background:none;border-style:dashed;width:100%}
+#sts-panel .sts-del{background:none;border:0;padding:0}
+#sts-panel .sts-thumb{width:110px;padding:6px}
 .idfield-warn { border-color: #f0a030 !important; }
 .idfield-warn + .idfield-hint { color: #f0a030; }
 .idfield-invalid + .idfield-hint { color: #e57373; }
@@ -2468,6 +2493,9 @@ body.mode-common #map-io    { display: none; }
   <!-- ── Settlements Main ───────────────────────────────────────── -->
   <div id="settlements-main">
 
+    <!-- Settlement Sprites (Common): always first, above the list -->
+    <div id="sts-section"></div>
+
     <!-- Left panel: list + filters -->
     <div id="stt-left">
       <div id="stt-filters">
@@ -2483,7 +2511,6 @@ body.mode-common #map-io    { display: none; }
       <div id="stt-list"></div>
       <div class="hexdb-list-footer">
         <span id="stt-count">0 shown / 0</span>
-        <button onclick="SettlementSpritesDB.render()" title="Sprites of the main and secondary settlements (Common)">🖼 Sprites</button>
         <button onclick="SttDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -24025,6 +24052,14 @@ const SettlementSpritesDB = (() => {
   function _autoSave(redraw = true) {
     StorageGuard.setItem(KEY, JSON.stringify(_data), 'Settlement sprites autosave');
     if (_open && redraw) render();
+    else if (_open) setTimeout(_softRedraw, 200);
+  }
+  // After a field edit the "To" column and the preview are stale. Redraw once the focus has left the panel's fields
+  // (a redraw while the user tabs from field to field would drop the focus).
+  function _softRedraw() {
+    const a = document.activeElement, host = document.getElementById('sts-section');
+    if (host && a && host.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+    render();
   }
 
   // The sprite the game would draw (null: the game's own default). Mirrors the game's resolver.
@@ -24066,8 +24101,8 @@ const SettlementSpritesDB = (() => {
   }
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function _img(name) {
-    return name ? `<img class="sts-img" alt="${esc(name)}" src="${esc(GitHubSync.BASE_URL + '/' + POOL + '/' + encodeURIComponent(name) + '.png')}" onerror="this.style.visibility='hidden'">` : '';
+  function _img(name, cls = '') {
+    return name ? `<img class="sts-img ${cls}" alt="${esc(name)}" src="${esc(GitHubSync.BASE_URL + '/' + POOL + '/' + encodeURIComponent(name) + '.png')}" onerror="this.style.visibility='hidden'">` : '';
   }
   function _pkgIds() {
     const ids = new Set(['postapoc', 'decameroon', 'hs', 's-hs']);
@@ -24076,53 +24111,99 @@ const SettlementSpritesDB = (() => {
     return [...ids];
   }
 
+  // The sprite a level gets, ignoring the package filter (preview): a range without its own sprite inherits.
+  function _nameAt(kind, level) {
+    const bl = _data[kind]; let name = bl.default, own = true;
+    for (const l of bl.levels) { if (l.from > level) break; if (l.sprite) { name = l.sprite; own = true; } else own = false; }
+    return { name, inherited: !own };
+  }
+
   function _blockHTML(kind) {
     const b = _data[kind];
-    const title = kind === 'main' ? 'Main settlement (the city)' : 'Secondary settlements';
-    const rows = b.levels.map((l, i) => `
+    const main = kind === 'main';
+    const oldName = main ? 'Settlements_1' : 'Settlements_2';
+    const rows = b.levels.map((l, i) => {
+      const next = b.levels[i + 1];
+      const prev = _nameAt(kind, l.from).name;
+      return `
       <div class="sts-row" data-kind="${kind}" data-i="${i}">
         <input type="number" class="sts-from" min="1" max="9999" step="1" value="${l.from}" aria-label="From level">
-        <input type="text" class="sts-sprite" list="sts-names" value="${esc(l.sprite || '')}" placeholder="inherit previous" aria-label="Sprite name">
-        ${_img(l.sprite)}
-        <button type="button" class="sts-pick" data-kind="${kind}" data-i="${i}">Pick…</button>
+        <span class="sts-to">${next ? next.from - 1 : 'onward'}</span>
+        <span class="sts-spr">
+          <input type="text" class="sts-sprite" list="sts-names" value="${esc(l.sprite || '')}" placeholder="not set: previous (${esc(prev)})" aria-label="Sprite name">
+          ${_img(l.sprite || prev)}
+          <button type="button" class="sts-pick" data-kind="${kind}" data-i="${i}">Pick…</button>
+        </span>
         <button type="button" class="sts-del" aria-label="Delete range">✕</button>
-      </div>`).join('');
-    const chips = _pkgIds().map(p => `<label class="sts-chip"><input type="checkbox" class="sts-pkg" data-kind="${kind}" value="${esc(p)}"${b.packages.includes(p) ? ' checked' : ''}> ${esc(p)}</label>`).join('');
+      </div>`;
+    }).join('');
+    const chips = _pkgIds().map(p => `<label class="sts-chip${b.packages.includes(p) ? ' on' : ''}"><input type="checkbox" class="sts-pkg" data-kind="${kind}" value="${esc(p)}"${b.packages.includes(p) ? ' checked' : ''}> ${esc(p)}</label>`).join('');
+    // Preview: the first level and every range start, for the first ticked package (or the active one)
+    const pkgNote = b.packages.length ? '' : ' <span class="sts-warn">no package ticked: the game default is drawn</span>';
+    const pts = [1, ...b.levels.map(l => l.from)].filter((v, i, a) => a.indexOf(v) === i).sort((x, y) => x - y);
+    const prev = pts.map(lv => { const r = _nameAt(kind, lv); return `
+        <div class="sts-pv">${_img(r.name, 'sts-img-lg')}<div>Level ${lv}</div><div class="${r.inherited ? 'sts-warn' : 'sts-hint'}">${r.inherited ? 'inherited' : esc(r.name)}</div></div>`; }).join('');
     return `
       <div class="sts-block" data-kind="${kind}">
-        <h3>${title}</h3>
-        <div class="sts-field"><span>Default sprite</span>
-          <input type="text" class="sts-default" list="sts-names" value="${esc(b.default)}" aria-label="Default sprite">${_img(b.default)}
-          <button type="button" class="sts-pick" data-kind="${kind}" data-i="default">Pick…</button></div>
+        <h3>${main ? 'Main settlement' : 'Secondary settlements'} <small>${main ? 'main, the city in the centre' : 'secondary, settlements on the map'}</small></h3>
+        <div class="sts-sub">Default sprite</div>
+        <div class="sts-default-row">
+          ${_img(b.default, 'sts-img-lg')}
+          <div class="sts-grow">
+            <input type="text" class="sts-default" list="sts-names" value="${esc(b.default)}" aria-label="Default sprite">
+            <div class="sts-hint"><img class="sts-img sts-img-sm" alt="${oldName}" src="packages/postapoc/sprites/hex/${oldName}.png" onerror="this.style.visibility='hidden'"> Old builds: ${oldName}, replaced by SHs_Decameroon_Settlements_1</div>
+          </div>
+          <button type="button" class="sts-pick" data-kind="${kind}" data-i="default">Pick…</button>
+        </div>
         <div class="sts-sub">Sprite by settlement level</div>
+        <div class="sts-head"><span>From</span><span>To</span><span>Sprite</span><span></span></div>
         ${rows || '<div class="sts-hint">No ranges: the default sprite is used at every level.</div>'}
         <button type="button" class="sts-add" data-kind="${kind}">+ Add level range</button>
         <div class="sts-sub">Packages where it applies</div>
         <div class="sts-chips">${chips}</div>
-        <div class="sts-hint">No package ticked: the game uses its built-in default.</div>
+        <div class="sts-hint">Package not ticked: the game uses its built-in default.${pkgNote}</div>
+        <div class="sts-sub">Preview (${main ? 'main settlement' : 'secondary'})</div>
+        <div class="sts-pvs">${prev}</div>
       </div>`;
   }
 
   function render() {
-    const right = document.getElementById('stt-right');
-    if (!right) return;
+    const host = document.getElementById('sts-section');
+    if (!host) return;
     _open = true;
     if (_pool === null) _loadPool();
-    const names = new Set([DEFAULT_SPRITE, 'Decameroon_Settlements_Big_1']);
+    const names = new Set([DEFAULT_SPRITE, 'Decameroon_Settlements_Big_1', ...(_pool || [])]);
     KINDS.forEach(k => { names.add(_data[k].default); _data[k].levels.forEach(l => l.sprite && names.add(l.sprite)); });
-    right.innerHTML = `
+    // Keep the scroll position and the focused field while a click redraws the block.
+    const scroll = host.scrollTop;
+    host.innerHTML = `
       <div id="sts-panel">
-        <h2>Settlement Sprites <small>Common, not tied to a package · published with Publish Common Data</small></h2>
-        <div class="sts-hint">Sprites are read from ${esc(POOL)}/&lt;name&gt;.png. A range without a sprite inherits the previous one.</div>
+        <div class="sts-top">
+          <h2>Settlement Sprites</h2>
+          <span class="sts-tag">Common: not tied to a package</span>
+          <span class="sts-grow"></span>
+          <button type="button" class="sts-load">Load from file…</button>
+          <button type="button" class="sts-publish">Publish Common Data</button>
+          <input type="file" id="sts-file-input" accept=".json" style="display:none">
+        </div>
+        <div class="sts-hint sts-lead">One file for all packages. Sprites come from the pool ${esc(POOL)}/. A level range without a sprite inherits the previous one. If the active package is not ticked, the game uses its default.</div>
         <div class="sts-cols">${KINDS.map(_blockHTML).join('')}</div>
-        <div class="sts-tray">
-          <div class="sts-sub">Sprite pool ${_target ? `· click a sprite to put it into <b>${_target.kind} ${_target.i === 'default' ? 'default' : 'range ' + (+_target.i + 1)}</b>` : '· press Pick… next to a field'}</div>
-          <div class="sts-pool">${(_pool || []).map(n => `<button type="button" class="sts-thumb" data-name="${esc(n)}" title="${esc(n)}">${_img(n)}<span>${esc(n)}</span></button>`).join('') || '<span class="sts-hint">' + (_pool === null ? 'Loading…' : 'The pool is empty.') + '</span>'}</div>
-          <button type="button" class="sts-upload"${GitHubSync.isPATConfigured() ? '' : ' disabled title="Needs a GitHub token (PAT)"'}>⬆ Upload PNG…</button>
-          <input type="file" id="sts-upload-input" accept="image/png,image/webp,image/jpeg" multiple style="display:none">
+        <div class="sts-cols">
+          <div class="sts-tray sts-grow">
+            <div class="sts-sub">Sprite pool ${_target ? `· click a sprite to put it into <b>${_target.kind} ${_target.i === 'default' ? 'default' : 'range ' + (+_target.i + 1)}</b>` : '· press Pick… next to a field'}</div>
+            <div class="sts-pool">${(_pool || []).map(n => `<button type="button" class="sts-thumb" data-name="${esc(n)}" title="${esc(n)}">${_img(n)}<span>${esc(n)}</span></button>`).join('') || '<span class="sts-hint">' + (_pool === null ? 'Loading…' : 'The pool is empty.') + '</span>'}</div>
+            <button type="button" class="sts-upload"${GitHubSync.isPATConfigured() ? '' : ' disabled title="Needs a GitHub token (PAT)"'}>⬆ Upload PNG…</button>
+            <input type="file" id="sts-upload-input" accept="image/png,image/webp,image/jpeg" multiple style="display:none">
+          </div>
+          <div class="sts-tray sts-reserved sts-grow">
+            <div class="sts-sub">Faction / skin (open question, not enabled yet)</div>
+            <label class="sts-field"><span>Faction</span><select disabled aria-label="Faction"><option>— no faction —</option></select></label>
+            <div class="sts-hint">For example Northern and Southern inhabitants. The data keeps an optional <b>faction</b> field; a faction would pick its own set of rows. The game ignores it for now.</div>
+          </div>
         </div>
         <datalist id="sts-names">${[...names].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       </div>`;
+    host.scrollTop = scroll;
   }
 
   async function _loadPool() {
@@ -24150,7 +24231,7 @@ const SettlementSpritesDB = (() => {
   }
 
   function _bind() {
-    const right = document.getElementById('stt-right');
+    const right = document.getElementById('sts-section');
     if (!right || right._stsBound) return;
     right._stsBound = true;
     right.addEventListener('change', e => {
@@ -24171,6 +24252,10 @@ const SettlementSpritesDB = (() => {
       }
     });
     right.addEventListener('change', e => {
+      if (e.target.id === 'sts-file-input' && e.target.files.length) {
+        const f = e.target.files[0]; e.target.value = '';
+        const r = new FileReader(); r.onload = ev => load(ev.target.result); r.readAsText(f); return;
+      }
       if (e.target.id === 'sts-upload-input' && e.target.files.length) { const f = Array.from(e.target.files); e.target.value = ''; _upload(f); }
     });
     right.addEventListener('click', e => {
@@ -24184,6 +24269,8 @@ const SettlementSpritesDB = (() => {
         _set(() => { if (i === 'default') _data[kind].default = name; else if (_data[kind].levels[+i]) _data[kind].levels[+i].sprite = name; });
         render(); return;
       }
+      if (t.classList && t.classList.contains('sts-load')) { document.getElementById('sts-file-input')?.click(); return; }
+      if (t.classList && t.classList.contains('sts-publish')) { void GitHubSync.publishCommon(); return; }
       if (t.classList && t.classList.contains('sts-upload')) { document.getElementById('sts-upload-input')?.click(); return; }
       if (t.classList && t.classList.contains('sts-add')) _set(() => {
         const ls = _data[t.dataset.kind].levels;
@@ -24201,6 +24288,7 @@ const SettlementSpritesDB = (() => {
       if (saved) _data = _normalize(JSON.parse(saved));
     } catch (e) {}
     _bind();
+    render();   // always visible: the first block of the SETTLEMENTS tab
   }
   function hide() { _open = false; }
 
