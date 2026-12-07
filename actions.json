@@ -29,7 +29,7 @@
     },
     {
       "id": "action_remove_rubble",
-      "textId": "",
+      "textId": "Action_2",
       "idDescription": "",
       "type": "Actions",
       "logic": "ForcedTransformTo",
@@ -55,7 +55,7 @@
     },
     {
       "id": "action_destroy_mountain",
-      "textId": "",
+      "textId": "Action_3",
       "idDescription": "",
       "type": "Actions",
       "logic": "Destroy",
@@ -85,7 +85,7 @@
     },
     {
       "id": "action_remove_swamp",
-      "textId": "",
+      "textId": "Action_4",
       "idDescription": "",
       "type": "Actions",
       "logic": "ForcedTransformTo",
@@ -108,6 +108,32 @@
       "probability": 1,
       "time": 0,
       "radiusMax": false
+    },
+    {
+      "id": "action_revitalize",
+      "textId": "Action_5",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "ForcedTransformTo",
+      "spriteName": "Action_Map_Blue",
+      "availableTiles": [
+        "Barren/Desert"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10000
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 0,
+      "radiusMax": false,
+      "additionalConditions": [],
+      "minLevel": 7,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
