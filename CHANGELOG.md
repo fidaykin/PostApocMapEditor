@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Common settings: a publish no longer writes form defaults (1an60e011t7)
+- `common_settings.json` is now loaded from the server at startup. Publish Common Data writes that file back plus 💰/tap plus what you changed in the Common tab; it no longer adds the form's defaults (every `baseStorageSettings` 0), which the game would have applied over its own storage values.
+- A Food Spoilage Rate of 0 is kept (it used to turn into 0.05 on save).
+
 ### Common 💰/tap (one field)
 - **One field instead of two**: the duplicate on the Buildings tab is gone; 💰/tap is on the Hex tab only (ClickUp 1an60e011qy).
 - **Published as Common**: Publish Common Data now writes `goldPerTap` into `common_settings.json`. The game reads it from there first; the copy in `hex_database.json` stays for older builds.
