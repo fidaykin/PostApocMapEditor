@@ -1692,7 +1692,7 @@ body.mode-common #map-io    { display: none; }
       <span style="color:#888;font-size:11px;margin-left:10px">Common:</span>
       <label style="font-size:11px;color:#aaa;margin-left:4px" title="Gold cost per physical tap (applies to all tiles)">💰/tap</label>
       <input id="common-gold-per-tap" type="number" min="1" max="10000" step="1" value="10"
-             title="Gold cost per tap (common.goldPerTap) — saved to hex_database.json"
+             title="Gold cost per tap (applies to all tiles). Common setting: published with Publish → Publish Common Data (common_settings.json); older builds read the copy kept in hex_database.json"
              style="width:52px;background:#111;border:1px solid #444;color:#e8cc10;font-size:11px;padding:2px 4px;border-radius:3px;text-align:center"
              oninput="HexDB.setCommonGoldPerTap(parseInt(this.value)||10)">
     </div>
@@ -1703,12 +1703,6 @@ body.mode-common #map-io    { display: none; }
               style="display:none" title="Create an entry in this package from an existing tile or building of another package (postapoc by default)">+ Reskin</button>
       <button class="hexdb-tool-btn" onclick="BldDB.triggerLoad()">📂 Load DB</button>
       <button class="hexdb-tool-btn" onclick="BldDB.save()">💾 Save DB</button>
-      <span style="color:#888;font-size:11px;margin-left:10px">Common:</span>
-      <label style="font-size:11px;color:#aaa;margin-left:4px" title="Gold cost per physical tap (applies to all tiles)">💰/tap</label>
-      <input id="bld-common-gold-per-tap" type="number" min="1" max="10000" step="1" value="10"
-             title="Gold cost per tap (common.goldPerTap) — saved to hex_database.json"
-             style="width:52px;background:#111;border:1px solid #444;color:#e8cc10;font-size:11px;padding:2px 4px;border-radius:3px;text-align:center"
-             oninput="HexDB.setCommonGoldPerTap(parseInt(this.value)||10)">
     </div>
     <div id="stt-tools">
       <button class="hexdb-tool-btn" onclick="SttDB.add()">+ Add Settlement</button>
@@ -2923,7 +2917,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.07";
-const COMMIT  = "0f98622d";
+const COMMIT  = "684d5175";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -21665,6 +21659,7 @@ const HexDB = (() => {
     _migrateCategoryFromType();
     _dedupeHexes();
     _autoSave();
+    _syncCommonUI();   // 💰/tap shows the loaded value (it stayed at the old one before, 1an60e011qy)
     _selFilt = -1;
     _filter = { search: '', biome: '', type: '' };
     document.getElementById('hexdb-search').value = '';
@@ -22052,10 +22047,14 @@ const HexDB = (() => {
     if (!_data.common) _data.common = {};
     _data.common.goldPerTap = Math.max(1, v || 10);
     _autoSave();
-    ['common-gold-per-tap', 'bld-common-gold-per-tap'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = _data.common.goldPerTap;
-    });
+    const el = document.getElementById('common-gold-per-tap');
+    if (el) el.value = _data.common.goldPerTap;
+  }
+
+  /** The one Common 💰/tap value (CommonDB.export publishes it in common_settings.json). */
+  function getCommonGoldPerTap() {
+    const v = _data.common?.goldPerTap;
+    return Number.isInteger(v) && v > 0 ? v : 10;
   }
 
   function _syncCommonUI() {
@@ -22250,7 +22249,7 @@ const HexDB = (() => {
     if (n > 0) _autoSave();
     return n;
   }
-  return { init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
+  return { getCommonGoldPerTap, init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
 })();
 
 window.HexDB = HexDB;
@@ -27046,7 +27045,9 @@ window.addEventListener('load', async () => {
 
   function exportJson() {
     save();
-    return JSON.stringify(_data, null, 2);
+    // 💰/tap is one Common setting; its field lives on the Hex tab and the game reads it from here first
+    const goldPerTap = typeof HexDB !== 'undefined' && HexDB.getCommonGoldPerTap ? HexDB.getCommonGoldPerTap() : undefined;
+    return JSON.stringify(goldPerTap ? { ..._data, goldPerTap } : _data, null, 2);
   }
 
   function push() {
