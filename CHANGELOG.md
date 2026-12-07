@@ -7,6 +7,7 @@ Format: `## [version] — [date]`
 
 ### Settlement Sprites (Common)
 - **New `settlement_sprites.json`** (not tied to a package), edited in the SETTLEMENTS tab with the **🖼 Sprites** button and published with Publish Common Data. For the main settlement (the city) and for secondary settlements: a default sprite (new default `Decameroon_Settlements_Small_1`, the sprite of SHs_Decameroon_Settlements_1), level ranges (`from` level, a range without a sprite inherits the previous one) and the packages where it applies (none ticked = the game's built-in default). The optional `faction` field is kept as is, no UI yet.
+- **Pick… and Upload PNG…** in the panel: a pool tray lists `packages/postapoc/sprites/settlements/` (press Pick… next to a field, then click a sprite); Upload PNG… (needs a GitHub token) writes PNG/WebP/JPEG as `<name>.png` into that folder only.
 - The startup sync keeps unpublished local edits; an untouched copy takes the server update. Sprites are read from `packages/postapoc/sprites/settlements/<name>.png` (the pool must be filled on the server before the game can show them).
 
 ### Actions editor
