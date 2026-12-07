@@ -1185,6 +1185,11 @@ body.mode-common #map-io    { display: none; }
 .sts-sub{margin:10px 0 4px;color:#8b93a3;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
 .sts-hint{color:#8b93a3;font-size:12px;margin:4px 0} .sts-chips{display:flex;flex-wrap:wrap;gap:6px}
 .sts-chip{border:1px solid #353a46;border-radius:12px;padding:2px 10px;font-size:12px}
+.sts-tray{margin-top:16px;border:1px solid #353a46;border-radius:6px;padding:12px;background:#23262f}
+.sts-pool{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sts-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;width:110px;padding:6px;background:#14161b;border:1px solid #353a46;border-radius:4px;color:#e6e8ee;cursor:pointer;font-size:11px}
+.sts-thumb .sts-img{width:64px;height:64px} .sts-thumb span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.sts-upload:disabled{opacity:.5;cursor:not-allowed}
 .idfield-warn { border-color: #f0a030 !important; }
 .idfield-warn + .idfield-hint { color: #f0a030; }
 .idfield-invalid + .idfield-hint { color: #e57373; }
@@ -2890,7 +2895,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.07";
-const COMMIT  = "82060ad7";
+const COMMIT  = "7e35af31";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -23984,6 +23989,8 @@ const SettlementSpritesDB = (() => {
   const POOL = 'packages/postapoc/sprites/settlements';
   let _data = _blank();
   let _open = false;
+  let _pool = null;      // names of the PNGs in the pool on the server (null = not loaded yet)
+  let _target = null;    // {kind, i} the sprite field a click on a pool thumbnail fills (i = 'default' or a level index)
 
   function _blank() { return { version: 1, main: _block({}), secondary: _block({}) }; }
   function _name(s) { return typeof s === 'string' ? s.trim().replace(/\s+/g, '') : ''; }
@@ -24077,6 +24084,7 @@ const SettlementSpritesDB = (() => {
         <input type="number" class="sts-from" min="1" max="9999" step="1" value="${l.from}" aria-label="From level">
         <input type="text" class="sts-sprite" list="sts-names" value="${esc(l.sprite || '')}" placeholder="inherit previous" aria-label="Sprite name">
         ${_img(l.sprite)}
+        <button type="button" class="sts-pick" data-kind="${kind}" data-i="${i}">Pick…</button>
         <button type="button" class="sts-del" aria-label="Delete range">✕</button>
       </div>`).join('');
     const chips = _pkgIds().map(p => `<label class="sts-chip"><input type="checkbox" class="sts-pkg" data-kind="${kind}" value="${esc(p)}"${b.packages.includes(p) ? ' checked' : ''}> ${esc(p)}</label>`).join('');
@@ -24084,7 +24092,8 @@ const SettlementSpritesDB = (() => {
       <div class="sts-block" data-kind="${kind}">
         <h3>${title}</h3>
         <div class="sts-field"><span>Default sprite</span>
-          <input type="text" class="sts-default" list="sts-names" value="${esc(b.default)}" aria-label="Default sprite">${_img(b.default)}</div>
+          <input type="text" class="sts-default" list="sts-names" value="${esc(b.default)}" aria-label="Default sprite">${_img(b.default)}
+          <button type="button" class="sts-pick" data-kind="${kind}" data-i="default">Pick…</button></div>
         <div class="sts-sub">Sprite by settlement level</div>
         ${rows || '<div class="sts-hint">No ranges: the default sprite is used at every level.</div>'}
         <button type="button" class="sts-add" data-kind="${kind}">+ Add level range</button>
@@ -24098,6 +24107,7 @@ const SettlementSpritesDB = (() => {
     const right = document.getElementById('stt-right');
     if (!right) return;
     _open = true;
+    if (_pool === null) _loadPool();
     const names = new Set([DEFAULT_SPRITE, 'Decameroon_Settlements_Big_1']);
     KINDS.forEach(k => { names.add(_data[k].default); _data[k].levels.forEach(l => l.sprite && names.add(l.sprite)); });
     right.innerHTML = `
@@ -24105,8 +24115,38 @@ const SettlementSpritesDB = (() => {
         <h2>Settlement Sprites <small>Common, not tied to a package · published with Publish Common Data</small></h2>
         <div class="sts-hint">Sprites are read from ${esc(POOL)}/&lt;name&gt;.png. A range without a sprite inherits the previous one.</div>
         <div class="sts-cols">${KINDS.map(_blockHTML).join('')}</div>
+        <div class="sts-tray">
+          <div class="sts-sub">Sprite pool ${_target ? `· click a sprite to put it into <b>${_target.kind} ${_target.i === 'default' ? 'default' : 'range ' + (+_target.i + 1)}</b>` : '· press Pick… next to a field'}</div>
+          <div class="sts-pool">${(_pool || []).map(n => `<button type="button" class="sts-thumb" data-name="${esc(n)}" title="${esc(n)}">${_img(n)}<span>${esc(n)}</span></button>`).join('') || '<span class="sts-hint">' + (_pool === null ? 'Loading…' : 'The pool is empty.') + '</span>'}</div>
+          <button type="button" class="sts-upload"${GitHubSync.isPATConfigured() ? '' : ' disabled title="Needs a GitHub token (PAT)"'}>⬆ Upload PNG…</button>
+          <input type="file" id="sts-upload-input" accept="image/png,image/webp,image/jpeg" multiple style="display:none">
+        </div>
         <datalist id="sts-names">${[...names].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       </div>`;
+  }
+
+  async function _loadPool() {
+    try {
+      const items = await GitHubSync._listFolder(POOL);
+      _pool = items.filter(f => /\.png$/i.test(f.name)).map(f => f.name.replace(/\.png$/i, '')).sort();
+    } catch (e) { _pool = []; }
+    if (_open) render();
+  }
+
+  async function _upload(files) {
+    if (!GitHubSync.isPATConfigured()) { UI.toast('⚠ Upload needs a GitHub token (PAT)'); return; }
+    let n = 0;
+    for (const raw of files) {
+      const norm = await Packages.normalizeSpriteFile(raw);
+      if (!norm.ok) { UI.toast('⚠ ' + norm.error); continue; }
+      const name = Packages.sanitizeSpriteName(norm.file.name);
+      if (!name) { UI.toast(`⚠ "${raw.name}" has no usable name.`); continue; }
+      if ((_pool || []).includes(name) &&
+          !await UI.confirm('Replace sprite', `"${name}" is already in the pool. Replace it?`, '', 'Replace')) continue;
+      try { await GitHubSync._putBinary(`${POOL}/${name}.png`, norm.file, `sprite: settlements/${name}.png`); n++; }
+      catch (e) { UI.toast(`❌ ${name}: ${e.message}`); }
+    }
+    if (n) { UI.toast(`✅ Uploaded ${n} sprite(s) to the settlements pool`); _pool = null; render(); }
   }
 
   function _bind() {
@@ -24130,9 +24170,21 @@ const SettlementSpritesDB = (() => {
         }, false);
       }
     });
+    right.addEventListener('change', e => {
+      if (e.target.id === 'sts-upload-input' && e.target.files.length) { const f = Array.from(e.target.files); e.target.value = ''; _upload(f); }
+    });
     right.addEventListener('click', e => {
       const t = e.target;
       if (!right.querySelector('#sts-panel')) return;
+      if (t.classList && t.classList.contains('sts-pick')) { _target = { kind: t.dataset.kind, i: t.dataset.i }; render(); return; }
+      const thumb = t.closest && t.closest('.sts-thumb');
+      if (thumb) {
+        if (!_target) { UI.toast('Press Pick… next to a sprite field first'); return; }
+        const { kind, i } = _target, name = thumb.dataset.name;
+        _set(() => { if (i === 'default') _data[kind].default = name; else if (_data[kind].levels[+i]) _data[kind].levels[+i].sprite = name; });
+        render(); return;
+      }
+      if (t.classList && t.classList.contains('sts-upload')) { document.getElementById('sts-upload-input')?.click(); return; }
       if (t.classList && t.classList.contains('sts-add')) _set(() => {
         const ls = _data[t.dataset.kind].levels;
         ls.push({ from: ls.length ? ls[ls.length - 1].from + 10 : 1 });
