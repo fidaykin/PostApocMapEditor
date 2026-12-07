@@ -5,6 +5,12 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Actions editor
+- **Max Radius checkbox** above Radius (ClickUp 1an60e00j72). On = the action reaches the whole open map: the Radius field is blocked and shows the hint `Max`, the stored radius is kept. New field `radiusMax` (default `false`) in `actions.json`; the game does not read it yet.
+- **Min Level, Radius and Premium Price accept whole numbers only** (1an60e00j79, 1an60e00j5m, 1an60e00270): the keys `. e E + - ,` are blocked, leading zeros and signs go, empty becomes 0, and a value over the limit is cut to it (Min Level 1000, Radius 10000, Premium Price 1000000).
+- **Sprite Name**: spaces at the start and end are removed on leaving the field (and never saved); a space inside the name shows a warning next to the field and an orange frame (1an60e001t6).
+- **Gems is no longer a Price resource** (1an60e00246): it is gone from the Price dropdowns and from + Add Resource; a stored Gems row is dropped when the record is loaded (Gems stays the Premium Price).
+
 ### Fixed
 - Actions: unpublished Actions edits (a new action, a Sprite Name) no longer disappear on a page reload. Startup used to replace the local Actions table with the published `actions.json`; it now merges like Hex DB and Buildings DB: a locally added, edited or deleted action is kept, an action you never touched takes the server's update, and a toast says how many local edits were kept. Publish Common Data records the published `actions.json` as the merge base. Load Actions DB from a file still replaces everything. Upgrades DB has the same replace-on-startup behaviour and is not changed here (ClickUp 1an60e000z2).
 
