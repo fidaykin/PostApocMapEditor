@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Settlement Sprites (Common)
+- **New `settlement_sprites.json`** (not tied to a package), edited in the SETTLEMENTS tab with the **🖼 Sprites** button and published with Publish Common Data. For the main settlement (the city) and for secondary settlements: a default sprite (new default `Decameroon_Settlements_Small_1`, the sprite of SHs_Decameroon_Settlements_1), level ranges (`from` level, a range without a sprite inherits the previous one) and the packages where it applies (none ticked = the game's built-in default). The optional `faction` field is kept as is, no UI yet.
+- The startup sync keeps unpublished local edits; an untouched copy takes the server update. Sprites are read from `packages/postapoc/sprites/settlements/<name>.png` (the pool must be filled on the server before the game can show them).
+
 ### Actions editor
 - **Max Radius checkbox** above Radius (ClickUp 1an60e00j72). On = the action reaches the whole open map: the Radius field is blocked and shows the hint `Max`, the stored radius is kept. New field `radiusMax` (default `false`) in `actions.json`; the game does not read it yet.
 - **Min Level, Radius and Premium Price accept whole numbers only** (1an60e00j79, 1an60e00j5m, 1an60e00270): the keys `. e E + - ,` are blocked, leading zeros and signs go, empty becomes 0, and a value over the limit is cut to it (Min Level 1000, Radius 10000, Premium Price 1000000).
