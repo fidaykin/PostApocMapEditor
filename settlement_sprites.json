@@ -2,17 +2,20 @@
   "version": 1,
   "main": {
     "default": "Decameroon_Settlements_Small_1",
-    "packages": [],
-    "levels": [
-      {
-        "from": 1,
-        "sprite": "Decameroon_Settlements_Big_1"
-      }
-    ]
+    "packages": [
+      "decameroon",
+      "hs",
+      "s-hs"
+    ],
+    "levels": []
   },
   "secondary": {
     "default": "Decameroon_Settlements_Small_1",
-    "packages": [],
+    "packages": [
+      "decameroon",
+      "hs",
+      "s-hs"
+    ],
     "levels": []
   }
 }
