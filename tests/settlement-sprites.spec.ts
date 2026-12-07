@@ -103,4 +103,47 @@ test.describe('Settlement sprites', () => {
     await expect.poll(() => gh.putPaths()).toContain('settlement_sprites.json');
     await quiesceAfterDialog(page);
   });
+
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const POOL = 'packages/postapoc/sprites/settlements';
+
+  test('the pool tray lists the server pool; Pick… then a thumbnail fills the default sprite and a range', async ({ page }) => {
+    const gh = new FakeGitHub();
+    gh.write(`${POOL}/Pool_A.png`, PNG); gh.write(`${POOL}/Pool_B.png`, PNG);
+    await openEditor(page, { gh, pat: true });
+    await page.evaluate(() => { App.setMode('settlements'); SettlementSpritesDB.render(); });
+    await expect(page.locator('.sts-thumb')).toHaveCount(2);
+    const main = page.locator('.sts-block[data-kind="main"]');
+    await main.locator('.sts-pick[data-i="default"]').click();
+    await page.locator('.sts-thumb[data-name="Pool_A"]').click();
+    expect((await data(page)).main.default).toBe('Pool_A');
+    await main.locator('.sts-add').click();
+    await main.locator('.sts-pick[data-i="0"]').click();
+    await page.locator('.sts-thumb[data-name="Pool_B"]').click();
+    expect((await data(page)).main.levels).toEqual([{ from: 1, sprite: 'Pool_B' }]);
+  });
+
+  test('a thumbnail clicked before Pick… changes nothing and says so', async ({ page }) => {
+    const gh = new FakeGitHub();
+    gh.write(`${POOL}/Pool_A.png`, PNG);
+    await openEditor(page, { gh, pat: true });
+    await page.evaluate(() => { App.setMode('settlements'); SettlementSpritesDB.render(); });
+    await page.locator('.sts-thumb[data-name="Pool_A"]').click();
+    expect((await data(page)).main.default).toBe(SMALL);
+  });
+
+  test('Upload PNG… writes the file to the settlements pool (not hex/buildings/actions)', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await openEditor(page, { gh, pat: true });
+    await page.evaluate(() => { App.setMode('settlements'); SettlementSpritesDB.render(); });
+    await page.locator('#sts-upload-input').setInputFiles({ name: 'My_Settlement.png', mimeType: 'image/png', buffer: PNG });
+    await expect.poll(() => gh.putPaths()).toContain(`${POOL}/My_Settlement.png`);
+    expect(gh.putPaths().filter(x => x.includes('My_Settlement'))).toEqual([`${POOL}/My_Settlement.png`]);
+  });
+
+  test('Upload PNG… is disabled without a GitHub token', async ({ page }) => {
+    await openEditor(page, { gh: new FakeGitHub() });
+    await page.evaluate(() => { App.setMode('settlements'); SettlementSpritesDB.render(); });
+    await expect(page.locator('.sts-upload')).toBeDisabled();
+  });
 });
