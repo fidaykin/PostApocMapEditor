@@ -134,6 +134,32 @@
       "minLevel": 7,
       "probability": 1,
       "time": 0
+    },
+    {
+      "id": "NewAction_6",
+      "textId": "btn_close",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "ForcedTransformTo",
+      "spriteName": "",
+      "availableTiles": [
+        "Forests"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10000
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 10000,
+      "radiusMax": true,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
