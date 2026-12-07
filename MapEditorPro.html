@@ -1174,6 +1174,17 @@ body.mode-common #map-io    { display: none; }
 .idfield-invalid { border-color: #e55 !important; }
 .idfield-hint { font-size: 11px; display: block; }
 .idfield-hint:empty { display: none; }
+#sts-panel{padding:16px;overflow:auto;color:#e6e8ee}
+#sts-panel h2{margin:0 0 6px;font-size:16px} #sts-panel h2 small{font-weight:400;color:#8b93a3;font-size:12px;margin-left:8px}
+.sts-cols{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.sts-block{flex:1 1 320px;min-width:0;border:1px solid #353a46;border-radius:6px;padding:12px;background:#23262f}
+.sts-block h3{margin:0 0 8px;font-size:14px}
+.sts-field,.sts-row{display:flex;align-items:center;gap:8px;margin:4px 0}
+.sts-field span{width:90px;color:#8b93a3} .sts-default,.sts-sprite{flex:1;min-width:0} .sts-from{width:64px}
+.sts-img{width:32px;height:32px;object-fit:contain;background:#14161b;border-radius:3px}
+.sts-sub{margin:10px 0 4px;color:#8b93a3;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.sts-hint{color:#8b93a3;font-size:12px;margin:4px 0} .sts-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sts-chip{border:1px solid #353a46;border-radius:12px;padding:2px 10px;font-size:12px}
 .idfield-warn { border-color: #f0a030 !important; }
 .idfield-warn + .idfield-hint { color: #f0a030; }
 .idfield-invalid + .idfield-hint { color: #e57373; }
@@ -2467,6 +2478,7 @@ body.mode-common #map-io    { display: none; }
       <div id="stt-list"></div>
       <div class="hexdb-list-footer">
         <span id="stt-count">0 shown / 0</span>
+        <button onclick="SettlementSpritesDB.render()" title="Sprites of the main and secondary settlements (Common)">🖼 Sprites</button>
         <button onclick="SttDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -2878,7 +2890,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.07";
-const COMMIT  = "2807b53c";
+const COMMIT  = "82060ad7";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10674,6 +10686,7 @@ const GitHubSync = (() => {
       const files = [
         { path: 'upgrade_database.json', text: UpgDB.getJson() },
         { path: 'actions.json',          text: ActionsDB.getJson() },
+        { path: 'settlement_sprites.json', text: SettlementSpritesDB.getJson() },
         { path: 'common_settings.json',  text: CommonDB.export() },
         { path: 'localization.json',     text: JSON.stringify(LocalizationKeys.getExportData(), null, 2) },
       ];
@@ -10693,6 +10706,7 @@ const GitHubSync = (() => {
         UI.progress(Math.round(100 * n / todo.length), `Writing ${f.path}…`);
         try {
           await _putText(f.path, f.text, `publish: ${f.path}`); n++;
+          if (f.path === 'settlement_sprites.json') { try { SettlementSpritesDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] settlement sprites base not updated:', e.message); } }
           if (f.path === 'actions.json') { try { ActionsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] actions base not updated:', e.message); } }
         }
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
@@ -10839,6 +10853,16 @@ const GitHubSync = (() => {
     ActionsDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload (1an60e000z2)
   }
 
+  // settlement_sprites.json: 404 (not yet published) is expected and silent.
+  async function loadSettlementSpritesFromServer() {
+    const res = await fetch(`${BASE_URL}/settlement_sprites.json?_=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`settlement_sprites.json (${res.status})`);
+    const data = await res.json();
+    if (!data || typeof data !== 'object') return;
+    SettlementSpritesDB.mergeFromServer(data);
+  }
+
   // JSON from the published site; null on 404 (a brand-new package has no database files yet).
   async function _fetchPublishedJson(path) {
     const res = await fetch(`${BASE_URL}/${path}?_=${Date.now()}`);
@@ -10946,7 +10970,7 @@ const GitHubSync = (() => {
   // ── Content Manager ──────────────────────────────────────────
   const _CM_DB_FILES = [
     'hex_database.json', 'building_database.json', 'upgrade_database.json',
-    'actions.json', 'common_settings.json', 'localization.json',
+    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json',
   ];
 
   function _fmtSize(bytes) {
@@ -11103,7 +11127,7 @@ const GitHubSync = (() => {
     togglePublishDropdown, publishHexDbOnly, publishAllSprites, cleanGhostSprites,
     publishBuildingsDb, publishUpgradeDb, publishCommonDb, publishCommon, publish, publishLoc, publishMap,
     pushSprite, listSpriteFiles, fetchSpriteDataUrl,
-    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, syncContentFromServer,
+    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadSettlementSpritesFromServer, syncContentFromServer,
     openMapsPopover, closeMapsPopover, _loadMap,
     openContentManager, closeContentManager,
   };
@@ -23948,6 +23972,189 @@ const BldDB = (() => {
 
 window.BldDB = BldDB;
 // ── SttDB Module ───────────────────────────────────────────
+// ── Settlement sprites (Common) ─────────────────────────────────────────────
+// settlement_sprites.json lives next to actions.json (not tied to a package). Per kind (main = the city,
+// secondary = other settlements): a default sprite, level ranges and the packages it applies to.
+// A level entry without "sprite" inherits the previous one; a package not in the list (or an empty list)
+// means the game uses its built-in default. "faction" is reserved and only kept as is.
+const SettlementSpritesDB = (() => {
+  const DEFAULT_SPRITE = 'Decameroon_Settlements_Small_1';
+  const KINDS = ['main', 'secondary'];
+  const KEY = 'settlement_sprites_autosave';
+  const POOL = 'packages/postapoc/sprites/settlements';
+  let _data = _blank();
+  let _open = false;
+
+  function _blank() { return { version: 1, main: _block({}), secondary: _block({}) }; }
+  function _name(s) { return typeof s === 'string' ? s.trim().replace(/\s+/g, '') : ''; }
+  function _block(b) {
+    b = b && typeof b === 'object' ? b : {};
+    const out = {
+      default: _name(b.default) || DEFAULT_SPRITE,
+      packages: [...new Set((Array.isArray(b.packages) ? b.packages : []).map(p => String(p).trim()).filter(Boolean))],
+      levels: [],
+    };
+    const byFrom = new Map();
+    for (const l of (Array.isArray(b.levels) ? b.levels : [])) {
+      const n = Math.round(Number(l && l.from));
+      if (!Number.isFinite(n)) continue;
+      const e = { from: Math.min(9999, Math.max(1, n)) };
+      const sp = _name(l.sprite);
+      if (sp) e.sprite = sp;
+      byFrom.set(e.from, e);   // a duplicate "from": the last one wins
+    }
+    out.levels = [...byFrom.values()].sort((a, c) => a.from - c.from);
+    if (typeof b.faction === 'string' && b.faction) out.faction = b.faction;
+    return out;
+  }
+  function _normalize(d) {
+    d = d && typeof d === 'object' ? d : {};
+    return { version: 1, main: _block(d.main), secondary: _block(d.secondary) };
+  }
+
+  function getAll() { return _data; }
+  function getJson() { return JSON.stringify(_data, null, 2); }
+
+  function _autoSave(redraw = true) {
+    StorageGuard.setItem(KEY, JSON.stringify(_data), 'Settlement sprites autosave');
+    if (_open && redraw) render();
+  }
+
+  // The sprite the game would draw (null: the game's own default). Mirrors the game's resolver.
+  function resolve(kind, pkg, level) {
+    const b = _data[kind]; if (!b) return null;
+    if (!b.packages.length || !b.packages.includes(pkg)) return null;
+    let sprite = b.default;
+    for (const l of b.levels) { if (l.from > Math.max(1, level)) break; if (l.sprite) sprite = l.sprite; }
+    return sprite;
+  }
+
+  function load(json) {
+    try { _data = _normalize(JSON.parse(json)); _autoSave(); UI.toast('Loaded settlement sprites'); }
+    catch (e) { UI.toast('Error loading settlement sprites: ' + e.message); }
+  }
+
+  // Server copy at startup: unpublished local edits win; an untouched local copy takes the server's update.
+  function mergeFromServer(server) {
+    const srv = _normalize(server);
+    const base = localStorage.getItem('sync_base_settlement_sprites');
+    const localEdited = base !== null ? JSON.stringify(_data) !== base : JSON.stringify(_data) !== JSON.stringify(_blank());
+    localStorage.setItem('sync_base_settlement_sprites', JSON.stringify(srv));
+    if (localEdited) return false;
+    _data = srv;
+    _autoSave();
+    return true;
+  }
+  function rebaseTo(published) {
+    try { localStorage.setItem('sync_base_settlement_sprites', JSON.stringify(_normalize(published))); } catch (e) {}
+  }
+
+  // Field edits keep the DOM (a re-render would drop focus while tabbing); add/delete and a re-ordering "from" redraw.
+  function _set(fn, redraw = true) {
+    fn();
+    // A "from" edit that breaks the order (or collides) is re-sorted by _normalize, so the rows are redrawn.
+    const reorder = KINDS.some(k => _data[k].levels.some((l, i, arr) => i && !(Math.round(Number(l.from)) > Math.round(Number(arr[i - 1].from)))));
+    _data = _normalize(_data);
+    _autoSave(redraw || reorder);
+  }
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function _img(name) {
+    return name ? `<img class="sts-img" alt="${esc(name)}" src="${esc(GitHubSync.BASE_URL + '/' + POOL + '/' + encodeURIComponent(name) + '.png')}" onerror="this.style.visibility='hidden'">` : '';
+  }
+  function _pkgIds() {
+    const ids = new Set(['postapoc', 'decameroon', 'hs', 's-hs']);
+    try { (Packages.list ? Packages.list() : []).forEach(p => ids.add(p.id || p)); } catch (e) {}
+    KINDS.forEach(k => _data[k].packages.forEach(p => ids.add(p)));
+    return [...ids];
+  }
+
+  function _blockHTML(kind) {
+    const b = _data[kind];
+    const title = kind === 'main' ? 'Main settlement (the city)' : 'Secondary settlements';
+    const rows = b.levels.map((l, i) => `
+      <div class="sts-row" data-kind="${kind}" data-i="${i}">
+        <input type="number" class="sts-from" min="1" max="9999" step="1" value="${l.from}" aria-label="From level">
+        <input type="text" class="sts-sprite" list="sts-names" value="${esc(l.sprite || '')}" placeholder="inherit previous" aria-label="Sprite name">
+        ${_img(l.sprite)}
+        <button type="button" class="sts-del" aria-label="Delete range">✕</button>
+      </div>`).join('');
+    const chips = _pkgIds().map(p => `<label class="sts-chip"><input type="checkbox" class="sts-pkg" data-kind="${kind}" value="${esc(p)}"${b.packages.includes(p) ? ' checked' : ''}> ${esc(p)}</label>`).join('');
+    return `
+      <div class="sts-block" data-kind="${kind}">
+        <h3>${title}</h3>
+        <div class="sts-field"><span>Default sprite</span>
+          <input type="text" class="sts-default" list="sts-names" value="${esc(b.default)}" aria-label="Default sprite">${_img(b.default)}</div>
+        <div class="sts-sub">Sprite by settlement level</div>
+        ${rows || '<div class="sts-hint">No ranges: the default sprite is used at every level.</div>'}
+        <button type="button" class="sts-add" data-kind="${kind}">+ Add level range</button>
+        <div class="sts-sub">Packages where it applies</div>
+        <div class="sts-chips">${chips}</div>
+        <div class="sts-hint">No package ticked: the game uses its built-in default.</div>
+      </div>`;
+  }
+
+  function render() {
+    const right = document.getElementById('stt-right');
+    if (!right) return;
+    _open = true;
+    const names = new Set([DEFAULT_SPRITE, 'Decameroon_Settlements_Big_1']);
+    KINDS.forEach(k => { names.add(_data[k].default); _data[k].levels.forEach(l => l.sprite && names.add(l.sprite)); });
+    right.innerHTML = `
+      <div id="sts-panel">
+        <h2>Settlement Sprites <small>Common, not tied to a package · published with Publish Common Data</small></h2>
+        <div class="sts-hint">Sprites are read from ${esc(POOL)}/&lt;name&gt;.png. A range without a sprite inherits the previous one.</div>
+        <div class="sts-cols">${KINDS.map(_blockHTML).join('')}</div>
+        <datalist id="sts-names">${[...names].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      </div>`;
+  }
+
+  function _bind() {
+    const right = document.getElementById('stt-right');
+    if (!right || right._stsBound) return;
+    right._stsBound = true;
+    right.addEventListener('change', e => {
+      const t = e.target, blk = t.closest && t.closest('.sts-block');
+      if (!blk || !right.querySelector('#sts-panel')) return;
+      const kind = blk.dataset.kind;
+      if (t.classList.contains('sts-default')) _set(() => { _data[kind].default = t.value; }, false);
+      else if (t.classList.contains('sts-pkg')) _set(() => {
+        const s = new Set(_data[kind].packages); t.checked ? s.add(t.value) : s.delete(t.value); _data[kind].packages = [...s];
+      }, false);
+      else if (t.classList.contains('sts-from') || t.classList.contains('sts-sprite')) {
+        const row = t.closest('.sts-row'), i = +row.dataset.i;
+        _set(() => {
+          const l = _data[kind].levels[i];
+          l.from = row.querySelector('.sts-from').value;
+          l.sprite = row.querySelector('.sts-sprite').value;
+        }, false);
+      }
+    });
+    right.addEventListener('click', e => {
+      const t = e.target;
+      if (!right.querySelector('#sts-panel')) return;
+      if (t.classList && t.classList.contains('sts-add')) _set(() => {
+        const ls = _data[t.dataset.kind].levels;
+        ls.push({ from: ls.length ? ls[ls.length - 1].from + 10 : 1 });
+      });
+      else if (t.classList && t.classList.contains('sts-del')) {
+        const row = t.closest('.sts-row'); _set(() => { _data[row.dataset.kind].levels.splice(+row.dataset.i, 1); });
+      }
+    });
+  }
+
+  function init() {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved) _data = _normalize(JSON.parse(saved));
+    } catch (e) {}
+    _bind();
+  }
+  function hide() { _open = false; }
+
+  return { init, render, hide, getAll, getJson, load, resolve, mergeFromServer, rebaseTo, DEFAULT_SPRITE };
+})();
+
 const SttDB = (() => {
   const SECTION_DEFAULTS = { main: false, build: true, levels: false };
 
@@ -26568,6 +26775,7 @@ window.addEventListener('load', async () => {
   SttDB.init();
   UpgDB.init();
   ActionsDB.init();
+  SettlementSpritesDB.init();
   // Background sync with gh-pages. The localStorage copy is loaded first (instant); the server
   // version is MERGED into it: local edits are kept, untouched entries take server updates.
   window.__startupSyncDone = (async () => {
@@ -26585,6 +26793,7 @@ window.addEventListener('load', async () => {
       }
     } catch(e) { console.warn('[init] content sync failed:', e.message); }
     try { await GitHubSync.loadUpgradeDbFromServer();  } catch(e) { console.warn('[init] upgrade_database.json fetch failed:', e.message); }
+    try { await GitHubSync.loadSettlementSpritesFromServer(); } catch(e) { console.warn('[init] settlement_sprites.json fetch failed:', e.message); }
     try { await GitHubSync.loadActionsDbFromServer();  } catch(e) { console.warn('[init] actions.json fetch failed:', e.message); }
     // Load building sprites into Terrain so tiles migrated from HexDB render on canvas
     // Bridge: sprites/hex/  Road: sprites/terrain/roads/  all others: sprites/buildings/
