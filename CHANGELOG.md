@@ -5,6 +5,15 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Common settings: a publish no longer writes form defaults (1an60e011t7)
+- `common_settings.json` is now loaded from the server at startup. Publish Common Data writes that file back plus 💰/tap plus what you changed in the Common tab; it no longer adds the form's defaults (every `baseStorageSettings` 0), which the game would have applied over its own storage values.
+- A Food Spoilage Rate of 0 is kept (it used to turn into 0.05 on save).
+
+### Common 💰/tap (one field)
+- **One field instead of two**: the duplicate on the Buildings tab is gone; 💰/tap is on the Hex tab only (ClickUp 1an60e011qy).
+- **Published as Common**: Publish Common Data now writes `goldPerTap` into `common_settings.json`. The game reads it from there first; the copy in `hex_database.json` stays for older builds.
+- Loading a hex database (Load DB) now refreshes the field; before, it kept the old value.
+
 ### Settlement Sprites (Common)
 - **The block is always visible**: it is the first thing in the right part of the SETTLEMENTS tab, above the settlement record; the settlement list keeps the full height on the left (the 🖼 Sprites button is gone). Laid out as in the design: main and secondary side by side, default sprite with a preview and the old sprite it replaces, a level table with From / To / Sprite (a range without a sprite shows "not set: previous"), package chips, a preview of each range, **Load from file…** and **Publish Common Data** in the header, and a disabled Faction placeholder.
 - **New `settlement_sprites.json`** (not tied to a package), edited in the SETTLEMENTS tab with the **🖼 Sprites** button and published with Publish Common Data. For the main settlement (the city) and for secondary settlements: a default sprite (new default `Decameroon_Settlements_Small_1`, the sprite of SHs_Decameroon_Settlements_1), level ranges (`from` level, a range without a sprite inherits the previous one) and the packages where it applies (none ticked = the game's built-in default). The optional `faction` field is kept as is, no UI yet.

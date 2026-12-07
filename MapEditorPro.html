@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.07.ea827e0c</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1692,7 +1692,7 @@ body.mode-common #map-io    { display: none; }
       <span style="color:#888;font-size:11px;margin-left:10px">Common:</span>
       <label style="font-size:11px;color:#aaa;margin-left:4px" title="Gold cost per physical tap (applies to all tiles)">💰/tap</label>
       <input id="common-gold-per-tap" type="number" min="1" max="10000" step="1" value="10"
-             title="Gold cost per tap (common.goldPerTap) — saved to hex_database.json"
+             title="Gold cost per tap (applies to all tiles). Common setting: published with Publish → Publish Common Data (common_settings.json); older builds read the copy kept in hex_database.json"
              style="width:52px;background:#111;border:1px solid #444;color:#e8cc10;font-size:11px;padding:2px 4px;border-radius:3px;text-align:center"
              oninput="HexDB.setCommonGoldPerTap(parseInt(this.value)||10)">
     </div>
@@ -1703,12 +1703,6 @@ body.mode-common #map-io    { display: none; }
               style="display:none" title="Create an entry in this package from an existing tile or building of another package (postapoc by default)">+ Reskin</button>
       <button class="hexdb-tool-btn" onclick="BldDB.triggerLoad()">📂 Load DB</button>
       <button class="hexdb-tool-btn" onclick="BldDB.save()">💾 Save DB</button>
-      <span style="color:#888;font-size:11px;margin-left:10px">Common:</span>
-      <label style="font-size:11px;color:#aaa;margin-left:4px" title="Gold cost per physical tap (applies to all tiles)">💰/tap</label>
-      <input id="bld-common-gold-per-tap" type="number" min="1" max="10000" step="1" value="10"
-             title="Gold cost per tap (common.goldPerTap) — saved to hex_database.json"
-             style="width:52px;background:#111;border:1px solid #444;color:#e8cc10;font-size:11px;padding:2px 4px;border-radius:3px;text-align:center"
-             oninput="HexDB.setCommonGoldPerTap(parseInt(this.value)||10)">
     </div>
     <div id="stt-tools">
       <button class="hexdb-tool-btn" onclick="SttDB.add()">+ Add Settlement</button>
@@ -2923,7 +2917,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.07";
-const COMMIT  = "ea827e0c";
+const COMMIT  = "d13cf967";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10887,6 +10881,14 @@ const GitHubSync = (() => {
   }
 
   // settlement_sprites.json: 404 (not yet published) is expected and silent.
+  // common_settings.json -> CommonDB, so a publish keeps what the file has (404: nothing to keep).
+  async function loadCommonSettingsFromServer() {
+    const res = await fetch(`${BASE_URL}/common_settings.json?_=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`common_settings.json (${res.status})`);
+    CommonDB.load(await res.text());
+  }
+
   async function loadSettlementSpritesFromServer() {
     const res = await fetch(`${BASE_URL}/settlement_sprites.json?_=${Date.now()}`);
     if (res.status === 404) return;
@@ -11160,7 +11162,7 @@ const GitHubSync = (() => {
     togglePublishDropdown, publishHexDbOnly, publishAllSprites, cleanGhostSprites,
     publishBuildingsDb, publishUpgradeDb, publishCommonDb, publishCommon, publish, publishLoc, publishMap,
     pushSprite, listSpriteFiles, fetchSpriteDataUrl,
-    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadSettlementSpritesFromServer, syncContentFromServer,
+    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
     openMapsPopover, closeMapsPopover, _loadMap,
     openContentManager, closeContentManager,
   };
@@ -21665,6 +21667,7 @@ const HexDB = (() => {
     _migrateCategoryFromType();
     _dedupeHexes();
     _autoSave();
+    _syncCommonUI();   // 💰/tap shows the loaded value (it stayed at the old one before, 1an60e011qy)
     _selFilt = -1;
     _filter = { search: '', biome: '', type: '' };
     document.getElementById('hexdb-search').value = '';
@@ -22052,10 +22055,14 @@ const HexDB = (() => {
     if (!_data.common) _data.common = {};
     _data.common.goldPerTap = Math.max(1, v || 10);
     _autoSave();
-    ['common-gold-per-tap', 'bld-common-gold-per-tap'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = _data.common.goldPerTap;
-    });
+    const el = document.getElementById('common-gold-per-tap');
+    if (el) el.value = _data.common.goldPerTap;
+  }
+
+  /** The one Common 💰/tap value (CommonDB.export publishes it in common_settings.json). */
+  function getCommonGoldPerTap() {
+    const v = _data.common?.goldPerTap;
+    return Number.isInteger(v) && v > 0 ? v : 10;
   }
 
   function _syncCommonUI() {
@@ -22250,7 +22257,7 @@ const HexDB = (() => {
     if (n > 0) _autoSave();
     return n;
   }
-  return { init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
+  return { getCommonGoldPerTap, init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
 })();
 
 window.HexDB = HexDB;
@@ -26937,6 +26944,7 @@ window.addEventListener('load', async () => {
     } catch(e) { console.warn('[init] content sync failed:', e.message); }
     try { await GitHubSync.loadUpgradeDbFromServer();  } catch(e) { console.warn('[init] upgrade_database.json fetch failed:', e.message); }
     try { await GitHubSync.loadSettlementSpritesFromServer(); } catch(e) { console.warn('[init] settlement_sprites.json fetch failed:', e.message); }
+    try { await GitHubSync.loadCommonSettingsFromServer(); } catch(e) { console.warn('[init] common_settings.json fetch failed:', e.message); }
     try { await GitHubSync.loadActionsDbFromServer();  } catch(e) { console.warn('[init] actions.json fetch failed:', e.message); }
     // Load building sprites into Terrain so tiles migrated from HexDB render on canvas
     // Bridge: sprites/hex/  Road: sprites/terrain/roads/  all others: sprites/buildings/
@@ -27022,15 +27030,24 @@ window.addEventListener('load', async () => {
   };
 
   let _data = JSON.parse(JSON.stringify(DEFAULTS));
+  // The published file as loaded. A publish writes this back plus what the user changed, never the form's defaults:
+  // the game applies resources[] over its shipped asset (baseStorageSettings 8000 -> 0 would empty every storage).
+  let _serverRaw = null;
+  const FORM_KEYS = ['foodSpoilageRate', 'baseFoodIncome', 'resources', 'storageCapacity'];
 
   function load(json) {
-    try { _data = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(json)); }
+    try {
+      const parsed = JSON.parse(json);
+      _serverRaw = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+      _data = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), parsed);
+    }
     catch(e) { console.warn('[CommonDB] load failed:', e); }
     render();
   }
 
   function save() {
-    _data.foodSpoilageRate = parseFloat(document.getElementById('common-spoilage-rate')?.value) || 0.05;
+    const spoil = parseFloat(document.getElementById('common-spoilage-rate')?.value);
+    _data.foodSpoilageRate = Number.isFinite(spoil) ? spoil : 0.05;   // 0 is a real value (the old `|| 0.05` turned it into 0.05)
     _data.baseFoodIncome   = parseFloat(document.getElementById('common-base-food')?.value) || 0;
     _data.resources = ALL_RESOURCE_TYPES.map(t => ({
       type: t,
@@ -27045,8 +27062,19 @@ window.addEventListener('load', async () => {
   }
 
   function exportJson() {
-    save();
-    return JSON.stringify(_data, null, 2);
+    const out = Object.assign({}, _serverRaw || {});
+    if (document.getElementById('common-spoilage-rate')) {
+      save();
+      // a form section is written when the file already had it, or when the user moved it off the defaults
+      FORM_KEYS.forEach(k => {
+        const dflt = k === 'storageCapacity' ? [] : DEFAULTS[k];   // save() drops zero amounts, so "no capacity" is []
+        if (k in out || JSON.stringify(_data[k]) !== JSON.stringify(dflt)) out[k] = _data[k];
+      });
+    }
+    // 💰/tap is one Common setting; its field lives on the Hex tab and the game reads it from here first
+    const goldPerTap = typeof HexDB !== 'undefined' && HexDB.getCommonGoldPerTap ? HexDB.getCommonGoldPerTap() : undefined;
+    if (goldPerTap) out.goldPerTap = goldPerTap;
+    return JSON.stringify(out, null, 2);
   }
 
   function push() {
@@ -27054,7 +27082,7 @@ window.addEventListener('load', async () => {
     if (GitHubSync.isPATConfigured()) {
       GitHubSync.publishCommonDb();
     } else {
-      const json = JSON.stringify(_data, null, 2);
+      const json = exportJson();
       const blob = new Blob([json], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
