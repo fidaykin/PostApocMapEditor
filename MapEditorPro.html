@@ -844,8 +844,9 @@ body.mode-common #common-main   { display: block; }
 body.mode-settlements #main             { display: none; }
 body.mode-settlements #hexdb-main       { display: none; }
 body.mode-settlements #settlements-main { display: grid; grid-template-rows: auto minmax(0, 1fr); }
-#sts-section { grid-column: 1 / -1; grid-row: 1; max-height: 42vh; overflow-y: auto; border-bottom: 1px solid var(--border); background: var(--bg); }
-#settlements-main > #stt-left, #settlements-main > #stt-right { grid-row: 2; }
+#sts-section { grid-column: 2; grid-row: 1; max-height: 56vh; overflow-y: auto; border-bottom: 1px solid var(--border); background: var(--bg); }
+#settlements-main > #stt-left { grid-column: 1; grid-row: 1 / span 2; }   /* the list keeps the full height */
+#settlements-main > #stt-right { grid-column: 2; grid-row: 2; }
 #hexdb-main       { display: none; }
 #buildings-main   { display: none; }
 #settlements-main { display: none; }
@@ -2922,7 +2923,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.07";
-const COMMIT  = "7fd2d41e";
+const COMMIT  = "0f98622d";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24102,7 +24103,7 @@ const SettlementSpritesDB = (() => {
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function _img(name, cls = '') {
-    return name ? `<img class="sts-img ${cls}" alt="${esc(name)}" src="${esc(GitHubSync.BASE_URL + '/' + POOL + '/' + encodeURIComponent(name) + '.png')}" onerror="this.style.visibility='hidden'">` : '';
+    return name ? `<img class="sts-img ${cls}" alt="${esc(name)}" src="${esc(GitHubSync.BASE_URL + '/' + POOL + '/' + encodeURIComponent(name) + '.png')}">` : '';
   }
   function _pkgIds() {
     const ids = new Set(['postapoc', 'decameroon', 'hs', 's-hs']);
@@ -24151,7 +24152,7 @@ const SettlementSpritesDB = (() => {
           ${_img(b.default, 'sts-img-lg')}
           <div class="sts-grow">
             <input type="text" class="sts-default" list="sts-names" value="${esc(b.default)}" aria-label="Default sprite">
-            <div class="sts-hint"><img class="sts-img sts-img-sm" alt="${oldName}" src="packages/postapoc/sprites/hex/${oldName}.png" onerror="this.style.visibility='hidden'"> Old builds: ${oldName}, replaced by SHs_Decameroon_Settlements_1</div>
+            <div class="sts-hint"><img class="sts-img sts-img-sm" alt="${oldName}" src="packages/postapoc/sprites/hex/${oldName}.png"> Old builds: ${oldName}, replaced by SHs_Decameroon_Settlements_1</div>
           </div>
           <button type="button" class="sts-pick" data-kind="${kind}" data-i="default">Pick…</button>
         </div>
@@ -24203,6 +24204,8 @@ const SettlementSpritesDB = (() => {
         </div>
         <datalist id="sts-names">${[...names].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
       </div>`;
+    // A missing PNG hides its thumbnail (listeners, not an inline onerror: no element carries a handler).
+    host.querySelectorAll('img.sts-img').forEach(i => i.addEventListener('error', () => { i.style.visibility = 'hidden'; }, { once: true }));
     host.scrollTop = scroll;
   }
 

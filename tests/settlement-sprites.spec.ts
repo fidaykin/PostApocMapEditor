@@ -149,13 +149,16 @@ test.describe('Settlement sprites', () => {
 });
 
 test.describe('Settlement sprites block on the SETTLEMENTS tab', () => {
-  test('the block is the first thing on the tab and stays visible next to the settlement list', async ({ page }) => {
+  test('the settlement list keeps the full height on the left; the block is the first thing in the right column', async ({ page }) => {
     await openEditor(page, { gh: new FakeGitHub() });
     await page.evaluate(() => App.setMode('settlements'));
     const box = await page.locator('#sts-section').boundingBox();
     const list = await page.locator('#stt-left').boundingBox();
+    const right = await page.locator('#stt-right').boundingBox();
     expect(box!.height).toBeGreaterThan(100);
-    expect(box!.y).toBeLessThan(list!.y);
+    expect(box!.x).toBeGreaterThanOrEqual(list!.x + list!.width - 1);   // right of the list
+    expect(right!.y).toBeGreaterThanOrEqual(box!.y + box!.height - 1);  // the record editor sits below the block
+    expect(list!.height).toBeGreaterThan(box!.height + right!.height - 4);   // the list spans both rows
     await expect(page.locator('#sts-section .sts-block')).toHaveCount(2);
     await expect(page.locator('#stt-list')).toBeVisible();
     // opening a settlement record does not replace the block
