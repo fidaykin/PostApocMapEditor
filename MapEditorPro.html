@@ -1174,6 +1174,8 @@ body.mode-common #map-io    { display: none; }
 .idfield-invalid { border-color: #e55 !important; }
 .idfield-hint { font-size: 11px; display: block; }
 .idfield-hint:empty { display: none; }
+.idfield-warn { border-color: #f0a030 !important; }
+.idfield-warn + .idfield-hint { color: #f0a030; }
 .idfield-invalid + .idfield-hint { color: #e57373; }
 .hexdb-checkbox-row { display: flex; align-items: center; gap: 8px; }
 .hexdb-checkbox-row label { font-size: 12px; color: var(--muted); }
@@ -2875,8 +2877,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.06";
-const COMMIT  = "d876598e";
+const VERSION = "2026.12.07";
+const COMMIT  = "2807b53c";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19405,6 +19407,7 @@ function bindIdField(el, opts) {
   function runValidate() {
     if (!opts.validate) return;
     const r = opts.validate();
+    el.classList.toggle('idfield-warn', r.state === 'warn');
     setInvalid(r.state === 'invalid', r.hint);
   }
 
@@ -24974,13 +24977,27 @@ window.UpgDB = UpgDB;
 // only shows the list, read-only); price is Resource-or-Gems like Buildings; icons are plain PNGs.
 const ActionsDB = (() => {
   const LOGICS      = ['Destroy', 'ForcedTransformTo'];
-  const PRICE_TYPES = ['Gold','Gems','Food','Lumber','Stone','Steel','Oil',
+  const PRICE_TYPES = ['Gold','Food','Lumber','Stone','Steel','Oil',
                         'Chips','Clay','Ore','Citrodium','UraniumBattery','Pollution'];
   const PRICE_ICONS = {
     Gold:'🪙', Gems:'💎', Food:'🌾', Lumber:'🪵', Stone:'🪨', Steel:'⚙️',
     Oil:'🛢️', Chips:'💻', Clay:'🏺', Ore:'⛏️', Pollution:'☣️',
   };
   function _resIcon(t) { return PRICE_ICONS[t] || '◆'; }
+
+  // Whole-number fields (ClickUp 1an60e00j79 Min Level, 1an60e00j5m Radius, 1an60e00270 Premium Price): keys that make a number
+  // non-whole are blocked; on change the field and the record get a clean integer in range (no leading zeros, no sign, empty -> default).
+  const _INT_FIELDS = {
+    'act-f-minLevel':     { min: 0, max: 1000,    def: 0 },
+    'act-f-radius':       { min: 0, max: 10000,   def: 0 },
+    'act-f-premiumPrice': { min: 0, max: 1000000, def: 0 },
+  };
+  function _cleanInt(raw, cfg) {
+    const n = Math.round(parseFloat(String(raw ?? '').replace(',', '.')));
+    if (!Number.isFinite(n)) return cfg.def;
+    return Math.min(cfg.max, Math.max(cfg.min, n));
+  }
+  const _lim = id => _INT_FIELDS[id];
 
   let _data     = { version: 1, actions: [] };
   let _idFieldHandle = null;
@@ -25013,6 +25030,7 @@ const ActionsDB = (() => {
       forcedTransformToMode: 'Parents',
       forcedTransformTo: '',
       radius: 0,
+      radiusMax: false,
       additionalConditions: [],
       minLevel: 0,
       probability: 1,
@@ -25029,16 +25047,18 @@ const ActionsDB = (() => {
     if (!LOGICS.includes(a.logic))       a.logic = 'Destroy';
     if (a.spriteName === undefined)      a.spriteName = '';
     if (!Array.isArray(a.availableTiles)) a.availableTiles = [];
+    if (Array.isArray(a.price)) a.price = a.price.filter(r => r && r.type !== 'Gems');   // Gems is the Premium Price, not a Price resource (1an60e00246)
     if (!Array.isArray(a.price) || !a.price.length) a.price = [{ type: 'Gold', amount: 10 }];
     a.price.forEach(r => { if (!PRICE_TYPES.includes(r.type)) r.type = 'Gold'; r.amount = Math.max(0, Math.round(r.amount) || 0); });
-    a.premiumPrice = Math.max(0, Math.round(a.premiumPrice) || 0);
+    a.premiumPrice = _cleanInt(a.premiumPrice, _lim('act-f-premiumPrice'));
     if (a.forcedTransformToMode !== 'Parents' && a.forcedTransformToMode !== 'HexID') {
       a.forcedTransformToMode = a.forcedTransformTo ? 'HexID' : 'Parents';
     }
     if (a.forcedTransformTo === undefined) a.forcedTransformTo = '';
-    a.radius = Math.max(0, Math.round(a.radius) || 0);
+    a.radius = _cleanInt(a.radius, _lim('act-f-radius'));
+    a.radiusMax = a.radiusMax === true;   // true = the action reaches the whole open map (1an60e00j72)
     if (!Array.isArray(a.additionalConditions)) a.additionalConditions = [];
-    a.minLevel = Math.max(0, Math.round(a.minLevel) || 0);
+    a.minLevel = _cleanInt(a.minLevel, _lim('act-f-minLevel'));
     a.probability = Math.min(1, Math.max(0, a.probability ?? 1));
     if (Number.isNaN(a.probability)) a.probability = 1;
     a.time = Math.max(0, Math.round(a.time) || 0);
@@ -25196,9 +25216,7 @@ const ActionsDB = (() => {
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Price</span>
               <div style="flex:1">${_resBlockHTML(a.price)}</div></div>
             <div class="hexdb-row"><span class="hexdb-label">Premium Price (Gems)</span>
-              <input class="hexdb-input" id="act-f-premiumPrice" type="number" step="1" min="0" value="${a.premiumPrice}" style="width:110px"
-                onkeydown="if(['.','e','E','+','-',','].includes(event.key))event.preventDefault()"
-                onchange="this.value=Math.max(0,Math.round(parseFloat(this.value)||0))"
+              <input class="hexdb-input" id="act-f-premiumPrice" type="number" step="1" min="0" max="1000000" value="${a.premiumPrice}" style="width:110px"
                 title="Resource-or-Gems, same logic as Buildings (D-47): an alternative payment, not combined with Price."></div>
             <div class="hexdb-row"${a.logic !== 'ForcedTransformTo' ? ' style="display:none"' : ''} id="act-row-forcedTransformTo">
               <span class="hexdb-label">Forced Transform To <span class="hexdb-info" title="Parents = tile/building keeps whatever its own Transform To already says.">ⓘ</span></span>
@@ -25216,11 +25234,14 @@ const ActionsDB = (() => {
         <div class="hexdb-section">
           <div class="hexdb-section-hdr" data-sec="special">▼ SPECIAL</div>
           <div class="hexdb-section-body" data-sec="special">
+            <div class="hexdb-row"><span class="hexdb-label">Max Radius <span class="hexdb-info" title="On = the action reaches the whole open part of the map; the Radius field is then blocked.">ⓘ</span></span>
+              <input type="checkbox" id="act-f-radiusMax"${a.radiusMax ? ' checked' : ''}></div>
             <div class="hexdb-row"><span class="hexdb-label">Radius</span>
-              <input class="hexdb-input" id="act-f-radius" type="number" step="1" min="0" value="${a.radius}" style="width:90px"
-                title="0 = the target tile only (D-47). MVP has no Radius = Max."></div>
+              <input class="hexdb-input" id="act-f-radius" type="number" step="1" min="0" max="10000" value="${a.radiusMax ? '' : a.radius}" style="width:90px"
+                ${a.radiusMax ? 'disabled placeholder="Max"' : ''}
+                title="0 = the target tile only (D-47). Tick Max Radius for the whole open map."></div>
             <div class="hexdb-row"><span class="hexdb-label">Min Level</span>
-              <input class="hexdb-input" id="act-f-minLevel" type="number" step="1" min="0" value="${a.minLevel}" style="width:90px"
+              <input class="hexdb-input" id="act-f-minLevel" type="number" step="1" min="0" max="1000" value="${a.minLevel}" style="width:90px"
                 title="0 = no gate. Else the Main Settlement must reach this level for the action to appear (temporary MVP table, D-47 task 4, pending Settlements Editor spec)."></div>
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Additional Actions Conditions</span>
               <div style="flex:1">${_tagsHTML('additionalConditions',
@@ -25271,11 +25292,20 @@ const ActionsDB = (() => {
       a.idDescription      = (g('act-f-idDescription')?.value ?? '').trim();
       const prevLogic      = a.logic;
       a.logic              = g('act-f-logic')?.value ?? a.logic;
-      a.spriteName         = g('act-f-spriteName')?.value ?? '';
-      a.premiumPrice       = Math.max(0, Math.round(parseFloat(g('act-f-premiumPrice')?.value) || 0));
+      a.spriteName         = (g('act-f-spriteName')?.value ?? '').trim();
+      a.premiumPrice       = _cleanInt(g('act-f-premiumPrice')?.value, _lim('act-f-premiumPrice'));
       a.forcedTransformTo  = g('act-f-forcedTransformTo')?.value ?? '';
-      a.radius             = Math.max(0, Math.round(parseFloat(g('act-f-radius')?.value) || 0));
-      a.minLevel           = Math.max(0, Math.round(parseFloat(g('act-f-minLevel')?.value) || 0));
+      const wasMax         = a.radiusMax === true;
+      a.radiusMax          = !!g('act-f-radiusMax')?.checked;
+      const radiusEl       = g('act-f-radius');
+      if (radiusEl && wasMax && !a.radiusMax) radiusEl.value = String(a.radius);         // Max switched off: bring the kept radius back
+      if (!a.radiusMax) a.radius = _cleanInt(radiusEl?.value, _lim('act-f-radius'));     // with Max on, the stored radius is kept
+      if (radiusEl) {                                                                    // Max on: blocked field with the hint Max
+        radiusEl.disabled = a.radiusMax;
+        radiusEl.placeholder = a.radiusMax ? 'Max' : '';
+        if (a.radiusMax) radiusEl.value = '';
+      }
+      a.minLevel           = _cleanInt(g('act-f-minLevel')?.value, _lim('act-f-minLevel'));
       const probRaw        = g('act-f-probability')?.value;
       a.probability         = Math.min(1, Math.max(0, probRaw === '' ? 1 : (parseFloat(probRaw) ?? 1)));
       if (Number.isNaN(a.probability)) a.probability = 1;
@@ -25323,7 +25353,18 @@ const ActionsDB = (() => {
       _renderRecord(a);
     });
 
-    right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,' +
+    for (const [id, cfg] of Object.entries(_INT_FIELDS)) {
+      const el = g(id);
+      if (!el) continue;
+      el.addEventListener('keydown', e => { if (['.', 'e', 'E', '+', '-', ','].includes(e.key)) e.preventDefault(); });
+      // capture: runs before onSimple, so the record is saved from the clean value
+      el.addEventListener('change', () => { el.value = String(_cleanInt(el.value, cfg)); }, true);
+    }
+    const spriteEl = g('act-f-spriteName');
+    if (spriteEl) _textKeyHandles.push(bindIdField(spriteEl, { trim: true, validate: () =>
+      /\s/.test(spriteEl.value.trim()) ? { state: 'warn', hint: '⚠ Name contains a space' } : { state: 'ok', hint: '' } }));
+
+    right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,#act-f-radiusMax,' +
       '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius,#act-f-minLevel,#act-f-probability,#act-f-time').forEach(el => {
       el.addEventListener('input', onSimple);
       el.addEventListener('change', onSimple);

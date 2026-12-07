@@ -247,44 +247,44 @@ test.describe('Actions tab: form fields', () => {
     await addAction(page);
     await openSections(page);
 
-    // Starts as [{ type: 'Gold', amount: 10 }]; Gold is taken, so the next row should be Gems.
+    // Starts as [{ type: 'Gold', amount: 10 }]; Gold is taken, so the next row should be Food (Gems is not offered, 1an60e00246).
     await page.locator('.hexdb-res-add:not([data-tags-add])').click();
-    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Gems']);
+    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Food']);
 
-    // Gold and Gems both taken now; the next row should be Food.
+    // Gold and Food both taken now; the next row should be Lumber.
     await page.locator('.hexdb-res-add:not([data-tags-add])').click();
-    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Gems', 'Food']);
+    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Food', 'Lumber']);
   });
 
   test('Price rows: a type already used by another row is disabled in every row\'s dropdown', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
     await openSections(page);
-    await page.locator('.hexdb-res-add:not([data-tags-add])').click(); // now [Gold, Gems]
+    await page.locator('.hexdb-res-add:not([data-tags-add])').click(); // now [Gold, Food]
 
     const row0 = page.locator('select[data-price-idx="0"]');
     const row1 = page.locator('select[data-price-idx="1"]');
-    // Row 0 is on Gold: its own option stays enabled, but Gems (used by row 1) is disabled.
+    // Row 0 is on Gold: its own option stays enabled, but Food (used by row 1) is disabled.
     await expect(row0.locator('option', { hasText: 'Gold' })).toBeEnabled();
-    await expect(row0.locator('option', { hasText: 'Gems' })).toBeDisabled();
-    // Row 1 is on Gems: its own option stays enabled, but Gold (used by row 0) is disabled.
+    await expect(row0.locator('option', { hasText: 'Food' })).toBeDisabled();
+    // Row 1 is on Food: its own option stays enabled, but Gold (used by row 0) is disabled.
     await expect(row1.locator('option', { hasText: 'Gold' })).toBeDisabled();
-    await expect(row1.locator('option', { hasText: 'Gems' })).toBeEnabled();
-    // A type nobody uses yet is free in both.
-    await expect(row0.locator('option', { hasText: 'Food' })).toBeEnabled();
     await expect(row1.locator('option', { hasText: 'Food' })).toBeEnabled();
+    // A type nobody uses yet is free in both.
+    await expect(row0.locator('option', { hasText: 'Lumber' })).toBeEnabled();
+    await expect(row1.locator('option', { hasText: 'Lumber' })).toBeEnabled();
   });
 
   test('Price rows: changing a row\'s type frees it up for the other row to pick', async ({ page }) => {
     await openActionsTab(page);
     await addAction(page);
     await openSections(page);
-    await page.locator('.hexdb-res-add:not([data-tags-add])').click(); // now [Gold, Gems]
+    await page.locator('.hexdb-res-add:not([data-tags-add])').click(); // now [Gold, Food]
 
-    await page.locator('select[data-price-idx="1"]').selectOption('Food');
-    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Food']);
-    // Gems is free again, so row 0's dropdown no longer disables it.
-    await expect(page.locator('select[data-price-idx="0"] option', { hasText: 'Gems' })).toBeEnabled();
+    await page.locator('select[data-price-idx="1"]').selectOption('Lumber');
+    expect((await rec(page)).price.map((r: any) => r.type)).toEqual(['Gold', 'Lumber']);
+    // Food is free again, so row 0's dropdown no longer disables it.
+    await expect(page.locator('select[data-price-idx="0"] option', { hasText: 'Food' })).toBeEnabled();
   });
 
   test('Price amount: fractions/negatives are cleaned in both the record and the field, and invalid keys are blocked', async ({ page }) => {
