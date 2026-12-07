@@ -174,20 +174,20 @@
       "roadAllowed": false,
       "descriptionIdleId": "",
       "descriptionBuildId": "",
-      "baseCostTaps": 3,
+      "baseCostTaps": 5,
       "canDestroy": true,
-      "destroyTransformTo": "Hs_Decameroon_Rubble_3",
+      "destroyTransformTo": "SHs_Decameroon_Rubble_3",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
       "destroyIncome": [
         {
           "type": "Stone",
-          "amount": 5
+          "amount": 50
         },
         {
           "type": "Lumber",
-          "amount": 2
+          "amount": 20
         }
       ],
       "canBuild": false,
@@ -204,7 +204,11 @@
       "incomeGetPerTap": [
         {
           "type": "Stone",
-          "amount": 1
+          "amount": 10
+        },
+        {
+          "type": "Lumber",
+          "amount": 5
         }
       ],
       "incomePerTurn": [],
