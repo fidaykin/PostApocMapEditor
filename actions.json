@@ -3,29 +3,29 @@
   "actions": [
     {
       "id": "action_clear_forest",
-      "textId": "Action_1",
-      "idDescription": "",
+      "textId": "action_clear_forest",
+      "idDescription": "action_clear_forest",
       "type": "Actions",
       "logic": "Destroy",
-      "spriteName": "Action_Chop",
+      "spriteName": "",
       "availableTiles": [
         "Forests"
       ],
       "price": [
         {
           "type": "Gold",
-          "amount": 300
+          "amount": 100
         }
       ],
       "premiumPrice": 0,
       "forcedTransformTo": "",
       "radius": 0,
       "additionalConditions": [],
-      "minLevel": 2,
+      "minLevel": 0,
       "forcedTransformToMode": "Parents",
       "probability": 1,
       "time": 0,
-      "radiusMax": true
+      "radiusMax": false
     },
     {
       "id": "action_remove_rubble",
@@ -186,6 +186,36 @@
       "minLevel": 1,
       "probability": 1,
       "time": 0
+    },
+    {
+      "id": "NewAction_3",
+      "textId": "btn_close",
+      "idDescription": "btn_confirm",
+      "type": "Actions",
+      "logic": "ForcedTransformTo",
+      "spriteName": "",
+      "availableTiles": [
+        "Rubble"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10
+        },
+        {
+          "type": "Stone",
+          "amount": 100
+        }
+      ],
+      "premiumPrice": 5,
+      "forcedTransformTo": "SHs_Decameroon_Lava_Plain_1",
+      "radius": 0,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "forcedTransformToMode": "HexID",
+      "probability": 1,
+      "time": 0,
+      "radiusMax": false
     }
   ]
 }
