@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Folder listings use the access link (Content Manager 403)
+- Content Manager and Pick Sprite list server folders through the GitHub API. The request carried no token, so it used the 60 requests an hour of the IP address and answered 403 for everybody on the network when spent, even with a valid access link. With an access link open the listing is now authenticated (5000 an hour).
+
 ### Action icons always go to the shared server pool; upload says when a PNG did not reach the server (1an60e0010v)
 - Uploading an Action icon while a non-default package (hs, s-hs, decameroon) was active stored it in that package and never sent it to the server, so the game got a 404. Actions are Common: their icons now always go to `packages/postapoc/sprites/actions/`.
 - Uploading a sprite to the shared pool (Actions icons, hex, buildings) without an access link, or when the GitHub push fails, now shows a sticky warning: the sprite is only in this browser and the game cannot download it (it used to say just "Uploaded").
