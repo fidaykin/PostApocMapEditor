@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Sprite upload says when the PNG did not reach the server (1an60e0010v)
+- Uploading a sprite to the shared pool (Actions icons, hex, buildings) without an access link, or when the GitHub push fails, now shows a sticky warning: the sprite is only in this browser and the game cannot download it (it used to say just "Uploaded").
+
 ### Common settings: a publish no longer writes form defaults (1an60e011t7)
 - `common_settings.json` is now loaded from the server at startup. Publish Common Data writes that file back plus 💰/tap plus what you changed in the Common tab; it no longer adds the form's defaults (every `baseStorageSettings` 0), which the game would have applied over its own storage values.
 - A Food Spoilage Rate of 0 is kept (it used to turn into 0.05 on save).
