@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.07.e1e52a6b</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2916,8 +2916,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.07";
-const COMMIT  = "e1e52a6b";
+const VERSION = "2026.12.08";
+const COMMIT  = "8e342456";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -12207,9 +12207,12 @@ const UI = (() => {
   }
 
   async function _runSpriteUpload(files) {
-    const pkg = (typeof Packages !== 'undefined') ? Packages.getActive() : 'postapoc';
     const uploadFolder = _spritePickerOpts.folder || '';
     const uploadCategory = uploadFolder.includes('actions') ? 'actions' : uploadFolder.includes('buildings') ? 'buildings' : 'hex';
+    // Actions are Common (D-47): their icons live in one shared pool under the default package, whatever package is active.
+    // Taking the active one stored them in that package and never pushed them (1an60e0010v).
+    const pkg = uploadCategory === 'actions' ? 'postapoc'
+      : (typeof Packages !== 'undefined') ? Packages.getActive() : 'postapoc';
     let ok = 0, skipped = 0;
     const pushes = [];   // server pushes to the shared pool; ONE manifest refresh once they all finished
     for (const rawFile of files) {
@@ -12240,7 +12243,14 @@ const UI = (() => {
       showSpritePicker(_spritePickerCallback, _spritePickerOpts);
     }
     // The pushed sprites changed manifest-covered files: refresh the base manifest once, after the last push.
-    if (pushes.length && (await Promise.all(pushes)).some(Boolean)) await GitHubSync.refreshBaseManifestSafely(true);
+    if (pushes.length) {
+      const results = await Promise.all(pushes);
+      // A sprite that stays in this browser is invisible to the game (404 on the content server, default icon): say so.
+      const failed = results.filter(r => !r).length;
+      if (failed) UI.toast(`⚠ ${failed} sprite(s) are NOT on the server, only in this browser: the game cannot download them. ` +
+        (GitHubSync.isPATConfigured() ? 'The upload to GitHub failed, try again.' : 'Open your access link and upload again.'), { sticky: true });
+      if (results.some(Boolean)) await GitHubSync.refreshBaseManifestSafely(true);
+    }
   }
 
   function toast(msg, opts = {}) {
