@@ -5,7 +5,8 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
-### Sprite upload says when the PNG did not reach the server (1an60e0010v)
+### Action icons always go to the shared server pool; upload says when a PNG did not reach the server (1an60e0010v)
+- Uploading an Action icon while a non-default package (hs, s-hs, decameroon) was active stored it in that package and never sent it to the server, so the game got a 404. Actions are Common: their icons now always go to `packages/postapoc/sprites/actions/`.
 - Uploading a sprite to the shared pool (Actions icons, hex, buildings) without an access link, or when the GitHub push fails, now shows a sticky warning: the sprite is only in this browser and the game cannot download it (it used to say just "Uploaded").
 
 ### Common settings: a publish no longer writes form defaults (1an60e011t7)

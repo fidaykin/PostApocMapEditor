@@ -34,3 +34,15 @@ test('without an access link the toast says the icon is NOT on the server (the g
   await expect(toasts(page).filter({ hasText: 'NOT on the server' })).toHaveCount(1);
   expect(gh.putPaths()).not.toContain('packages/postapoc/sprites/actions/Action_Test.png');
 });
+
+test('an Action icon goes to the shared pool even when another package is active (Actions are Common)', async ({ page }) => {
+  const gh = new FakeGitHub();
+  gh.setRegistry([{ id: 'medieval', name: 'Medieval Kingdom' }]);
+  await openEditor(page, { gh, pat: true });
+  await page.evaluate(() => (window as any).__startupSyncDone);
+  await page.evaluate(() => Packages.setActive('medieval'));
+  await pickActionsFolder(page);
+  await page.setInputFiles('#sprite-upload-input', [{ name: 'Action_Test.png', mimeType: 'image/png', buffer: await png(page) }]);
+  await expect.poll(() => gh.putPaths()).toContain('packages/postapoc/sprites/actions/Action_Test.png');
+  expect(gh.putPaths().filter(p => p.includes('medieval') && p.includes('Action_Test'))).toEqual([]);
+});
