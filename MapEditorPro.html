@@ -9917,7 +9917,11 @@ const GitHubSync = (() => {
   }
 
   async function _listFolder(path) {
-    const res = await fetch(`${GH_API}/${_ghPath(path)}?ref=${BRANCH}`);
+    // With an access link the listing is authenticated: anonymous requests share the 60 an hour of the IP address and answered 403
+    // for the whole network once spent (Content Manager and Pick Sprite stayed empty with a valid link).
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (getPAT()) headers['Authorization'] = `Bearer ${getPAT()}`;
+    const res = await fetch(`${GH_API}/${_ghPath(path)}?ref=${BRANCH}`, { headers });
     if (res.status === 404) return [];
     if (!res.ok) throw new Error(`GitHub LIST ${path}: ${res.status}`);
     return await res.json(); // [{name, sha, size, download_url, ...}]
