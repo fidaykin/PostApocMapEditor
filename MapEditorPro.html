@@ -1628,7 +1628,7 @@ body.mode-common #map-io    { display: none; }
       <button class="publish-btn" id="btn-publish-all" onclick="GitHubSync.togglePublishDropdown(event)" title="Publish to GitHub">☁ Publish ▾</button>
       <div class="pub-drop" id="pub-drop">
         <button onclick="GitHubSync.publish()" title="Publish the active package: its tiles, buildings and changed sprites">☁ Publish Package Data</button>
-        <button onclick="GitHubSync.publishCommon()" title="Data shared by all packages: Actions DB, Upgrade DB, Common settings and localization.json">☁ Publish Common Data</button>
+        <button onclick="GitHubSync.publishCommon()" title="Data shared by all packages: Actions DB, Upgrade DB, Settlements, Settlement Sprites, Common settings and localization.json">☁ Publish Common Data</button>
         <div class="pub-drop-sep"></div>
         <button onclick="GitHubSync.publishMap()">☁ Publish Map</button>
         <div class="pub-drop-sep"></div>
@@ -2924,7 +2924,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.09";
-const COMMIT  = "c33dab38";
+const COMMIT  = "d2f82e1c";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10740,7 +10740,8 @@ const GitHubSync = (() => {
         todo.length ? `Publish ${todo.length} of ${files.length} shared file(s)?` : 'Nothing differs from the server.',
         files.map(f => `${f.path}: ${f.changed ? 'changed' : 'unchanged'}`).join('\n'),
         todo.length ? 'Publish' : 'Close');
-      if (!ok || !todo.length) return;
+      if (!ok) return;
+      if (!todo.length) { UI.toast('ℹ Publish Common Data: nothing to publish, the server already has every shared file.', { ms: 6000 }); return; }
       let n = 0;
       for (const f of todo) {
         UI.progress(Math.round(100 * n / todo.length), `Writing ${f.path}…`);
@@ -10754,7 +10755,8 @@ const GitHubSync = (() => {
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
       }
       UI.progressDone(`✅ ${n} shared file(s) published`);
-      UI.toast(`✅ Publish Common Data: ${todo.map(f => f.path).join(', ')}`);
+      // 2 s (the default) is easy to miss; GitHub Pages also serves the new files only after its own build, up to a few minutes
+      UI.toast(`✅ Published: ${todo.map(f => f.path).join(', ')}`, { ms: 9000, detail: 'GitHub Pages can take a few minutes to serve the new files.' });
     });
   }
 
@@ -24307,7 +24309,7 @@ const SettlementSpritesDB = (() => {
           <span class="sts-tag">Common: not tied to a package</span>
           <span class="sts-grow"></span>
           <button type="button" class="sts-load">Load from file…</button>
-          <button type="button" class="sts-publish">Publish Common Data</button>
+          <button type="button" class="sts-publish" title="The same as Publish → Publish Common Data: writes every shared file (Actions, Upgrades, Settlements, Settlement Sprites, Common settings, Keys)">Publish Common Data</button>
           <input type="file" id="sts-file-input" accept=".json" style="display:none">
         </div>
         <div class="sts-hint sts-lead">One file for all packages. Sprites come from the pool ${esc(POOL)}/. A level range without a sprite inherits the previous one. If the active package is not ticked, the game uses its default.</div>

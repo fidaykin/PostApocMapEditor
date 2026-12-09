@@ -325,3 +325,31 @@ test.describe('Settlements editor: unlock lists (filter, fold, search)', () => {
     expect(await page.evaluate(() => localStorage.getItem('sttdb-unlock-pkg'))).toBe('');
   });
 });
+
+test.describe('Publish Common Data: the author sees that it worked', () => {
+  test('the success message names the files and stays long enough to be read (not the default 2 s)', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate(() => SttDB.add());
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    const toast = page.locator('.toast', { hasText: 'Published:' });
+    await expect(toast).toContainText('settlements.json');
+    await expect(toast).toContainText('GitHub Pages can take a few minutes');
+    await page.waitForTimeout(3500);                       // past the old 2 s lifetime
+    await expect(toast).toBeVisible();
+  });
+
+  test('when every file already matches the server a message says so instead of closing silently', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate(() => SttDB.add());
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.locator('.toast', { hasText: 'Published:' })).toBeVisible();
+    await quiesceAfterDialog(page);
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.locator('.toast', { hasText: 'nothing to publish' })).toBeVisible();
+  });
+});
