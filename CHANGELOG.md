@@ -5,6 +5,17 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Settlements editor: Main Info + Levels, published as settlements.json (1an60dzyx9t)
+- The SETTLEMENTS tab edits one record per Settlement kind: **Main Info** (ID, Text ID, Type Main / Settlements / MegaCity, Biome, Filter, Start Level, Max Level) and **Levels** (Add Level copies the price of the previous level): **Level Up Price** (resource list without repeats, 1000 Gold by default), **Footprint** per level (level 1 is the base; a later level inherits it until **Change Footprint** is ticked), **Change Type** (Settlements to MegaCity, needs Change Footprint), **Special** (reserved quest id, Main only, the game ignores it) and read-only **Unlock Buildings / Actions** (the records whose Min Level equals the level). Art is not in the record: it stays in Settlement Sprites.
+- Rules (`settlements-model.js`, unit tested): Max Level can be raised without erasing levels and never goes below the levels that exist or Start Level; the only Main Settlement and the only Settlements record cannot be deleted; a second Main is flagged; the list filters by Type and counts each type.
+- **Publish Common Data** now writes `settlements.json` (only once a Settlement exists), and the startup merges it like Actions: your unpublished edits are kept, an untouched record takes the server's update. The old `settlement_database.json` still loads and is converted (old sprite, build cost and unlock text fields are dropped; the game never read them). **Save DB** now writes `settlements.json`. The game does not read the file yet (next step).
+
+### Hex and Building editors: a resource block refuses the same resource twice (1an60e001w2)
+- The Actions Price block already refused a repeated resource; the other resource blocks did not (Destroy Income / Cost, Price, Income Per Tap / Per Turn / Constant, Spend Constant, Bonuses, Stores, in Hex DB and Building DB), so Gold could stand three times with different amounts. In every such block **+ Add Resource** now starts on Gold if it is free, else on the first type no row uses, each row's dropdown disables the types the other rows use (changing a type frees the old one for the others), and the button is disabled once every type is in the list. Records that already hold a repeated resource are not changed. The Actions Bonus Drop resource lists are not covered.
+
+### Keys
+- **Manage Keys: edits survive Push.** After a Push, deleted rows and changed texts came back on the next visit (ClickUp 1an60e013eu). Startup took the server copy as the winner on every key, but GitHub Pages serves the old `localization.json` for minutes after a Push, and the deployed copy re-added every deleted row. The key list now merges 3-way against the copy stored at the last sync (Push, Publish Common Data, Pull), like Actions and Hex: a row you edited or deleted stays so, an untouched row takes the server's change, and an old copy served after your Push is recognised and ignored. **Pull** still replaces local values with the server's. Push without an access link no longer says "published".
+
 ### Folder listings use the access link (Content Manager 403)
 - Content Manager and Pick Sprite list server folders through the GitHub API. The request carried no token, so it used the 60 requests an hour of the IP address and answered 403 for everybody on the network when spent, even with a valid access link. With an access link open the listing is now authenticated (5000 an hour).
 
