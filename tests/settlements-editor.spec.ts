@@ -240,3 +240,11 @@ test.describe('Settlements editor: settlements.json on the server', () => {
     await expect(page.locator('body')).not.toContainText('settlements.json: changed');
   });
 });
+
+test('the Level Up Price tooltip says the price leads from this level to the next one', async ({ page }) => {
+  await open(page);
+  await loadAndSelect(page, rec('S1'));
+  const title = await page.locator('.level-card', { hasText: 'Level 1' }).locator('.hexdb-label', { hasText: 'Level Up Price' }).getAttribute('title');
+  expect(title).toContain('from this level to the next');
+  expect(title).not.toContain('to this level.');
+});
