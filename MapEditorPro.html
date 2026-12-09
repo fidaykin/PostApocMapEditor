@@ -2917,7 +2917,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.09";
-const COMMIT  = "9e19beb6";
+const COMMIT  = "14deef4c";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -19753,6 +19753,20 @@ function bindTagField(containerEl, opts) {
   return { destroy };
 }
 
+// ── Resource rows (Hex and Building editors) ───────────────
+// One resource per row: the same resource twice with different amounts only confuses the player-visible cost (ClickUp 1an60e001w2;
+// the Actions Price block does the same, 1an60dzzvbr).
+const ResRows = {
+  // The type a new row starts on: Gold when free, else the first listed type no row uses. null = every type is taken.
+  nextUnused(rows, types) {
+    const used = new Set((rows || []).map(r => r.type));
+    if (types.includes('Gold') && !used.has('Gold')) return 'Gold';
+    return types.find(t => !used.has(t)) ?? null;
+  },
+  // Types the OTHER rows already use: the dropdown of row i does not offer them.
+  usedByOthers(rows, i) { return new Set((rows || []).filter((_, j) => j !== i).map(r => r.type)); },
+};
+
 // ── HexDB Module ───────────────────────────────────────────
 const HexDB = (() => {
   const FILTER_CATS = ['FilterTerrain','FilterResource','FilterWater','FilterSettlement','FilterHazard'];
@@ -20090,8 +20104,9 @@ const HexDB = (() => {
     const types = resTypes || DESTROY_RES_TYPES;
     const dis = disabled ? ' disabled' : '';
     const rowsHTML = (rows || []).map((r, i) => {
+      const taken = ResRows.usedByOthers(rows, i);
       const stdOpts = types.map(t =>
-        `<option${t === r.type ? ' selected' : ''}>${t}</option>`
+        `<option${t === r.type ? ' selected' : ''}${taken.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`
       ).join('');
       const customOpt = types.includes(r.type) ? '' :
         `<option selected>${_esc(r.type)}</option>`;
@@ -20108,9 +20123,10 @@ const HexDB = (() => {
           data-res-field="${fieldName}" data-res-index="${i}"${dis}>✕</button>
       </div>`;
     }).join('');
+    const full = ResRows.nextUnused(rows, types) === null;
     return `<div>
       ${rowsHTML}
-      <button class="hexdb-res-add" data-res-field="${fieldName}"${dis}>+ Add Resource</button>
+      <button class="hexdb-res-add" data-res-field="${fieldName}" data-res-types="${types.join(',')}"${dis || (full ? ' disabled title="Every resource is already in the list"' : '')}>+ Add Resource</button>
     </div>`;
   }
 
@@ -21124,10 +21140,9 @@ const HexDB = (() => {
           const h = _data.hexes[_filtered[_selFilt]];
           if (!Array.isArray(h[field]) || !h[field][idx]) return;
           h[field][idx].type = el.value;
-          // Update the icon sibling
-          const iconSpan = el.parentElement.querySelector('.res-icon');
-          if (iconSpan) iconSpan.textContent = _resIcon(el.value);
           _autoSave();
+          // The other rows' dropdowns disable the types in use: draw the block again (also refreshes the icon).
+          _renderRecord(h);
         });
       } else if (el.type === 'number') {
         el.addEventListener('input', () => {
@@ -21145,7 +21160,9 @@ const HexDB = (() => {
         const h = _data.hexes[_filtered[_selFilt]];
         const field = btn.dataset.resField;
         if (!Array.isArray(h[field])) h[field] = [];
-        h[field].push({ type: 'Gold', amount: 0 });
+        const type = ResRows.nextUnused(h[field], (btn.dataset.resTypes || '').split(',').filter(Boolean));
+        if (type === null) return;
+        h[field].push({ type, amount: 0 });
         _autoSave();
         _renderRecord(h);
       });
@@ -22662,7 +22679,8 @@ const BldDB = (() => {
     const types = resTypes || BLD_DESTROY_RES;
     const dis = disabled ? ' disabled' : '';
     const rowsHTML = (rows || []).map((r, i) => {
-      const opts = types.map(t => `<option${t === r.type ? ' selected' : ''}>${t}</option>`).join('');
+      const taken = ResRows.usedByOthers(rows, i);
+      const opts = types.map(t => `<option${t === r.type ? ' selected' : ''}${taken.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`).join('');
       const customOpt = types.includes(r.type) ? '' : `<option selected>${_esc(r.type)}</option>`;
       return `<div class="hexdb-res-row">
         <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_resIcon(r.type)}</span>
@@ -22677,8 +22695,9 @@ const BldDB = (() => {
           data-res-field="${fieldName}" data-res-index="${i}"${dis}>✕</button>
       </div>`;
     }).join('');
+    const full = ResRows.nextUnused(rows, types) === null;
     return `<div>${rowsHTML}
-      <button class="hexdb-res-add" data-res-field="${fieldName}"${dis}>+ Add Resource</button></div>`;
+      <button class="hexdb-res-add" data-res-field="${fieldName}" data-res-types="${types.join(',')}"${dis || (full ? ' disabled title="Every resource is already in the list"' : '')}>+ Add Resource</button></div>`;
   }
 
   // Read-only Source (Destroy block): every Action whose Available Tiles includes this building's
@@ -23358,9 +23377,8 @@ const BldDB = (() => {
           const bldObj = _data.buildings[_filtered[_selFilt]];
           if (Array.isArray(bldObj[field]) && bldObj[field][idx]) {
             bldObj[field][idx].type = el.value;
-            const icon = el.parentElement.querySelector('.res-icon');
-            if (icon) icon.textContent = _resIcon(el.value);
             _autoSave();
+            _renderRecord(bldObj);   // the other rows' dropdowns disable the types in use (also refreshes the icon)
           }
         });
       } else if (el.type === 'number') {
@@ -23380,7 +23398,9 @@ const BldDB = (() => {
         const bldObj = _data.buildings[_filtered[_selFilt]];
         const field  = btn.dataset.resField;
         if (!Array.isArray(bldObj[field])) bldObj[field] = [];
-        bldObj[field].push({ type: 'Gold', amount: 0 });
+        const type = ResRows.nextUnused(bldObj[field], (btn.dataset.resTypes || '').split(',').filter(Boolean));
+        if (type === null) return;
+        bldObj[field].push({ type, amount: 0 });
         _autoSave();
         _renderRecord(bldObj);
       });
