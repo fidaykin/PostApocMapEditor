@@ -2924,7 +2924,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.09";
-const COMMIT  = "2b5615e1";
+const COMMIT  = "c33dab38";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24541,7 +24541,8 @@ const SttDB = (() => {
     return `<details data-unlock="${key}"${_unlockOpen.has(key) ? ' open' : ''}><summary style="cursor:pointer;font-size:12px">${count} ${noun}${count > 1 ? 's' : ''}</summary>` +
       `<input class="hexdb-input" type="search" data-unlock-search="${key}" placeholder="Search by id…" style="width:160px;margin:4px 0">${body}</details>`;
   }
-  function _unlockInfo(level) {
+  // withBuildings is false for an ordinary Settlement (type Settlements): its buildings are not tied to its level (Alexander).
+  function _unlockInfo(level, withBuildings) {
     const pkg = _unlockPkg();
     const u = M.unlocksAt(level, {
       buildings: typeof BldDB !== 'undefined' ? BldDB.getAll() : [],
@@ -24552,7 +24553,7 @@ const SttDB = (() => {
     const bCount = pk.reduce((n, p) => n + u.buildings[p].length, 0);
     const bBody = pk.map(p => (pkg ? '' : `<div style="font-size:11px;color:#888">${_esc(p)}</div>`) + `<div class="hexdb-tags">${u.buildings[p].map(tag).join('')}</div>`).join('');
     const aBody = `<div class="hexdb-tags">${u.actions.map(tag).join('')}</div>`;
-    return `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Buildings whose Min Level equals this level (read only). Filtered by the package chosen above the levels.">Unlock Buildings</span><div style="flex:1">${_unlockFold('b' + level, bCount, 'building', bBody)}</div></div>
+    return (withBuildings ? `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Buildings whose Min Level equals this level (read only). Filtered by the package chosen above the levels.">Unlock Buildings</span><div style="flex:1">${_unlockFold('b' + level, bCount, 'building', bBody)}</div></div>` : '') + `
       <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Actions whose Min Level equals this level (read only)">Unlock Actions</span><div style="flex:1">${_unlockFold('a' + level, u.actions.length, 'action', aBody)}</div></div>`;
   }
 
@@ -24592,7 +24593,7 @@ const SttDB = (() => {
             <option value=""${lv.changeType === '' ? ' selected' : ''}>(no change)</option><option value="MegaCity"${lv.changeType === 'MegaCity' ? ' selected' : ''}>MegaCity</option></select></div>` : ''}
         ${stt.type === 'Main' ? `<div class="hexdb-row"><span class="hexdb-label" title="Quest id for this level (reserved: the game ignores it for now)">Special</span>
           <input class="hexdb-input" type="text" data-lv="${i}" data-f="special" value="${_esc(lv.special)}" placeholder="quest id (reserved)"></div>` : ''}
-        ${_unlockInfo(i + 1)}
+        ${_unlockInfo(i + 1, stt.type !== 'Settlement')}
       </div></div>`;
   }
 
@@ -24619,7 +24620,7 @@ const SttDB = (() => {
       </div>
       <div class="hexdb-section-hdr" data-sec="levels">${collapsed('levels')} LEVELS (${stt.levels.length} of ${stt.maxLevel})</div>
       <div class="hexdb-section-body" data-sec="levels" style="display:${bodyDisplay('levels')}">
-        ${_unlockFilterRow()}
+        ${stt.type !== 'Settlement' ? _unlockFilterRow() : ''}
         <div class="level-cards">${stt.levels.map((_, i) => _levelCard(stt, i)).join('')}</div>
         <button class="hexdb-res-add" data-act="level-add"${more ? '' : ' disabled title="Raise Max Level first"'}>+ Add Level</button>
       </div>
