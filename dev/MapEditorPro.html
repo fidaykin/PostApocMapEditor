@@ -657,6 +657,8 @@ body:not(.mode-map) #statusbar { display: none; }
   width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated;
 }
 .sprite-picker-thumb span { font-size: 9px; color: var(--muted); word-break: break-all; text-align: center; }
+.sprite-picker-thumb .no-file-mark { color: var(--warn, #e0a030); font-size: 9px; font-weight: 600; }
+.sprite-picker-thumb.no-file { border-style: dashed; border-color: var(--warn, #e0a030); }
 .btn { padding: 7px 18px; border-radius: 4px; border: none; cursor: pointer; font-size: 13px; }
 .btn-primary { background: var(--accent); color: #000; }
 .btn-danger  { background: var(--danger); color: #fff; }
@@ -842,7 +844,10 @@ body.mode-common #hexdb-main    { display: none; }
 body.mode-common #common-main   { display: block; }
 body.mode-settlements #main             { display: none; }
 body.mode-settlements #hexdb-main       { display: none; }
-body.mode-settlements #settlements-main { display: grid; }
+body.mode-settlements #settlements-main { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#sts-section { grid-column: 2; grid-row: 1; max-height: 56vh; overflow-y: auto; border-bottom: 1px solid var(--border); background: var(--bg); }
+#settlements-main > #stt-left { grid-column: 1; grid-row: 1 / span 2; }   /* the list keeps the full height */
+#settlements-main > #stt-right { grid-column: 2; grid-row: 2; }
 #hexdb-main       { display: none; }
 #buildings-main   { display: none; }
 #settlements-main { display: none; }
@@ -1170,7 +1175,51 @@ body.mode-common #map-io    { display: none; }
 .hexdb-input:disabled, .hexdb-select:disabled {
   opacity: 0.35; background: var(--border); cursor: not-allowed;
 }
-.hexdb-input.error { border-color: #e55 !important; }
+.idfield-invalid { border-color: #e55 !important; }
+.idfield-hint { font-size: 11px; display: block; }
+.idfield-hint:empty { display: none; }
+#sts-panel{padding:14px 16px;color:var(--text)}
+.sts-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#sts-panel h2{margin:0;font-size:16px}
+.sts-tag{padding:2px 10px;border-radius:10px;background:#1f3b4d;color:#4fc3f7;font-size:12px}
+.sts-grow{flex:1 1 0;min-width:0}
+.sts-lead{max-width:940px;margin:6px 0 10px}
+.sts-cols{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
+.sts-block{flex:1 1 380px;min-width:0;border:1px solid var(--border);border-radius:6px;padding:14px;background:var(--panel)}
+.sts-block h3{margin:0 0 6px;font-size:15px} .sts-block h3 small{font-weight:400;color:#8b93a3;font-size:12px;margin-left:6px}
+.sts-default-row{display:flex;align-items:center;gap:12px}
+.sts-default-row .sts-default{width:100%;box-sizing:border-box}
+.sts-head,.sts-row{display:grid;grid-template-columns:64px 64px minmax(0,1fr) 28px;gap:8px;align-items:center}
+.sts-head{color:#8b93a3;font-size:11px;padding:0 0 4px} .sts-row{padding:6px 0;border-top:1px solid var(--border)}
+.sts-to{color:#8b93a3} .sts-spr{display:flex;align-items:center;gap:8px;min-width:0} .sts-sprite{flex:1;min-width:0}
+.sts-del{background:none;border:0;color:#8b93a3;cursor:pointer} .sts-from{width:100%;box-sizing:border-box}
+.sts-add{margin-top:6px;width:100%;padding:6px;border-radius:4px;border:1px dashed var(--border);background:none;color:#8b93a3;cursor:pointer}
+.sts-img{width:32px;height:32px;object-fit:contain;background:var(--bg);border-radius:3px;flex-shrink:0}
+.sts-img-lg{width:64px;height:64px;border-radius:4px} .sts-img-sm{width:28px;height:28px;vertical-align:middle}
+.sts-sub{margin:12px 0 6px;color:#8b93a3;font-size:11px;letter-spacing:.5px;text-transform:uppercase}
+.sts-hint{color:#8b93a3;font-size:12px;margin:4px 0} .sts-warn{color:#f0a030;font-size:12px}
+.sts-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sts-chip{border:1px solid var(--border);border-radius:12px;padding:3px 10px;font-size:12px;color:#8b93a3;cursor:pointer}
+.sts-chip.on{border-color:#4fc3f7;background:#1f3b4d;color:#4fc3f7}
+.sts-pvs{display:flex;flex-wrap:wrap;gap:10px} .sts-pv{width:92px;text-align:center;font-size:12px}
+.sts-tray{margin-top:0;border:1px solid var(--border);border-radius:6px;padding:12px;background:var(--panel)}
+.sts-reserved{border-style:dashed;border-color:#5a4a10}
+.sts-field{display:flex;align-items:center;gap:10px;color:#8b93a3}
+.sts-pool{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sts-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;width:110px;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;font-size:11px}
+.sts-thumb .sts-img{width:64px;height:64px} .sts-thumb span{overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.sts-upload:disabled{opacity:.5;cursor:not-allowed}
+#sts-panel input[type=text],#sts-panel input[type=number],#sts-panel select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:4px;font-size:13px}
+#sts-panel input:focus,#sts-panel select:focus{outline:none;border-color:var(--accent)}
+#sts-panel button{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 12px;border-radius:4px;font-size:13px;cursor:pointer}
+#sts-panel button:hover:not(:disabled){border-color:var(--accent)}
+#sts-panel .sts-publish{background:#2e7d5b;border-color:#2e7d5b;color:#fff;font-weight:600}
+#sts-panel .sts-add{background:none;border-style:dashed;width:100%}
+#sts-panel .sts-del{background:none;border:0;padding:0}
+#sts-panel .sts-thumb{width:110px;padding:6px}
+.idfield-warn { border-color: #f0a030 !important; }
+.idfield-warn + .idfield-hint { color: #f0a030; }
+.idfield-invalid + .idfield-hint { color: #e57373; }
 .hexdb-checkbox-row { display: flex; align-items: center; gap: 8px; }
 .hexdb-checkbox-row label { font-size: 12px; color: var(--muted); }
 .hexdb-roads { display: flex; flex-direction: column; gap: 6px; }
@@ -1644,7 +1693,7 @@ body.mode-common #map-io    { display: none; }
       <span style="color:#888;font-size:11px;margin-left:10px">Common:</span>
       <label style="font-size:11px;color:#aaa;margin-left:4px" title="Gold cost per physical tap (applies to all tiles)">💰/tap</label>
       <input id="common-gold-per-tap" type="number" min="1" max="10000" step="1" value="10"
-             title="Gold cost per tap (common.goldPerTap) — saved to hex_database.json"
+             title="Gold cost per tap (applies to all tiles). Common setting: published with Publish → Publish Common Data (common_settings.json); older builds read the copy kept in hex_database.json"
              style="width:52px;background:#111;border:1px solid #444;color:#e8cc10;font-size:11px;padding:2px 4px;border-radius:3px;text-align:center"
              oninput="HexDB.setCommonGoldPerTap(parseInt(this.value)||10)">
     </div>
@@ -1655,12 +1704,6 @@ body.mode-common #map-io    { display: none; }
               style="display:none" title="Create an entry in this package from an existing tile or building of another package (postapoc by default)">+ Reskin</button>
       <button class="hexdb-tool-btn" onclick="BldDB.triggerLoad()">📂 Load DB</button>
       <button class="hexdb-tool-btn" onclick="BldDB.save()">💾 Save DB</button>
-      <span style="color:#888;font-size:11px;margin-left:10px">Common:</span>
-      <label style="font-size:11px;color:#aaa;margin-left:4px" title="Gold cost per physical tap (applies to all tiles)">💰/tap</label>
-      <input id="bld-common-gold-per-tap" type="number" min="1" max="10000" step="1" value="10"
-             title="Gold cost per tap (common.goldPerTap) — saved to hex_database.json"
-             style="width:52px;background:#111;border:1px solid #444;color:#e8cc10;font-size:11px;padding:2px 4px;border-radius:3px;text-align:center"
-             oninput="HexDB.setCommonGoldPerTap(parseInt(this.value)||10)">
     </div>
     <div id="stt-tools">
       <button class="hexdb-tool-btn" onclick="SttDB.add()">+ Add Settlement</button>
@@ -2446,6 +2489,9 @@ body.mode-common #map-io    { display: none; }
   <!-- ── Settlements Main ───────────────────────────────────────── -->
   <div id="settlements-main">
 
+    <!-- Settlement Sprites (Common): always first, above the list -->
+    <div id="sts-section"></div>
+
     <!-- Left panel: list + filters -->
     <div id="stt-left">
       <div id="stt-filters">
@@ -2486,7 +2532,7 @@ body.mode-common #map-io    { display: none; }
     <div class="status-item"><span>Map: </span><span id="st-size">450 × 450</span></div>
     <div class="status-item" id="st-layers" role="status" aria-live="polite" title="Layers that are hidden or locked (Layers panel, left palette)" style="color:var(--accent)"></div>
     <div class="status-item" style="margin-left:auto;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span>File: </span><span id="map-file-label">—</span></div>
-    <div class="status-item" id="version-label" style="color:var(--muted)">DEV</div>
+    <div class="status-item" id="version-label" onclick="App.copyVersion()" title="Click to copy the editor version" style="color:var(--muted);cursor:pointer">DEV</div>
   </div>
 
 </div>
@@ -2871,8 +2917,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.11.24";
-const COMMIT  = "665404ff";
+const VERSION = "2026.12.08";
+const COMMIT  = "3ee9e607";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -7976,7 +8022,7 @@ const Tools = (() => {
     return recs.find(h => (h.package || 'postapoc') === 'postapoc') || recs[0] || null;
   }
   // What placing `bldId` on (col,row) would destroy, or null. terrainId/toId: a forest or rocks tile is really replaced by
-  // the ground its Hex DB record says it turns into when destroyed (destroyTransformTo, else Plains_1).
+  // the ground its Hex DB record says it turns into when destroyed (destroyTransformTo, else Plain_1).
   function _objReplaceInfo(col, row, bldId) {
     const old = objectsData[col + ',' + row];
     if (old === bldId) return null;
@@ -7987,7 +8033,7 @@ const Tools = (() => {
       const id = mapData[row * MAP_WIDTH + col], rec = _hexRecOf(id);
       if (rec && _REPLACE_TERRAIN_TYPES.has(rec.type)) {
         terrainId = id;
-        toId = rec.destroyTransformTo && Terrain.byHexId(rec.destroyTransformTo) ? rec.destroyTransformTo : 'Plains_1';
+        toId = rec.destroyTransformTo && Terrain.byHexId(rec.destroyTransformTo) ? rec.destroyTransformTo : 'Plain_1';
         labels.push(id + ' -> ' + toId);
       }
     }
@@ -9725,8 +9771,9 @@ const SyncMerge = (() => {
   // One copy per package+id (entries without an id are passed through). Which copy stays: one that differs from the
   // stored sync base of its package (a local edit is never discarded; the last such copy), else the last copy (the
   // package's own merge and addEntries append, so the last copy is the package DB's one). The kept copy takes the
-  // position of the first occurrence. Returns { list, merged } (merged = copies removed).
-  function dedupe(list, kind) {
+  // position of the first occurrence. migrate (optional) returns a migrated copy of a base entry list, so a base stored
+  // by an older editor compares equal to the migrated local copy. Returns { list, merged } (merged = copies removed).
+  function dedupe(list, kind, migrate) {
     const groups = new Map();
     (list || []).forEach((e, i) => {
       if (!e || !e.id) return;
@@ -9744,7 +9791,8 @@ const SyncMerge = (() => {
         const all = kind ? loadBase(kind) : {};
         for (const entries of Object.values(all)) for (const b of (Array.isArray(entries) ? entries : [])) if (b && b.id) bases.set(keyOf(b), b);
       }
-      const b = bases.get(k);
+      let b = bases.get(k);
+      if (b && migrate) b = migrate([b])[0];
       const edited = b ? idx.filter(i => !same(list[i], b)) : [];
       const keep = edited.length ? edited[edited.length - 1] : idx[idx.length - 1];
       put.set(idx[0], list[keep]);
@@ -9870,7 +9918,11 @@ const GitHubSync = (() => {
   }
 
   async function _listFolder(path) {
-    const res = await fetch(`${GH_API}/${_ghPath(path)}?ref=${BRANCH}`);
+    // With an access link the listing is authenticated: anonymous requests share the 60 an hour of the IP address and answered 403
+    // for the whole network once spent (Content Manager and Pick Sprite stayed empty with a valid link).
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (getPAT()) headers['Authorization'] = `Bearer ${getPAT()}`;
+    const res = await fetch(`${GH_API}/${_ghPath(path)}?ref=${BRANCH}`, { headers });
     if (res.status === 404) return [];
     if (!res.ok) throw new Error(`GitHub LIST ${path}: ${res.status}`);
     return await res.json(); // [{name, sha, size, download_url, ...}]
@@ -9971,7 +10023,9 @@ const GitHubSync = (() => {
   function _cmSpriteUsers(pkg, bare) {
     const hex = typeof HexDB !== 'undefined' ? HexDB.getData().hexes.filter(h => h.package === pkg && h.spriteName === bare).map(h => h.id || h.spriteName) : [];
     const bld = typeof BldDB !== 'undefined' ? BldDB.getAll().filter(b => b.package === pkg && b.spriteName === bare).map(b => b.id || b.spriteName) : [];
-    return [...hex, ...bld];
+    // Actions are Common (D-47): no .package field, checked regardless of pkg.
+    const act = pkg === 'postapoc' && typeof ActionsDB !== 'undefined' ? ActionsDB.getAll().filter(a => a.spriteName === bare).map(a => a.id || a.spriteName) : [];
+    return [...hex, ...bld, ...act];
   }
 
   // pkg: the package whose folder is listed (packages/<pkg>/sprites/<category>/<name>). The default package also keeps a compat
@@ -10033,7 +10087,15 @@ const GitHubSync = (() => {
       const file = input.files[0]; if (!file) return;
       try {
         // ghPath is one of _CM_DB_FILES, all at the repo ROOT: none of them is covered by a package manifest.
-        await _putText(ghPath, await file.text(), `upload: ${ghPath}`);
+        const text = await file.text();
+        if (ghPath === 'hex_database.json') {   // a base hex write like any other: the roads level is never lowered
+          let data;
+          try { data = _parseHexDb(text); }
+          catch (e) { throw new Error(`${file.name} cannot be uploaded as ${ghPath}: ${e.message}. Nothing was published.`); }
+          assertCompleteRoadsData(data);
+          await assertRoadsNotLowered('postapoc', RoadPerms.fileLevel(data), true);
+        }
+        await _putText(ghPath, text, `upload: ${ghPath}`);
         UI.toast(`✅ Uploaded ${ghPath}`);
         openContentManager();
       } catch(e) { UI.toast('❌ ' + e.message); }
@@ -10136,7 +10198,9 @@ const GitHubSync = (() => {
   // ask for the raw media type then.
   async function _readRepoBytes(path) {
     const url = `${GH_API}/${_ghPath(path)}?ref=${BRANCH}`;
-    const headers = { 'Authorization': `Bearer ${getPAT()}`, 'Accept': 'application/vnd.github+json' };
+    // Without a token the read is anonymous (the publish confirms read the roads level before anyone is asked for one).
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    if (getPAT()) headers['Authorization'] = `Bearer ${getPAT()}`;
     const res = await fetch(url, { cache: 'no-store', headers });
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`GitHub GET ${path}: ${res.status}`);
@@ -10452,21 +10516,75 @@ const GitHubSync = (() => {
   }
 
   // opts.skipManifest: the caller runs several publishes and does ONE refreshBaseManifestSafely() at the end.
-  // Roads V1 gate: throws (so _withPublishBtn reports it) BEFORE the first write. Only auto-fixable problems (duplicate ids)
-  // offer "Fix and continue". Mode off never blocks. Returns the warnings.
+  // ── Roads downgrade guard: no hex write may lower the published roads level (RoadPerms.fileLevel), and there is no way in
+  // the UI to lower it. Closed by default: a published file that cannot be read or parsed stops the write (404 = none).
+  function _parseHexDb(text) {
+    const data = JSON.parse(text);
+    if (!data || !Array.isArray(data.hexes)) throw new Error('not a hex database (no "hexes" array)');
+    return data;
+  }
+  const _unchecked = (path, e) => new Error(`Roads data: could not check ${path} on the server (${e && e.message}). Nothing was published.`);
+  function publishedRoadsLevel(path, bytes) {
+    try { return RoadPerms.fileLevel(_parseHexDb(new TextDecoder().decode(bytes))); }
+    catch (e) { throw _unchecked(path, e); }
+  }
+  // Level of what is published for pkg, read live (Contents API, not Pages); null = nothing published. The base package
+  // lives in two files: the higher level counts.
+  async function serverRoadsLevel(pkg) {
+    const paths = pkg === 'postapoc' ? ['hex_database.json', 'packages/postapoc/hex_database.json'] : [`packages/${pkg}/hex_database.json`];
+    const levels = await Promise.all(paths.map(async path => {
+      let bytes;
+      try { bytes = await _readRepoBytes(path); }
+      catch (e) { throw _unchecked(path, e); }
+      return bytes ? publishedRoadsLevel(path, bytes) : null;
+    }));
+    const found = levels.filter(l => l !== null);
+    return found.length ? Math.max(...found) : null;
+  }
+  // asFile: the refused thing is a file written as it is (ZIP import, upload), so the browser's mode alone changes nothing.
+  // A refusal means the server has lists (level >= 1): the advice is Pull from server, never Backfill's default lists.
+  function assertLevelKept(pkg, server, mine, asFile) {
+    if (server === null || mine >= server) return;
+    const names = RoadPerms.LEVEL_NAMES;
+    const pull = `Pull from server on the PACKAGES tab for "${pkg}" first (it replaces this browser's local records of that package)`;
+    const todo = asFile
+      ? `The file has to be exported again with "Roads data" set to ${names[server]} (HEX DB). Before that export, use ${pull}.`
+      : `Use ${pull}, then switch "Roads data" to ${names[server]} in HEX DB.`;
+    throw new Error(`Roads data: "${pkg}" on the server is ${names[server]}, ${asFile ? 'this file is' : 'this publish would write'} ${names[mine]}. Nothing was published. ${todo} ${RoadPerms.BACKFILL_ONLY}`);
+  }
+  // Returns the published level (null = nothing published).
+  async function assertRoadsNotLowered(pkg, level = RoadPerms.modeLevel(RoadPerms.writeMode()), asFile = false) {
+    const server = await serverRoadsLevel(pkg);
+    assertLevelKept(pkg, server, level, asFile);
+    return server;
+  }
+  // For a hex file written as it is (ZIP import, Content Manager upload) rather than exported in the browser's mode:
+  // an active file (roadsSchema) needs a list on every record.
+  function assertCompleteRoadsData(data) {
+    if (RoadPerms.fileLevel(data) < 2) return;
+    const unset = data.hexes.filter(h => !Array.isArray(h && h.allowedRoads));
+    if (unset.length) throw new Error(`Roads data: the file has roadsSchema but ${unset.length} record(s) have no allowedRoads list (${unset.slice(0, 3).map(h => h && h.id).join(', ')}). Nothing was published.`);
+  }
+
+  // Roads V1 gate: throws (so _withPublishBtn reports it) BEFORE the first write: first the downgrade guard, then the
+  // data checks. Only auto-fixable problems (duplicate ids) offer "Fix and continue". The data checks never block in mode
+  // off. Returns the warnings.
   async function roadsGate(pkg) {
+    const server = await assertRoadsNotLowered(pkg);
     let g = RoadPerms.gate({ pkg });
     if (g.errors.length && g.errors.every(e => e.fix === 'dedupe')) {
       const ok = await UI.confirm('Road permissions', `${g.errors.length} tile(s) list the same road id twice.`, g.errors.slice(0, 10).map(e => e.message).join('\n'), 'Fix and continue');
       if (ok) { HexDB.fixRoadDuplicates(pkg); g = RoadPerms.gate({ pkg }); }
     }
-    if (!g.ok) throw new Error(RoadPerms.gateMessage(g));
+    if (!g.ok) throw new Error(RoadPerms.gateMessage(g, pkg, server));
     return g.warnings;
   }
 
+  // opts.onBlocked: called when the roads gate stopped the publish before any write (a multi-part publish then stops too).
   async function publishHexDbOnly(opts) {
     return _withPublishBtn('Publish HexDB', async () => {
-      await roadsGate('postapoc');
+      try { await roadsGate('postapoc'); }
+      catch (e) { if (opts && opts.onBlocked) opts.onBlocked(); throw e; }
       UI.progress(10, 'Publishing hex_database.json…');
       const all = HexDB.getData();
       const hexes = (all.hexes || []).filter(_isBaseEntry);
@@ -10600,6 +10718,7 @@ const GitHubSync = (() => {
       const files = [
         { path: 'upgrade_database.json', text: UpgDB.getJson() },
         { path: 'actions.json',          text: ActionsDB.getJson() },
+        { path: 'settlement_sprites.json', text: SettlementSpritesDB.getJson() },
         { path: 'common_settings.json',  text: CommonDB.export() },
         { path: 'localization.json',     text: JSON.stringify(LocalizationKeys.getExportData(), null, 2) },
       ];
@@ -10617,7 +10736,11 @@ const GitHubSync = (() => {
       let n = 0;
       for (const f of todo) {
         UI.progress(Math.round(100 * n / todo.length), `Writing ${f.path}…`);
-        try { await _putText(f.path, f.text, `publish: ${f.path}`); n++; }
+        try {
+          await _putText(f.path, f.text, `publish: ${f.path}`); n++;
+          if (f.path === 'settlement_sprites.json') { try { SettlementSpritesDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] settlement sprites base not updated:', e.message); } }
+          if (f.path === 'actions.json') { try { ActionsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] actions base not updated:', e.message); } }
+        }
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
       }
       UI.progressDone(`✅ ${n} shared file(s) published`);
@@ -10759,7 +10882,25 @@ const GitHubSync = (() => {
     if (!res.ok) throw new Error(`actions.json not found (${res.status})`);
     const data = await res.json();
     if (!Array.isArray(data?.actions)) return;
-    ActionsDB.load(JSON.stringify(data));
+    ActionsDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload (1an60e000z2)
+  }
+
+  // settlement_sprites.json: 404 (not yet published) is expected and silent.
+  // common_settings.json -> CommonDB, so a publish keeps what the file has (404: nothing to keep).
+  async function loadCommonSettingsFromServer() {
+    const res = await fetch(`${BASE_URL}/common_settings.json?_=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`common_settings.json (${res.status})`);
+    CommonDB.load(await res.text());
+  }
+
+  async function loadSettlementSpritesFromServer() {
+    const res = await fetch(`${BASE_URL}/settlement_sprites.json?_=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`settlement_sprites.json (${res.status})`);
+    const data = await res.json();
+    if (!data || typeof data !== 'object') return;
+    SettlementSpritesDB.mergeFromServer(data);
   }
 
   // JSON from the published site; null on 404 (a brand-new package has no database files yet).
@@ -10869,7 +11010,7 @@ const GitHubSync = (() => {
   // ── Content Manager ──────────────────────────────────────────
   const _CM_DB_FILES = [
     'hex_database.json', 'building_database.json', 'upgrade_database.json',
-    'actions.json', 'common_settings.json', 'localization.json',
+    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json',
   ];
 
   function _fmtSize(bytes) {
@@ -10887,9 +11028,11 @@ const GitHubSync = (() => {
       // default package (it also writes the compat copy and refreshes its manifest), so it is offered only there; delete works on any.
       const cmPkg = typeof Packages !== 'undefined' ? (Packages.getActive() || 'postapoc') : 'postapoc';
       const cmOwn = cmPkg === 'postapoc';
-      const [hexFiles, bldFiles, mapList] = await Promise.all([
+      const [hexFiles, bldFiles, actionFiles, mapList] = await Promise.all([
         _listFolder(`packages/${cmPkg}/sprites/hex`),
         _listFolder(`packages/${cmPkg}/sprites/buildings`),
+        // Actions are Common (D-47): one shared pool under the default package, independent of the active one.
+        _listFolder('packages/postapoc/sprites/actions'),
         (isPATConfigured() ? _getMapListFresh() : fetch(`${BASE_URL}/maps/map_list.json?_=${Date.now()}`).then(r => r.ok ? r.json() : {maps:[]}))
           .catch(() => ({maps:[]})),
       ]);
@@ -10902,7 +11045,7 @@ const GitHubSync = (() => {
         } catch { return {name, ok: false, size: null}; }
       }));
 
-      const totalSize = [...hexFiles, ...bldFiles].reduce((s, f) => s + (f.size || 0), 0);
+      const totalSize = [...hexFiles, ...bldFiles, ...actionFiles].reduce((s, f) => s + (f.size || 0), 0);
       const authed = isPATConfigured();
       const authedOwn = authed && cmOwn;   // maps, databases and upload stay with the default package
       const e = _escHtml;
@@ -10910,13 +11053,15 @@ const GitHubSync = (() => {
 
       const spriteCard = (f, cat) => {
         const nameNoExt = f.name.replace(/\.png$/i, '');
+        // Actions are Common (D-47): always the default package's shared pool, never the active one.
+        const pkg = cat === 'actions' ? 'postapoc' : cmPkg;
         return `<div class="cm-file" data-cm-id="sprite-${e(cat)}-${e(f.name)}" title="${e(f.name)}\n${_fmtSize(f.size)}">
           <img src="${e(f.download_url)}" class="cm-thumb" onerror="this.style.display='none'">
           <div class="cm-fname">${e(nameNoExt)}</div>
           <div class="cm-fsize">${_fmtSize(f.size)}</div>
           <div class="cm-file-actions">
             <button class="cm-btn" onclick="GitHubSync._cmDownload('${sq(f.download_url)}','${sq(f.name)}')" title="Download">↓</button>
-            ${authed ? `<button class="cm-btn cm-btn-del" onclick="GitHubSync._cmDeleteSprite('${sq(cmPkg)}','${sq(cat)}','${sq(f.name)}')" title="Delete">✕</button>` : ''}
+            ${authed ? `<button class="cm-btn cm-btn-del" onclick="GitHubSync._cmDeleteSprite('${sq(pkg)}','${sq(cat)}','${sq(f.name)}')" title="Delete">✕</button>` : ''}
           </div>
         </div>`;
       };
@@ -10933,6 +11078,12 @@ const GitHubSync = (() => {
             ${authedOwn ? `<button class="cm-btn cm-btn-up" onclick="GitHubSync._cmUploadSprite('buildings')">+ Upload</button>` : ''}
           </div>
           <div class="cm-file-grid">${bldFiles.map(f => spriteCard(f, 'buildings')).join('')}</div>
+        </div>
+        <div class="cm-section">
+          <div class="cm-section-title">🎯 Sprites / actions <span class="cm-badge">${actionFiles.length}</span>
+            ${authed ? `<button class="cm-btn cm-btn-up" onclick="GitHubSync._cmUploadSprite('actions')">+ Upload</button>` : ''}
+          </div>
+          <div class="cm-file-grid">${actionFiles.map(f => spriteCard(f, 'actions')).join('')}</div>
         </div>
         <div class="cm-section">
           <div class="cm-section-title">🗺 Maps <span class="cm-badge">${(mapList.maps||[]).length}</span></div>
@@ -11009,14 +11160,14 @@ const GitHubSync = (() => {
     isPATConfigured, getPAT, setPAT, validatePAT,
     openPATSettings, _onValidateClick,
     TERRAIN_SPRITE_SETS, terrainSpriteProblem, uploadTerrainSprites, sha256Hex, _readRepoBytes, buildManifest, manifestRegistryFields, publishManifest, refreshBaseManifest, refreshBaseManifestSafely, _manifestPathProblem, _semParse, _semCmp, _bumpPatch, _missingNote,
-    _putText, _putBinary, _putContents, _encodeText, _encodeBlob, _listFolder, _snapshotFile, _fileSha, _removeFile, _restoreFile, _withPublishBtn, roadsGate, BASE_URL, readRepoFile, readRepoJson, atlasStatus, requestAtlasRebuild,
+    _putText, _putBinary, _putContents, _encodeText, _encodeBlob, _listFolder, _snapshotFile, _fileSha, _removeFile, _restoreFile, _withPublishBtn, roadsGate, serverRoadsLevel, assertRoadsNotLowered, assertLevelKept, publishedRoadsLevel, assertCompleteRoadsData, BASE_URL, readRepoFile, readRepoJson, atlasStatus, requestAtlasRebuild,
     _cmDownload, _cmUploadSprite, _cmUploadDb, _cmDeleteSprite, _cmDeleteMap, _cmSetAutoLoadMap,
     get lastMapName() { return _lastMapName; },
     set lastMapName(v) { _lastMapName = v; localStorage.setItem('ghLastMapName', v); },
     togglePublishDropdown, publishHexDbOnly, publishAllSprites, cleanGhostSprites,
     publishBuildingsDb, publishUpgradeDb, publishCommonDb, publishCommon, publish, publishLoc, publishMap,
     pushSprite, listSpriteFiles, fetchSpriteDataUrl,
-    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, syncContentFromServer,
+    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
     openMapsPopover, closeMapsPopover, _loadMap,
     openContentManager, closeContentManager,
   };
@@ -11035,6 +11186,7 @@ const UI = (() => {
   let _confirmCallback = null;
   let _spritePickerCallback = null;
   let _spritePickerOpts = {};
+  let _spritePickerGen = 0;
 
   function init() {
     // Confirm modal OK button
@@ -11873,9 +12025,20 @@ const UI = (() => {
     const img = document.createElement('img');
     img.src = imgSrc;
     img.alt = name;
-    img.onerror = () => { img.style.opacity = '0.3'; };
     const lbl = document.createElement('span');
     lbl.textContent = name;
+    // A name the database references but whose file is not there (typo, not uploaded yet) shows a "no file" mark instead of
+    // a broken icon (ClickUp 1an60e000ru). It stays selectable: the picker also lists names so they can be re-used.
+    img.onerror = () => {
+      img.style.opacity = '0.3';
+      if (thumb.classList.contains('no-file')) return;
+      thumb.classList.add('no-file');
+      thumb.title = `No file named "${name}" was found for this sprite`;
+      const mark = document.createElement('span');
+      mark.className = 'no-file-mark';
+      mark.textContent = 'no file';
+      thumb.insertBefore(mark, lbl.nextSibling);
+    };
     thumb.appendChild(img);
     thumb.appendChild(lbl);
     if (isCustom && onDelete) {
@@ -11897,7 +12060,7 @@ const UI = (() => {
 
   async function showSpritePicker(onSelect, opts = {}) {
     const folder    = opts.folder || 'packages/postapoc/sprites/hex';
-    const category  = folder.includes('buildings') ? 'buildings' : 'hex';
+    const category  = folder.includes('actions') ? 'actions' : folder.includes('buildings') ? 'buildings' : 'hex';
     const dbSprites = opts.getSprites ? opts.getSprites() : HexDB.getAll().map(h => h.spriteName).filter(Boolean);
     const authed    = GitHubSync.isPATConfigured();
 
@@ -11906,6 +12069,10 @@ const UI = (() => {
     const grid = document.getElementById('sprite-picker-grid');
     grid.innerHTML = '';
     const shown = new Set();
+    // A double/triple-tap on the picker's trigger starts another call before this one's awaits below resolve. Only the
+    // newest call may still append to `grid` past an await — an older one finds its token stale and stops, so its
+    // GitHub listing (the slowest step) can never land duplicate thumbs on top of a newer call's already-rendered grid.
+    const myGen = ++_spritePickerGen;
 
     // Build SpriteStore cache map once for fast lookup
     let cacheMap = {}, cacheOwner = {};
@@ -11914,6 +12081,7 @@ const UI = (() => {
       cacheMap   = Object.fromEntries(cached.map(e => [e.name, e.dataUrl]));
       cacheOwner = Object.fromEntries(cached.map(e => [e.name, e.package || 'postapoc']));
     } catch(e) { /* IndexedDB unavailable */ }
+    if (myGen !== _spritePickerGen) return;
 
     // 1. DB-referenced sprites — use cached dataUrl when available, fall back to server
     [...new Set(dbSprites)].forEach(name => {
@@ -11935,6 +12103,7 @@ const UI = (() => {
     if (authed && !opts.packageOnly) {
       try {
         const ghFiles = await GitHubSync.listSpriteFiles(category);
+        if (myGen !== _spritePickerGen) return;
         ghFiles.forEach(({ name, url }) => {
           if (shown.has(name)) return;
           shown.add(name);
@@ -12043,8 +12212,12 @@ const UI = (() => {
   }
 
   async function _runSpriteUpload(files) {
-    const pkg = (typeof Packages !== 'undefined') ? Packages.getActive() : 'postapoc';
-    const uploadCategory = (_spritePickerOpts.folder || '').includes('buildings') ? 'buildings' : 'hex';
+    const uploadFolder = _spritePickerOpts.folder || '';
+    const uploadCategory = uploadFolder.includes('actions') ? 'actions' : uploadFolder.includes('buildings') ? 'buildings' : 'hex';
+    // Actions are Common (D-47): their icons live in one shared pool under the default package, whatever package is active.
+    // Taking the active one stored them in that package and never pushed them (1an60e0010v).
+    const pkg = uploadCategory === 'actions' ? 'postapoc'
+      : (typeof Packages !== 'undefined') ? Packages.getActive() : 'postapoc';
     let ok = 0, skipped = 0;
     const pushes = [];   // server pushes to the shared pool; ONE manifest refresh once they all finished
     for (const rawFile of files) {
@@ -12075,7 +12248,14 @@ const UI = (() => {
       showSpritePicker(_spritePickerCallback, _spritePickerOpts);
     }
     // The pushed sprites changed manifest-covered files: refresh the base manifest once, after the last push.
-    if (pushes.length && (await Promise.all(pushes)).some(Boolean)) await GitHubSync.refreshBaseManifestSafely(true);
+    if (pushes.length) {
+      const results = await Promise.all(pushes);
+      // A sprite that stays in this browser is invisible to the game (404 on the content server, default icon): say so.
+      const failed = results.filter(r => !r).length;
+      if (failed) UI.toast(`⚠ ${failed} sprite(s) are NOT on the server, only in this browser: the game cannot download them. ` +
+        (GitHubSync.isPATConfigured() ? 'The upload to GitHub failed, try again.' : 'Open your access link and upload again.'), { sticky: true });
+      if (results.some(Boolean)) await GitHubSync.refreshBaseManifestSafely(true);
+    }
   }
 
   function toast(msg, opts = {}) {
@@ -15197,6 +15377,7 @@ const Packages = (() => {
       out.dependencies = deps;
     }
     if (typeof d.autoUnlock === 'boolean') out.autoUnlock = d.autoUnlock;   // registry-level flag the game client reads
+    if (typeof d.fallbackPackage === 'string') out.fallbackPackage = d.fallbackPackage;   // keep an explicit clear ('') too
     return out;
   }
 
@@ -15226,9 +15407,10 @@ const Packages = (() => {
       description: loc.description !== undefined ? loc.description : (base.description || ''),
       dependencies: (loc.dependencies !== undefined ? loc.dependencies : (base.dependencies || [])).slice(),
       autoUnlock: loc.autoUnlock !== undefined ? loc.autoUnlock : base.autoUnlock === true,
+      fallbackPackage: loc.fallbackPackage !== undefined ? loc.fallbackPackage : (base.fallbackPackage || ''),
     };
   }
-  function getDetails(id) { const e = getEntry(id); return e ? _effective(e) : { description: '', dependencies: [], autoUnlock: false }; }
+  function getDetails(id) { const e = getEntry(id); return e ? _effective(e) : { description: '', dependencies: [], autoUnlock: false, fallbackPackage: '' }; }
   function getDependencies(id) { return getDetails(id).dependencies; }
   const _depId = s => { const p = parseDependency(s); return p ? p.id : null; };
 
@@ -15303,10 +15485,22 @@ const Packages = (() => {
 
   function _validate(id, d, list, serverOnly) {
     const errors = [], warnings = [];
-    const out = { ok: false, errors, warnings, description: undefined, dependencies: undefined, autoUnlock: undefined };
+    const out = { ok: false, errors, warnings, description: undefined, dependencies: undefined, autoUnlock: undefined, fallbackPackage: undefined };
     if (d && d.autoUnlock !== undefined) {
       if (typeof d.autoUnlock !== 'boolean') errors.push('Install by default must be true or false.');
       else out.autoUnlock = d.autoUnlock;
+    }
+    if (d && d.fallbackPackage !== undefined) {
+      const fb = (d.fallbackPackage || '').trim();
+      if (fb) {
+        if (!_ID_RE.test(fb)) errors.push(`Invalid fallback package id ${JSON.stringify(fb)}: use a lowercase package id.`);
+        else if (fb === id) errors.push('A package cannot be its own fallback.');
+        else if (fb === 'postapoc') errors.push('postapoc is already the built-in fallback; no need to declare it.');
+        else {
+          out.fallbackPackage = fb;
+          if (!(list || []).some(p => p && p.id === fb)) warnings.push(`"${fb}" is not an installed package; it is kept as the fallback.`);
+        }
+      } else out.fallbackPackage = '';
     }
     if (d && d.description !== undefined) {
       if (typeof d.description !== 'string') errors.push('The description must be text.');
@@ -15364,6 +15558,7 @@ const Packages = (() => {
     if (r.description !== undefined) next.description = r.description;
     if (r.dependencies !== undefined) next.dependencies = r.dependencies;
     if (r.autoUnlock !== undefined) next.autoUnlock = r.autoUnlock;
+    if (r.fallbackPackage !== undefined) next.fallbackPackage = r.fallbackPackage;
     _details[id] = next;
     _saveDetails();
     if (e.localOnly) _updateLocalRecord(id, { ...(next.description !== undefined ? { description: next.description } : {}), ...(next.dependencies !== undefined ? { dependencies: next.dependencies.slice() } : {}), ...(next.autoUnlock !== undefined ? { autoUnlock: next.autoUnlock } : {}) });
@@ -15447,6 +15642,16 @@ const Packages = (() => {
     root.appendChild(autoLabel);
     root.appendChild(T('div', 'When on, the game unlocks and downloads this package automatically at launch, like the base game. Takes effect for players after you publish.', { className: 'pkg-det-hint', style: 'font-size:11px;opacity:.7;margin:0 0 8px' }));
 
+    const fallbackLabel = T('label', 'Fallback package (used for art this package is missing, e.g. coastline/roads) ');
+    const fallbackOpts = _registry.filter(p => !p.isDefault && p.id !== id && typeof p.id === 'string');
+    const fallback = T('input', null, { type: 'text', id: 'pkg-det-fallback', value: d.fallbackPackage || '', placeholder: 'e.g. decameroon' });
+    fallback.setAttribute('list', 'pkg-det-fallback-list');
+    fallbackLabel.appendChild(fallback);
+    root.appendChild(fallbackLabel);
+    const fallbackList = T('datalist', null, { id: 'pkg-det-fallback-list' });
+    for (const p of fallbackOpts) fallbackList.appendChild(T('option', null, { value: p.id }));
+    root.appendChild(fallbackList);
+
     root.appendChild(T('label', 'Depends on (other packages; optional version, x.y.z or ^x.y.z)'));
     const parsed = d.dependencies.map(parseDependency).filter(Boolean);
     const known = _registry.filter(p => !p.isDefault && p.id !== id && typeof p.id === 'string');
@@ -15508,7 +15713,7 @@ const Packages = (() => {
           deps.push(range ? `${cb.value}@${range}` : cb.value);
         });
         extra.value.split(/[\s,]+/).filter(Boolean).forEach(s => deps.push(s));
-        const r = validateDetails(id, { description: desc.value, dependencies: deps, autoUnlock: autoCb.checked });
+        const r = validateDetails(id, { description: desc.value, dependencies: deps, autoUnlock: autoCb.checked, fallbackPackage: fallback.value.trim() });
         if (!r.ok) { err.textContent = r.errors.join('\n'); return; }
         // All or nothing: the preview goes first (it can fail on storage), then the details; when the details then fail the
         // previous preview is put back, so a failure never leaves half of the edit behind.
@@ -15517,7 +15722,7 @@ const Packages = (() => {
           if (pending) await SpriteStore.save(PREVIEW_NAME, pending, 'preview', id);
           else if (removed) await SpriteStore.remove(PREVIEW_NAME, id);
         } catch (e2) { err.textContent = `The preview could not be stored (${e2 && e2.message ? e2.message : e2}). Nothing was saved.`; return; }
-        if (!updateDetails(id, { description: desc.value, dependencies: deps, autoUnlock: autoCb.checked })) {
+        if (!updateDetails(id, { description: desc.value, dependencies: deps, autoUnlock: autoCb.checked, fallbackPackage: fallback.value.trim() })) {
           if (pending || removed) {
             try { if (prevPreview) await SpriteStore.save(PREVIEW_NAME, prevPreview, 'preview', id); else await removePreview(id); }
             catch (e3) { console.warn('[Packages] preview rollback failed:', e3 && e3.message); }
@@ -15595,7 +15800,7 @@ const Packages = (() => {
       const JSZip = await _loadJSZip();
       const zip = new JSZip();
       const version = (serverPkg && serverPkg.version) || entry.version || '1.0.0';
-      const { localOnly, serverClaimed, autoUnlock: _au, ...cleanEntry } = entry;   // autoUnlock is registry-only
+      const { localOnly, serverClaimed, autoUnlock: _au, fallbackPackage: _fb, ...cleanEntry } = entry;   // autoUnlock/fallbackPackage are registry-only
       const det = _mergedDetails(id, entry, serverPkg);   // local description/dependencies win
       const previewUrl = await getPreview(id);
       let previewBlob = null;
@@ -16200,18 +16405,37 @@ const Packages = (() => {
     } catch(e) { UI.toast('⚠ Could not request the rebuild: ' + e.message, { ms: 8000 }); }
   }
 
+  // "Roads data" state shown on top of both publish confirms. Returns null (after a toast: open no dialog) when the
+  // downgrade guard would refuse the publish or cannot read the published hex file. Publish checks again before writing.
+  async function _roadStateText(id) {
+    const mine = RoadPerms.modeLevel(RoadPerms.writeMode());
+    let server;
+    try {
+      server = await GitHubSync.serverRoadsLevel(id);
+      GitHubSync.assertLevelKept(id, server, mine);
+    } catch (e) { UI.toast(`❌ ${e.message}`, { ms: 9000 }); return null; }
+    const names = RoadPerms.LEVEL_NAMES;
+    const { set, total } = RoadPerms.coverage(HexDB.getData().hexes.filter(h => (h.package || 'postapoc') === id));
+    return `Roads data: this browser ${names[mine]} · server ${server === null ? 'not published yet' : names[server]} · records with a road list: ${set} of ${total}`
+      + (mine === 0 ? '\nRoad permissions will NOT be published.' : '');
+  }
+
   async function openPublishConfirm(id) {
     if (isDefault(id)) {
       // postapoc: the existing base publish functions (they also write the root copies old game builds read)
+      const roads = await _roadStateText(id);
+      if (roads === null) return;
       let d;
       try { d = await diffAgainstServer(id); }
       catch(e) { return UI.toast('⚠ Could not compare the base package with the server', { detail: e.message, ms: 6000 }); }
       if (!(await _confirmOverServerChanges(id, 'postapoc')).go) return;
       const ok = await UI.confirm('Publish base package',
         'This is the base package: every player and old game build reads it. Publish hex_database.json, building_database.json and the changed sprites?',
-        _formatDiff(d) + _roadWarningsText(id), 'Publish base package');
+        `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish base package');
       if (!ok) return;
-      const a = await GitHubSync.publishHexDbOnly({ skipManifest: true });
+      let blocked = false;
+      const a = await GitHubSync.publishHexDbOnly({ skipManifest: true, onBlocked: () => { blocked = true; } });
+      if (blocked) return;   // the hex part was refused before any write: buildings and sprites stay unpublished too
       const b = await GitHubSync.publishBuildingsDb({ skipManifest: true });
       const c = await GitHubSync.publishAllSprites({ skipManifest: true });
       if (a || b || c) await GitHubSync.refreshBaseManifestSafely(true);   // one refresh (one version bump) for all three
@@ -16225,6 +16449,8 @@ const Packages = (() => {
     }
     const entry = getEntry(id);
     const name  = entry?.name || id;
+    const roads = await _roadStateText(id);
+    if (roads === null) return;
     let d;
     try { d = await diffAgainstServer(id); }
     catch(e) { return UI.toast(`⚠ Could not compare "${name}" with the server`, { detail: e.message, ms: 6000 }); }
@@ -16237,7 +16463,7 @@ const Packages = (() => {
     const newer = guard.newer;
     const ok = await UI.confirm('Publish Package',
       `Publish "${name}"? ${head}${nothing ? ' No entry differs from the server; unchanged sprites are skipped and the version number is still updated.' : ''}${newer && !newer.known && !nothing ? ' This browser has no record of its last sync with the server, so changes made elsewhere cannot be told apart from yours: check the list below.' : ''}`,
-      _formatDiff(d) + _roadWarningsText(id), 'Publish');
+      `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish');
     if (ok) openPublishDialog(id);
   }
 
@@ -16484,6 +16710,9 @@ const Packages = (() => {
         // autoUnlock lives only in the registry: keep the live entry's value unless the owner set it here; write true only.
         const locAuto = (_loadDetails()[id] || {}).autoUnlock;
         if (typeof locAuto === 'boolean') { delete out.autoUnlock; if (locAuto) out.autoUnlock = true; }
+        // fallbackPackage lives only in the registry: keep the live entry's value unless the owner set it here; write non-empty only.
+        const locFallback = (_loadDetails()[id] || {}).fallbackPackage;
+        if (locFallback !== undefined) { delete out.fallbackPackage; if (typeof locFallback === 'string' && locFallback) out.fallbackPackage = locFallback; }
         return out;
       };
       if (regData.packages.some(p => p.id === id))
@@ -16494,7 +16723,7 @@ const Packages = (() => {
       if (entry.localOnly) _updateLocalRecord(id, { serverClaimed: true });   // the id is ours now; a retry after a failure must not call it taken
 
       UIprogress(92, `Updating ${id}/package.json…`);
-      const { localOnly: _lo, serverClaimed: _sc, autoUnlock: _au, ...cleanEntry } = entry;   // autoUnlock is registry-only
+      const { localOnly: _lo, serverClaimed: _sc, autoUnlock: _au, fallbackPackage: _fb, ...cleanEntry } = entry;   // autoUnlock/fallbackPackage are registry-only
       const pkgJson = JSON.stringify({
         ...(serverPkg || {}), ...cleanEntry,
         version: newVersion,
@@ -17018,6 +17247,7 @@ const Packages = (() => {
       if (tiles) warnings.push(`${tiles} tiles list road ids unknown here (${[...unknownIds].slice(0, 5).join(', ')}); they are kept and shown in red in the Hex DB.`);
     }
     plan.hexes = hexes; plan.buildings = buildings;
+    plan.roadsSchema = Number(hexData && hexData.roadsSchema) >= 1 ? Number(hexData.roadsSchema) : null;
     plan.summary.hexCount = hexes.length; plan.summary.bldCount = buildings.length;
     plan.summary.spriteCount = plan.sprites.length; plan.summary.missingSprites = missing; plan.summary.ignoredCount = plan.ignored.length;
     return finish();
@@ -17312,6 +17542,9 @@ const Packages = (() => {
     // either: the server DB then points at the sprite the user keeps, and the summary says so.
     const spriteJobs = plan.sprites.map(sp => ({ ...sp, serverPath: `packages/${newId}/sprites/${sp.category}/${sp.name}.png`, keep: mode !== 'replace' && stored.has(sp.name) }));
 
+    // The hex file this import writes; a ZIP exported in mode active keeps its roadsSchema.
+    const hexFile = { version: 1, ...(plan.roadsSchema ? { roadsSchema: plan.roadsSchema } : {}), package: newId, hexes };
+
     const written = [];
     const snaps = new Map();   // path -> { sha, content } | null, taken for EVERY target before the first write
     const put = async (path, base64, message) => {
@@ -17335,6 +17568,11 @@ const Packages = (() => {
           snaps.set(path, await GitHubSync._snapshotFile(path));
         if (mode === 'new' && [pkgJsonPath, hexPath, bldPath].some(x => snaps.get(x)))
           throw new Error(`the package id "${newId}" was taken on the server by someone else while the import started`);
+        // Roads downgrade guard, on the level of the file itself (not the browser's mode), before anything is written.
+        GitHubSync.assertCompleteRoadsData(hexFile);
+        const published = snaps.get(hexPath);
+        if (published) GitHubSync.assertLevelKept(newId,
+          GitHubSync.publishedRoadsLevel(hexPath, Uint8Array.from(atob(published.content), c => c.charCodeAt(0))), RoadPerms.fileLevel(hexFile), true);
       }
       if (mode === 'replace') {
         localTouched = true;
@@ -17373,7 +17611,7 @@ const Packages = (() => {
       await putText(pkgJsonPath,
         JSON.stringify({ id: newId, name, version, description: det.description, dependencies: det.dependencies, ...(plan.preview ? { preview: 'preview.png' } : {}), ...(changelog.length ? { changelog } : {}), isDefault: false }, null, 2), `import package: ${newId}`);
       UI.progress(5, 'Writing package.json…');
-      await putText(hexPath, JSON.stringify({ version: 1, package: newId, hexes }, null, 2), `import ${newId}: hex_database.json`);
+      await putText(hexPath, JSON.stringify(hexFile, null, 2), `import ${newId}: hex_database.json`);
       UI.progress(15, 'Writing hex_database.json…');
       await putText(bldPath, JSON.stringify({ version: 1, package: newId, buildings }, null, 2), `import ${newId}: building_database.json`);
       UI.progress(25, 'Writing building_database.json…');
@@ -17489,7 +17727,7 @@ const Packages = (() => {
       _importResult = { status: 'failed', remaining: rb.remaining, changed: rb.changed };
       if (rb.remaining.length || rb.changed.length) _showImportFailed(e.message, rb.remaining, rb.changed);
       else if (localMode) UI.toast(`⚠ Import failed: ${e.message}. Nothing was changed.`, { ms: 8000 });
-      else if (!written.length) UI.toast(`⚠ Import refused: ${e.message}. Nothing was written to the server.`, { ms: 8000 });
+      else if (!written.length) UI.toast(`⚠ Import refused: ${String(e.message).replace(/\.$/, '')}. Nothing was written to the server.`, { ms: 8000 });
       else UI.toast(`⚠ Import failed: ${e.message}. What this import wrote to the server was removed again.`, { ms: 8000 });
       renderPanel();
       renderActiveDropdowns();
@@ -18164,6 +18402,10 @@ const MapValidator = (() => {
 
 // ── App: mode switching ────────────────────────────────────
 const App = {
+  copyVersion() {
+    const text = COMMIT ? `${VERSION}.${COMMIT}` : VERSION;
+    navigator.clipboard.writeText(text).then(() => UI.toast(`Copied: ${text}`));
+  },
   setMode(mode) {
     const MODES = ['map', 'hexdb', 'buildings', 'settlements', 'keys',
                    'slots', 'actions', 'upgrades', 'monsters', 'quests', 'common', 'packages', 'devtools'];
@@ -18997,7 +19239,7 @@ const RoadPerms = (() => {
       if (!h || !inScope(h)) return;
       const pkg = _pkgOf(h);
       if (!Array.isArray(h.allowedRoads)) {
-        if (sc.requireField) add(errors, 'unset', h.id, pkg, `${h.id}: no road permissions yet (run Backfill roads)`);
+        if (sc.requireField) add(errors, 'unset', h.id, pkg, `${h.id}: no road permissions yet`);
         // a same-id override created before the backfill, while the base tile has a list: it would silently allow nothing
         if (pkg !== BASE_PKG) {
           const b = baseById.get(h.id);
@@ -19058,6 +19300,15 @@ const RoadPerms = (() => {
     return true;
   }
 
+  // ── Roads level of a hex file or write mode (rollout guard): 0 off (no lists), 1 stage (a record has a list), 2 active
+  // (roadsSchema >= 1). A publish never writes a lower level than the published file holds.
+  const LEVEL_NAMES = ['Off', 'Stage', 'Active'];
+  const modeLevel = mode => Math.max(0, WRITE_MODES.indexOf(mode));
+  function fileLevel(data) {
+    if (data && Number(data.roadsSchema) >= 1) return 2;
+    return data && Array.isArray(data.hexes) && data.hexes.some(h => h && Array.isArray(h.allowedRoads)) ? 1 : 0;
+  }
+
   // The check run before any publish write. pkg: 'postapoc' (base files) or a package id. In mode off nothing blocks
   // (the editor then writes exactly what it wrote before); in stage/active every error blocks and unset records are errors.
   function gate({ pkg, mode, hexes, buildings }) {
@@ -19070,10 +19321,16 @@ const RoadPerms = (() => {
     if (m === 'off') return { ok: true, mode: m, errors: [], warnings: v.warnings };
     return { ok: v.errors.length === 0, mode: m, errors: v.errors, warnings: v.warnings };
   }
-  // One line naming the count and the first three offenders.
-  function gateMessage(g) {
+  // Backfill writes DEFAULT lists: publishing them over published ones silently undoes what the owner set.
+  const BACKFILL_ONLY = 'Backfill roads is only for records the server has no list for.';
+  // One line naming the count and the first three offenders, then where missing lists come from. server: the published
+  // roads level of pkg as the downgrade guard read it (null = nothing published).
+  function gateMessage(g, pkg, server) {
     const n = g.errors.length;
-    return `Road permissions: ${n} problem${n === 1 ? '' : 's'} block the publish. ` + g.errors.slice(0, 3).map(e => e.message).join('; ') + (n > 3 ? `; and ${n - 3} more` : '');
+    const advice = !g.errors.some(e => e.rule === 'unset') ? ''
+      : server >= 1 ? ` Records without a list: use Pull from server on the PACKAGES tab for "${pkg}" first (it replaces this browser's local records of that package). ${BACKFILL_ONLY}`
+      : ' Records without a list: run Backfill roads.';
+    return `Road permissions: ${n} problem${n === 1 ? '' : 's'} block the publish. ` + g.errors.slice(0, 3).map(e => e.message).join('; ') + (n > 3 ? `; and ${n - 3} more` : '') + '.' + advice;
   }
 
   // Counts of records that have a list: { total, set, unset }. Mode active needs unset == 0 for every file it publishes.
@@ -19146,7 +19403,7 @@ const RoadPerms = (() => {
   // Convenience getter for live code (the only place that reads BldDB).
   function currentTypes() { try { return typesFrom(BldDB.getAll()); } catch (e) { return typesFrom([]); } }
 
-  return { typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
+  return { LEVEL_NAMES, modeLevel, fileLevel, typesFrom, normalize, sortLike, deriveRoadAllowed, isWaterLike, stateOf, validate, currentTypes, writeMode, setWriteMode, gate, gateMessage, BACKFILL_ONLY, coverage, defaultsFor, INITIAL_DEFAULTS, backfillPlan, planAllow, planRemove, planApplyDefaults, planAddWhere, planCopyFrom, planSetExact, LEGACY_ROAD_ENUM_IDS, LEGACY_ROAD_TERRAIN_IDS };
 })();
 
 window.RoadPerms = RoadPerms;
@@ -19203,6 +19460,238 @@ const RoadsHistory = (() => {
 })();
 window.RoadsHistory = RoadsHistory;
 
+// ── Shared id/reference-field validation (docs/superpowers/specs/2026-11-30-shared-id-field-validation-design.md) ──
+// bindIdField: the one trim + invalid-state mechanism for single-value id/reference <input>s, replacing the
+// per-tab copies the 2026-11-30 audit found. opts.validate (added when a field needs it) and opts.pickFrom
+// (added when a field needs a Pick button) are documented in the design doc but implemented only once a task
+// actually exercises them — see the plan's pre-flight ruling on this.
+function bindIdField(el, opts) {
+  opts = opts || {};
+  const hint = document.createElement('span');
+  hint.className = 'idfield-hint';
+  el.insertAdjacentElement('afterend', hint);
+
+  function setInvalid(isInvalid, hintHtml) {
+    el.classList.toggle('idfield-invalid', !!isInvalid);
+    hint.innerHTML = hintHtml || '';
+  }
+
+  // Runs opts.validate live (every keystroke, not just on commit) so the hint/invalid state tracks
+  // what's typed the same way the fields it replaces always have (e.g. Buildings' _keyHint).
+  function runValidate() {
+    if (!opts.validate) return;
+    const r = opts.validate();
+    el.classList.toggle('idfield-warn', r.state === 'warn');
+    setInvalid(r.state === 'invalid', r.hint);
+  }
+
+  function commit() {
+    if (opts.trim) {
+      const trimmed = el.value.trim();
+      if (trimmed !== el.value) {
+        el.value = trimmed;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+    if (opts.onCommit) opts.onCommit(el.value);
+    runValidate();
+  }
+
+  function onKeydown(e) { if (e.key === 'Enter') commit(); }
+
+  el.addEventListener('input', runValidate);
+  el.addEventListener('change', runValidate); // a Pick button writes the value and fires 'change' only
+  el.addEventListener('blur', commit);
+  el.addEventListener('keydown', onKeydown);
+  runValidate();
+
+  function destroy() {
+    el.removeEventListener('input', runValidate);
+    el.removeEventListener('change', runValidate);
+    el.removeEventListener('blur', commit);
+    el.removeEventListener('keydown', onKeydown);
+    hint.remove();
+  }
+
+  return { setInvalid, destroy };
+}
+
+// bindIdField's validate() adapter for fields that reference a Keys DB localization key
+// (generalizes Buildings' former _keyHint, so Actions/Settlements/Upgrades' textId/descriptionId
+// fields can reuse the same lookup instead of re-deriving it).
+function keysDbValidate(getValue) {
+  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return function () {
+    const val = getValue();
+    if (!val) return { state: 'ok', hint: '' };
+    const entries = LocalizationKeys.getEntries();
+    if (!entries.length) return { state: 'unavailable', hint: '<span style="color:#888">⚠ Keys file unavailable</span>' };
+    const entry = entries.find(e => e.key === val);
+    if (!entry) return { state: 'invalid', hint: '<span style="color:#f90">⚠ Key not found</span>' };
+    const enText = entry.en ? ` — <span style="color:var(--text);font-style:italic">${esc(entry.en)}</span>` : '';
+    return { state: 'ok', hint: `<span style="color:#4caf50">✓</span>${enText}` };
+  };
+}
+
+// Generic "does this value exist in a known id set" adapter for bindIdField's validate() contract — no
+// "unavailable" state, unlike keysDbValidate, since the target database (Hex DB, Upgrades, ...) is always
+// loaded by the time these forms render.
+function idSetValidate(getValue, getKnownSet, notFoundHint) {
+  return function () {
+    const val = getValue();
+    if (!val) return { state: 'ok', hint: '' };
+    const known = getKnownSet();
+    if (!known.has(val)) return { state: 'invalid', hint: `<span style="color:#f90">⚠ ${notFoundHint || 'id not found'}</span>` };
+    return { state: 'ok', hint: '' };
+  };
+}
+
+// Hex DB's own id universe — used by Hex DB's destroyTransformTo (the only field this plan migrates that
+// targets hexes exclusively; Buildings' destroyTransformTo can also target a building id, so it validates
+// against its own wider ref set instead of this one — see Task 9's ruling in the SDD ledger).
+function hexDbValidate(getValue) {
+  return idSetValidate(getValue, () => new Set(HexDB.getAll().map(h => h.id)), 'Tile ID not found');
+}
+
+// Upgrades has no public getAll(); getKnownIds is supplied by UpgDB's own wiring closure.
+function upgradesValidate(getValue, getKnownIds) {
+  return idSetValidate(getValue, () => new Set(getKnownIds()), 'Upgrade ID not found');
+}
+
+// Shared searchable checklist modal for picking several ids/types at once (flat or grouped under a
+// heading). Used by bindTagField's pickFrom.modal; a single implementation so no tab keeps its own copy.
+function _openPickModal(opts) {
+  const groups = opts.groups; // [[title, ids[]], ...] — title '' renders no heading
+  const chosen = opts.chosen; // mutable Set, shared with the caller — single mode keeps it at size 0 or 1
+  const single = opts.multi === false;
+  const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
+  const root = T('div', null, { id: 'tag-picker-body' });
+  const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
+  const box = T('div', null, { style: 'max-height:320px;overflow:auto' });
+  root.append(search, box);
+  const rows = [];
+  for (const [title, ids] of groups) {
+    if (title) box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
+    for (const id of ids) {
+      const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
+      const cb = T('input', null, single
+        ? { type: 'radio', name: 'pick-modal-single', checked: chosen.has(id) }
+        : { type: 'checkbox', checked: chosen.has(id) });
+      cb.dataset.id = id;
+      cb.onchange = () => {
+        if (single) { chosen.clear(); chosen.add(id); }
+        else if (cb.checked) chosen.add(id); else chosen.delete(id);
+      };
+      lab.append(cb, T('span', id));
+      box.appendChild(lab);
+      rows.push([id, lab]);
+    }
+  }
+  search.oninput = () => { const q = search.value.trim().toLowerCase(); for (const [id, lab] of rows) lab.style.display = !q || id.toLowerCase().includes(q) ? '' : 'none'; };
+  let m;
+  m = UI.showModal({ id: 'tag-picker-modal', title: opts.title || 'Pick', body: root, modal: true,
+    actions: [
+      { label: 'Cancel', onClick: () => m.close('cancel') },
+      { label: 'Apply', primary: true, onClick: () => { opts.onApply(chosen); m.close('applied'); } },
+    ] });
+}
+
+// Pick button of a single-value id <input>: one choice from the shared modal, written back as if it had been typed.
+function _pickIdIntoInput(input, title, groups) {
+  _openPickModal({
+    title, groups, multi: false,
+    chosen: new Set(input.value ? [input.value] : []),
+    onApply: chosen => {
+      input.value = [...chosen][0] ?? '';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+  });
+}
+
+// bindTagField: the one chip/tag add+remove+trim+invalid-state mechanism for multi-value id/reference
+// fields, replacing the per-tab copies the 2026-11-30 audit found (Hex DB's _sourceTagsHTML, Buildings'
+// _tagsHTML, Actions' own copy). bindTagField owns rendering of containerEl's contents; the caller
+// supplies an empty container (data-tags-field markup, no children) for it to fill.
+function bindTagField(containerEl, opts) {
+  opts = opts || {};
+  function currentValues() { return (opts.values ? opts.values() : []) || []; }
+
+  function render() {
+    const values = currentValues();
+    const known = opts.validateAgainst ? opts.validateAgainst() : null;
+    const fieldName = containerEl.dataset.tagsField || '';
+    containerEl.innerHTML = '';
+    values.forEach(v => {
+      const bad = known && !known.has(v);
+      const chip = document.createElement('span');
+      chip.className = 'hexdb-tag' + (bad ? ' idfield-invalid' : '');
+      if (bad) chip.title = 'Unknown id or type: check the name';
+      chip.appendChild(document.createTextNode(v));
+      const rm = document.createElement('button');
+      rm.className = 'hexdb-tag-remove';
+      if (fieldName) rm.dataset.tagsField = fieldName;
+      rm.dataset.value = v;
+      rm.textContent = '✕';
+      rm.disabled = !!opts.disabled;
+      rm.addEventListener('click', () => {
+        if (opts.onChange) opts.onChange(currentValues().filter(x => x !== v));
+      });
+      chip.appendChild(rm);
+      containerEl.appendChild(chip);
+    });
+
+    const input = document.createElement('input');
+    input.className = 'hexdb-tag-input';
+    input.placeholder = 'type ID + Enter';
+    input.disabled = !!opts.disabled;
+    if (fieldName) input.dataset.tagsField = fieldName;
+    if (opts.pickFrom && opts.pickFrom.datalistId) input.setAttribute('list', opts.pickFrom.datalistId);
+    input.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      let val = input.value;
+      if (opts.trim) val = val.trim();
+      if (!val) return;
+      if (opts.onInvalidAdd && known && !known.has(val)) opts.onInvalidAdd(val);
+      const cur = currentValues();
+      if (!cur.includes(val) && opts.onChange) opts.onChange([...cur, val]);
+      input.value = '';
+    });
+    containerEl.appendChild(input);
+
+    if (opts.pickFrom && opts.pickFrom.modal) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'hexdb-tool-btn hexdb-tag-pick';
+      if (fieldName) btn.dataset.tagsField = fieldName;
+      btn.disabled = !!opts.disabled;
+      btn.title = opts.pickFrom.modal.title || 'Pick from the list';
+      btn.textContent = 'Pick…';
+      btn.addEventListener('click', () => {
+        const raw = opts.pickFrom.modal.groups();
+        const groups = (raw.length && typeof raw[0] === 'string') ? [['', raw]] : raw;
+        _openPickModal({
+          title: opts.pickFrom.modal.title,
+          groups,
+          chosen: new Set(currentValues()),
+          onApply: chosenSet => {
+            const all = new Set(groups.flatMap(([, ids]) => ids));
+            const cur = currentValues();
+            const kept = cur.filter(v => !all.has(v));
+            if (opts.onChange) opts.onChange([...kept, ...[...chosenSet].filter(v => all.has(v))]);
+          },
+        });
+      });
+      containerEl.appendChild(btn);
+    }
+  }
+
+  render();
+  function destroy() { containerEl.innerHTML = ''; }
+  return { destroy };
+}
+
 // ── HexDB Module ───────────────────────────────────────────
 const HexDB = (() => {
   const FILTER_CATS = ['FilterTerrain','FilterResource','FilterWater','FilterSettlement','FilterHazard'];
@@ -19210,6 +19699,9 @@ const HexDB = (() => {
 
   let _data        = { version: 1, common: { goldPerTap: 10 }, hexes: [] };
   let _clipboard   = null;
+  let _idFieldHandle = null;
+  let _tagFieldHandles = [];
+  let _textKeyHandles = [];
   let _selFilt     = -1;    // selected index in _filtered
   let _filter      = { search: '', biome: '', type: '' };
   let _filtered    = [];    // indices into _data.hexes
@@ -19247,7 +19739,7 @@ const HexDB = (() => {
       category:'', terrainTypeId:-1, fallback:false,
       roadAllowed:false, allowedRoads:[],
       descriptionIdleId:'', descriptionBuildId:'', baseCostTaps:0,
-      canDestroy:false, destroyTransformTo:'Plains_1',
+      canDestroy:false, destroyTransformTo:'Plain_1',
       destroySource:[], canStored:false,
       destroyIncomeEnabled:false, destroyIncome:[],
       canBuild:false, buildRequiresRoad:false,
@@ -19255,7 +19747,7 @@ const HexDB = (() => {
       buildPrice:[], buildPremiumPrice:0,
       buildPlacementRule:'',
       tapIncomeEnabled:false, destroyable:false,
-      incomeTransformTo:'Plains_1', incomeCapacity:3,
+      incomeTransformTo:'Plain_1', incomeCapacity:3,
       incomeGetPerTap:[], incomePerTurn:[],
       incomeConstant:[],
       spendConstant:[{type:'Pollution',amount:1}],
@@ -19505,17 +19997,9 @@ const HexDB = (() => {
   }
 
   // ── Tags input helper (Source field) ─────────────────────
-  function _sourceTagsHTML(fieldName, values, disabled) {
-    const dis = disabled ? ' disabled' : '';
-    const tags = (values || []).map(v =>
-      `<span class="hexdb-tag">${_esc(v)}<button class="hexdb-tag-remove"
-         data-tags-field="${fieldName}" data-value="${_esc(v)}"${dis}>✕</button></span>`
-    ).join('');
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}"
-        placeholder="type ID + Enter"${dis}>
-    </div>`;
+  // Empty placeholder: bindTagField (wired in _renderRecord) fills it.
+  function _sourceTagsHTML(fieldName) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}"></div>`;
   }
 
   // Read-only Source (Destroy block): every Action whose Available Tiles includes this tile's
@@ -20274,12 +20758,15 @@ const HexDB = (() => {
     const destroyBody = [
       _checkRow('canDestroy', canDes, 'hex can be destroyed'),
       _row('Transform to', canDes
-        ? `<input class="hexdb-input" list="hexdb-id-list"
-             data-field="destroyTransformTo" style="width:200px"
-             value="${_esc(hex.destroyTransformTo ?? 'Plains_1')}">`
+        ? `<div style="display:flex;gap:6px;align-items:center">
+             <input class="hexdb-input" id="hexdb-destroyTransformTo" list="hexdb-id-list" placeholder="Hex ID"
+               data-field="destroyTransformTo" style="width:200px"
+               value="${_esc(hex.destroyTransformTo ?? 'Plain_1')}">
+             <button type="button" id="hexdb-destroyTransformTo-pick" class="hexdb-tool-btn" title="Pick tile ids">Pick…</button>
+           </div>`
         : `<input class="hexdb-input" value="Unbreakable"
              style="width:200px" disabled>`,
-        'Tile ID that replaces this hex after destruction (e.g. Plains_1)'),
+        'Tile ID that replaces this hex after destruction (e.g. Plain_1)'),
       _row('Source', _actionSourceHTML(hex.id, hex.type),
         "Read-only: Action IDs whose Available Tiles include this hex's ID or type. Configure in the Actions Editor (D-47: single source of truth is Available Tiles)."),
       _checkRow('canStored', hex.canStored ?? false, 'hex moves to storage on destroy'),
@@ -20304,7 +20791,7 @@ const HexDB = (() => {
          <label style="${canBld ? '' : 'color:var(--muted)'}">Need Road</label>
        </div>`,
       _row('Available Tiles',
-        _sourceTagsHTML('buildAvailableTiles', hex.buildAvailableTiles ?? [], !canBld),
+        _sourceTagsHTML('buildAvailableTiles'),
         'Tile IDs on which this building can be placed (empty = any tile)'),
       _row('MinLevel',
         `<input class="hexdb-input" type="number" step="1" min="0"
@@ -20342,7 +20829,7 @@ const HexDB = (() => {
         return `<div style="display:flex;gap:6px;align-items:center">
           <input class="hexdb-input" list="hexdb-id-list"
             data-field="incomeTransformTo" style="width:160px"
-            value="${_esc(hex.incomeTransformTo ?? 'Plains_1')}"${d}>
+            value="${_esc(hex.incomeTransformTo ?? 'Plain_1')}"${d}>
         </div>`;
       })()),
       // Capacity
@@ -20458,6 +20945,16 @@ const HexDB = (() => {
     // The id decides the package: registered after the generic listeners, so the typed id is already saved.
     document.getElementById('hexdb-id')?.addEventListener('change', _movePackageByPrefix);
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const idEl = document.getElementById('hexdb-id');
+    _idFieldHandle = idEl ? bindIdField(idEl, { trim: true }) : null;
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const destroyToEl = document.getElementById('hexdb-destroyTransformTo');
+    _textKeyHandles = destroyToEl ? [bindIdField(destroyToEl, { trim: true, validate: hexDbValidate(() => destroyToEl.value) })] : [];
+    document.getElementById('hexdb-destroyTransformTo-pick')?.addEventListener('click', () =>
+      _pickIdIntoInput(destroyToEl, 'Pick tile ids', [['Tiles', _data.hexes.map(h => h.id).filter(Boolean)]]));
+
     // ── Wire Type select → WATER EXITS block follows the type ─
     // Registered after the generic _readRecord listeners above, so the typed values are already saved.
     const typeEl = document.querySelector('#hexdb-right [data-field="type"]');
@@ -20532,34 +21029,20 @@ const HexDB = (() => {
       });
     }
 
-    // ── Wire Source tags input ────────────────────────────────
-    document.querySelectorAll('#hexdb-right .hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val || _selFilt < 0) return;
-        const h = _data.hexes[_filtered[_selFilt]];
-        const field = input.dataset.tagsField;
-        if (!Array.isArray(h[field])) h[field] = [];
-        if (!h[field].includes(val)) h[field].push(val);
-        _autoSave();
-        _renderRecord(h);
-      });
-    });
-    document.querySelectorAll('#hexdb-right .hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (_selFilt < 0) return;
-        const h = _data.hexes[_filtered[_selFilt]];
-        const field = btn.dataset.tagsField;
-        const val   = btn.dataset.value;
-        if (Array.isArray(h[field])) {
-          h[field] = h[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(h);
-        }
-      });
-    });
+    // ── Wire Available Tiles tags field ────────────────────────
+    _tagFieldHandles.forEach(h => h.destroy());
+    const availTilesEl = document.getElementById('hexdb-right')?.querySelector('[data-tags-field="buildAvailableTiles"]');
+    _tagFieldHandles = availTilesEl ? [bindTagField(availTilesEl, {
+      trim: true,
+      disabled: !canBld,
+      values: () => Array.isArray(hex.buildAvailableTiles) ? hex.buildAvailableTiles : [],
+      onChange: next => { hex.buildAvailableTiles = next; _autoSave(); _renderRecord(hex); },
+      validateAgainst: () => new Set([..._data.hexes.map(h => h.id), ..._data.hexes.map(h => h.type).filter(Boolean)]),
+      pickFrom: { datalistId: 'hexdb-id-list', modal: { title: 'Pick tile ids or types', groups: () => [
+        ['Types', [...new Set(_data.hexes.map(h => h.type).filter(Boolean))]],
+        ['Tiles', _data.hexes.map(h => h.id)],
+      ] } },
+    })] : [];
 
     // ── Wire resource block ───────────────────────────────────
     document.querySelectorAll('#hexdb-right [data-res-field]').forEach(el => {
@@ -20808,7 +21291,7 @@ const HexDB = (() => {
     const h = _data.hexes[realIdx];
     const el = document.getElementById('hexdb-id');
     if (el) {
-      el.classList.toggle('error', !h.id || _isDuplicate(h, realIdx));
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!h.id || _isDuplicate(h, realIdx));
       el.title = _crossPackageNote(h, realIdx);
     }
   }
@@ -20883,6 +21366,7 @@ const HexDB = (() => {
       const newTiles = static_.hexes.filter(h => h && h.id && (h.package || 'postapoc') === 'postapoc' && !existingKeys.has(SyncMerge.keyOf(h)));
       if (!newTiles.length && staticVersion <= savedVersion) return;
       newTiles.forEach(h => _data.hexes.push(h));
+      _fixTransformTargets(newTiles);
       _data.dbVersion = Math.max(savedVersion, staticVersion);
       _migrateSpecialFields(_data.hexes);
       _autoSave();
@@ -21068,7 +21552,17 @@ const HexDB = (() => {
     document.getElementById('hexdb-list').scrollTop = 999999;
   }
 
+  // Older editors filled the transform targets with 'Plains_1', which is not a tile id: the tile is 'Plain_1'. A stored
+  // 'Plains_1' is corrected unless the local list or the records being migrated really have a tile with that id.
+  function _fixTransformTargets(hexes) {
+    if ([_data.hexes, hexes].some(list => list.some(h => h && h.id === 'Plains_1'))) return;
+    hexes.forEach(h => {
+      for (const f of ['destroyTransformTo', 'incomeTransformTo']) if (h[f] === 'Plains_1') h[f] = 'Plain_1';
+    });
+  }
+
   function _migrateDestroyFields(hexes) {
+    _fixTransformTargets(hexes);
     hexes.forEach(h => {
       if (!Array.isArray(h.destroyIncome)) {
         h.destroyIncome = [];
@@ -21084,7 +21578,7 @@ const HexDB = (() => {
         delete h.destroyIncomeGems;
       }
       if (h.canDestroy === undefined)           h.canDestroy = false;
-      if (!h.destroyTransformTo)                h.destroyTransformTo = 'Plains_1';
+      if (!h.destroyTransformTo)                h.destroyTransformTo = 'Plain_1';
       if (!Array.isArray(h.destroySource))      h.destroySource = [];
       if (h.canStored === undefined)            h.canStored = false;
       if (h.destroyIncomeEnabled === undefined) h.destroyIncomeEnabled = false;
@@ -21121,6 +21615,7 @@ const HexDB = (() => {
   }
 
   function _migrateIncomeFields(hexes) {
+    _fixTransformTargets(hexes);
     hexes.forEach(h => {
       // Migrate incomePerTurn from number to array
       if (!Array.isArray(h.incomePerTurn)) {
@@ -21136,7 +21631,7 @@ const HexDB = (() => {
       if (h.tapIncomeEnabled === undefined)   h.tapIncomeEnabled = false;
       if (h.destroyable === undefined)        h.destroyable = false;
       // Parent Hex was removed (designer, 2026-10-27): only a concrete Hex ID is allowed; '__parent__' is not a tile id
-      if (!h.incomeTransformTo || h.incomeTransformTo === '__parent__') h.incomeTransformTo = 'Plains_1';
+      if (!h.incomeTransformTo || h.incomeTransformTo === '__parent__') h.incomeTransformTo = 'Plain_1';
       if (h.incomeCapacity === undefined)    h.incomeCapacity = 3;
       if (!Array.isArray(h.incomeGetPerTap)) h.incomeGetPerTap = [];
       if (!Array.isArray(h.incomeConstant))  h.incomeConstant = [];
@@ -21187,6 +21682,7 @@ const HexDB = (() => {
     _migrateCategoryFromType();
     _dedupeHexes();
     _autoSave();
+    _syncCommonUI();   // 💰/tap shows the loaded value (it stayed at the old one before, 1an60e011qy)
     _selFilt = -1;
     _filter = { search: '', biome: '', type: '' };
     document.getElementById('hexdb-search').value = '';
@@ -21245,6 +21741,7 @@ const HexDB = (() => {
 
   // Never mutate a HexDB entry in place without calling _autoSave: Terrain memoises lookups keyed on getRev().
   function getAll() { return _data.hexes || []; }
+  function hasTile(id) { return getAll().some(h => h && h.id === id); }
   function getRev() { return _rev; }
 
   // Generator/satellite role table (role -> tile id, resolved through tile classes, see GenUtils.resolveRoles). The ONE
@@ -21293,11 +21790,18 @@ const HexDB = (() => {
     return { incoming, foreign };
   }
 
+  // The stored sync base of a package as a migrated copy: a base saved by an older editor (e.g. with 'Plains_1') must not
+  // make records that were only corrected by the migrations look changed. The stored object stays as it is.
+  function _syncBase(pkgId) {
+    const base = SyncMerge.loadBase('hex')[pkgId];
+    return base ? migrateCopy(base.filter(Boolean)) : null;
+  }
+
   // What the server changed since this browser last synced the package (ClickUp 869fnyg6y): ids whose server record differs
   // from the stored merge base, are new on the server, or are gone from it. known=false: this browser never synced it.
   function serverChangesSince(pkgId, serverData) {
     const { incoming } = _serverEntries(pkgId, serverData);
-    const base = SyncMerge.loadBase('hex')[pkgId] || null;
+    const base = _syncBase(pkgId);
     return { known: !!base, ids: base ? SyncMerge.changedAgainst(base, incoming) : [] };
   }
 
@@ -21309,7 +21813,7 @@ const HexDB = (() => {
   function mergeFromServer(pkgId, serverData) {
     const { incoming, foreign } = _serverEntries(pkgId, serverData);
     const inPkg = h => (h.package || 'postapoc') === pkgId;
-    const base = SyncMerge.loadBase('hex')[pkgId] || null;
+    const base = _syncBase(pkgId);
     const res = SyncMerge.merge3(_data.hexes.filter(inPkg), incoming, base);
     const others = _data.hexes.filter(h => !inPkg(h));
     _data.hexes = pkgId === 'postapoc' ? [...res.merged, ...others] : [...others, ...res.merged];
@@ -21420,7 +21924,12 @@ const HexDB = (() => {
     if (m !== 'off') {
       if (m === 'active') {
         const c = RoadPerms.coverage(_data.hexes);
-        if (c.unset > 0) { UI.toast(`⚠ ${c.unset} tile${c.unset === 1 ? ' has' : 's have'} no road list yet: Run Backfill roads first`, { ms: 6000 }); _syncRoadsModeUI(); return; }
+        if (c.unset > 0) {
+          // No server read here (switching the mode must not depend on the network): worded for published and unpublished roads.
+          const pkgs = [...new Set(_data.hexes.filter(h => !Array.isArray(h.allowedRoads)).map(h => h.package || 'postapoc'))].join(', ');
+          UI.toast(`⚠ ${c.unset} tile${c.unset === 1 ? ' has' : 's have'} no road list yet (${pkgs}). If these roads were already published, use Pull from server on the PACKAGES tab for those packages first; otherwise run Backfill roads`, { ms: 12000 });
+          _syncRoadsModeUI(); return;
+        }
       }
       const ok = await UI.confirm('Roads data', 'Old game builds read roadAllowed; publishing allowedRoads needs the Unity build with the new parser, otherwise its CI fails. Continue?', '', 'Continue');
       if (!ok) { _syncRoadsModeUI(); return; }
@@ -21453,7 +21962,7 @@ const HexDB = (() => {
 
   // One copy per package+id in the local list (SyncMerge.dedupe: a locally edited copy wins). Toasts the count.
   function _dedupeHexes() {
-    const r = SyncMerge.dedupe(_data.hexes, 'hex');
+    const r = SyncMerge.dedupe(_data.hexes, 'hex', migrateCopy);
     if (r.merged) { _data.hexes = r.list; SyncMerge.noteDuplicates('Hex DB', r.merged); }
     return r.merged;
   }
@@ -21561,10 +22070,14 @@ const HexDB = (() => {
     if (!_data.common) _data.common = {};
     _data.common.goldPerTap = Math.max(1, v || 10);
     _autoSave();
-    ['common-gold-per-tap', 'bld-common-gold-per-tap'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = _data.common.goldPerTap;
-    });
+    const el = document.getElementById('common-gold-per-tap');
+    if (el) el.value = _data.common.goldPerTap;
+  }
+
+  /** The one Common 💰/tap value (CommonDB.export publishes it in common_settings.json). */
+  function getCommonGoldPerTap() {
+    const v = _data.common?.goldPerTap;
+    return Number.isInteger(v) && v > 0 ? v : 10;
   }
 
   function _syncCommonUI() {
@@ -21603,6 +22116,8 @@ const HexDB = (() => {
           spriteName: hex.spriteName || '',
           ...(hexPkg !== 'postapoc' ? { package: hexPkg } : {}),   // the building stays in the hex's package (its sprite is stored there)
           baseCostTaps: hex.baseCostTaps ?? 0,
+          isCounted: false,
+          startCounter: 0,
           // Destroy
           canDestroy: hex.canDestroy ?? false,
           destroyTransformToMode: hex.destroyTransformTo ? 'Direct' : 'Parents',
@@ -21654,6 +22169,8 @@ const HexDB = (() => {
           effects: hex.effects || '',
         };
 
+        let baseRefused = null;   // roads downgrade guard: set = nothing of the base package is published by this migration
+
         // Resolve sprite: SpriteStore (hex) first, then GitHub public hex folder as fallback.
         // Register locally before pushRecord so BldDB image displays immediately.
         if (newBld.spriteName && GitHubSync.isPATConfigured()) {
@@ -21692,8 +22209,12 @@ const HexDB = (() => {
                 await SpriteStore.save(newBld.spriteName, spriteDataUrl, 'buildings', hexPkg);
                 // Push to GitHub buildings folder (fire-and-forget); other packages ship their sprites on publish
                 // Awaited: the manifest refresh below hashes what is on the server, so the push must have landed.
-                if (hexPkg === 'postapoc') await GitHubSync.pushSprite(newBld.spriteName, spriteBlob, 'buildings')
-                  .catch(e => console.warn('[migrate] pushSprite buildings failed:', e.message));
+                if (hexPkg === 'postapoc') {
+                  try { await GitHubSync.assertRoadsNotLowered('postapoc'); }
+                  catch (e) { baseRefused = e.message; }
+                  if (!baseRefused) await GitHubSync.pushSprite(newBld.spriteName, spriteBlob, 'buildings')
+                    .catch(e => console.warn('[migrate] pushSprite buildings failed:', e.message));
+                }
               }
             } else {
               console.warn('[migrate] sprite not found for:', newBld.spriteName);
@@ -21723,10 +22244,11 @@ const HexDB = (() => {
         UI.toast(`"${label}" migrated to Buildings DB`);
 
         // Auto-publish updated databases
-        if (GitHubSync.isPATConfigured()) {
-          let published = false;
-          try { published = (await GitHubSync.publishHexDbOnly({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishHexDb failed:', e.message); }
-          try { published = (await GitHubSync.publishBuildingsDb({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishBuildingsDb failed:', e.message); }
+        if (baseRefused) UI.toast(`❌ Publish after migrate skipped: ${baseRefused}`, { ms: 9000 });
+        else if (GitHubSync.isPATConfigured()) {
+          let published = false, blocked = false;
+          try { published = (await GitHubSync.publishHexDbOnly({ skipManifest: true, onBlocked: () => { blocked = true; } })) || published; } catch(e) { console.warn('[migrate] publishHexDb failed:', e.message); }
+          if (!blocked) try { published = (await GitHubSync.publishBuildingsDb({ skipManifest: true })) || published; } catch(e) { console.warn('[migrate] publishBuildingsDb failed:', e.message); }
           if (published) await GitHubSync.refreshBaseManifestSafely(true);   // one refresh for both publishes
         }
       }
@@ -21750,7 +22272,7 @@ const HexDB = (() => {
     if (n > 0) _autoSave();
     return n;
   }
-  return { init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
+  return { getCommonGoldPerTap, init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
 })();
 
 window.HexDB = HexDB;
@@ -21760,6 +22282,9 @@ const BldDB = (() => {
 
   let _data      = { version: 1, buildings: [] };
   let _clipboard = null;
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
+  let _tagFieldHandles = [];
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '', type: '' };
   let _filtered  = [];
@@ -21776,6 +22301,7 @@ const BldDB = (() => {
       buildingCategory: 'Standard',
       biome: 'Summer', filter: 'FilterBuilding', spriteName: '',
       baseCostTaps: 1,
+      isCounted: false, startCounter: 0,
       // Destroy
       canDestroy: true,
       destroyTransformToMode: 'Parents', destroyTransformTo: '',
@@ -21831,6 +22357,10 @@ const BldDB = (() => {
     if (bld.buildingCategory === undefined)       bld.buildingCategory = 'Standard';
     if (bld.filter === undefined)                 bld.filter = bld.filterCategory ?? 'FilterBuilding';
     if (bld.baseCostTaps === undefined)           bld.baseCostTaps = 1;
+    // Cleaned, not only defaulted: a locked field is never re-read from the form, and a non-number here makes the game's
+    // JsonUtility fail the whole package's building apply.
+    bld.isCounted = [true, 'true', 1].includes(bld.isCounted);
+    bld.startCounter = _cleanInt(bld.startCounter, _INT_FIELDS['bld-f-startCounter']);
     if (bld.descIdleId === undefined)             bld.descIdleId = '';
     if (bld.descBuildId === undefined)            bld.descBuildId = '';
     if (bld.canDestroy === undefined)             bld.canDestroy = true;
@@ -21859,6 +22389,10 @@ const BldDB = (() => {
     if (bld.destroyableByTap === undefined)       bld.destroyableByTap = false;
     if (bld.incomeTransformToMode === undefined)  bld.incomeTransformToMode = 'Parents';
     if (bld.incomeTransformTo === undefined)      bld.incomeTransformTo = '';
+    // 'Plains_1' (the Hex DB's old wrong default, copied here by Migrate to Building) is not a tile id: corrected under
+    // the HexDB rule (see _fixTransformTargets there). The modes stay as they are.
+    for (const f of ['destroyTransformTo', 'incomeTransformTo'])
+      if (bld[f] === 'Plains_1' && !HexDB.hasTile('Plains_1')) bld[f] = 'Plain_1';
     if (bld.capacity === undefined)               bld.capacity = 0;
     if (!Array.isArray(bld.getPerTap))            bld.getPerTap = [];
     if (!Array.isArray(bld.incomePerTurn)) {
@@ -21969,17 +22503,6 @@ const BldDB = (() => {
 
   function _resIcon(type) { return BLD_RES_ICONS[type] || '◆'; }
 
-  function _keyHint(val) {
-    if (!val) return '';
-    if (val !== val.trim()) return '<span style="color:#f90">⚠ Leading/trailing spaces</span>';
-    const entries = LocalizationKeys.getEntries();
-    if (!entries.length) return '<span style="color:#888">⚠ Keys file unavailable</span>';
-    const entry = entries.find(e => e.key === val);
-    if (!entry) return '<span style="color:#f90">⚠ Key not found</span>';
-    const enText = entry.en ? ` — <span style="color:var(--text);font-style:italic">${_esc(entry.en)}</span>` : '';
-    return `<span style="color:#4caf50">✓</span>${enText}`;
-  }
-
   // Roads V1: a road or a bridge is global; where it can be built is set in the Hex DB (Roads / Bridges block).
   function _isRoadLike(bld) { return !!bld && (!!bld.isRoad || bld.buildingCategory === 'Bridge'); }
   function _roadsMsgHTML(bld) {
@@ -22011,20 +22534,9 @@ const BldDB = (() => {
     };
   }
 
-  function _tagsHTML(fieldName, values, disabled) {
-    const dis = disabled ? ' disabled' : '';
-    const known = _refSetFor(fieldName);
-    const tags = (values || []).map(v => {
-      const bad = known && !known.has(v);
-      return `<span class="hexdb-tag"${bad ? ' style="border:1px solid #e57373" title="Unknown id or type: check the name"' : ''}>${_esc(v)}<button class="hexdb-tag-remove"
-         data-tags-field="${fieldName}" data-value="${_esc(v)}"${dis}>✕</button></span>`;
-    }).join('');
-    const list = _TAG_LISTS[fieldName] ? ` list="${_TAG_LISTS[fieldName]}"` : '';
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}"${list}
-        placeholder="type ID + Enter"${dis}>${_TAG_LISTS[fieldName]
-          ? `<button type="button" class="hexdb-tool-btn hexdb-tag-pick" data-tags-field="${fieldName}" title="Pick from the list of tiles${fieldName === 'canProduce' ? ' and buildings' : ' and types'}"${dis}>Pick…</button>` : ''}</div>`;
+  // Empty placeholder: bindTagField (wired in the right panel's wiring section) fills it.
+  function _tagsHTML(fieldName) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}"></div>`;
   }
 
   // Single choice from a searchable list, written into a text input (Tiles Type value).
@@ -22060,49 +22572,6 @@ const BldDB = (() => {
       ] });
   }
 
-  // Searchable checklist of the known ids for a tag field; Apply replaces the field with the checked ones (names the
-  // list does not know stay, so nothing typed earlier is lost).
-  function _openTagPicker(field) {
-    if (_selFilt < 0) return;
-    const bldObj = _data.buildings[_filtered[_selFilt]];
-    const known = field === 'canProduce'
-      ? [['Buildings', _refs.bldIds], ['Tiles', _refs.hexIds]]
-      : [['Types', _refs.types], ['Tiles', _refs.hexIds]];
-    const chosen = new Set(Array.isArray(bldObj[field]) ? bldObj[field] : []);
-    const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
-    const root = T('div', null, { id: 'tag-picker-body' });
-    const search = T('input', null, { className: 'hexdb-input', placeholder: 'search', id: 'tag-picker-search', style: 'width:100%;margin-bottom:6px' });
-    const box = T('div', null, { style: 'max-height:320px;overflow:auto' });
-    root.append(search, box);
-    const rows = [];
-    for (const [title, ids] of known) {
-      box.appendChild(T('div', title, { style: 'margin:8px 0 3px;color:var(--muted);font-size:12px' }));
-      for (const id of ids) {
-        const lab = T('label', null, { style: 'display:flex;gap:6px;align-items:center;padding:1px 0;cursor:pointer' });
-        const cb = T('input', null, { type: 'checkbox', checked: chosen.has(id) });
-        cb.dataset.id = id;
-        cb.onchange = () => { if (cb.checked) chosen.add(id); else chosen.delete(id); };
-        lab.append(cb, T('span', id));
-        box.appendChild(lab);
-        rows.push([id, lab]);
-      }
-    }
-    search.oninput = () => { const q = search.value.trim().toLowerCase(); for (const [id, lab] of rows) lab.style.display = !q || id.toLowerCase().includes(q) ? '' : 'none'; };
-    let m;
-    m = UI.showModal({ id: 'tag-picker-modal', title: field === 'canProduce' ? 'Pick tiles and buildings' : 'Pick tile ids and types', body: root, modal: true,
-      actions: [
-        { label: 'Cancel', onClick: () => m.close('cancel') },
-        { label: 'Apply', primary: true, onClick: () => {
-          const all = new Set(known.flatMap(([, ids]) => ids));
-          const kept = (Array.isArray(bldObj[field]) ? bldObj[field] : []).filter(v => !all.has(v));
-          bldObj[field] = [...kept, ...[...chosen].filter(v => all.has(v))];
-          _autoSave();
-          m.close('applied');
-          _renderRecord(bldObj);
-        } },
-      ] });
-  }
-
   // Integer-only numeric fields (ClickUp: Price, Premium Price, Min Level, Radius checks). Keys that make a number
   // non-integer are blocked, and on change the value becomes a clean integer in range (no leading zeros, no sign,
   // empty -> the default).
@@ -22111,6 +22580,7 @@ const BldDB = (() => {
     'bld-f-premiumPrice':  { min: 0, max: 1000000, def: 0 },
     'bld-f-radius':        { min: 0, max: 10000,   def: 0 },
     'bld-f-buildingRadius':{ min: 0, max: 10000,   def: 0 },
+    'bld-f-startCounter':  { min: 0, max: 1000000, def: 0 },
   };
   function _cleanInt(raw, { min, max, def }) {
     const n = Math.trunc(parseFloat(String(raw ?? '').replace(',', '.')));
@@ -22192,6 +22662,36 @@ const BldDB = (() => {
       <datalist id="act-bonus-id-list-bld">${idOpts}</datalist>`;
   }
 
+  // Is Counted: the game lets such a building be built only as many times as its counter allows. A locked control
+  // shows "not counted" but the stored values stay (_readRecord skips disabled controls).
+  function _countedLockReason(bld) {
+    if (_isRoadLike(bld)) return 'Not available for roads and bridges';
+    if (String(bld.skinSlot ?? '').trim()) return 'Not available for records with a Skin Slot: the counter belongs to the base building';
+    return '';
+  }
+  function _isProducedElsewhere(bld) {
+    return !!bld.id && _data.buildings.some(o => o !== bld && (
+      (Array.isArray(o.canProduce) && o.canProduce.includes(bld.id)) ||
+      (Array.isArray(o.spawnsSatellites) && o.spawnsSatellites.some(r => r && r.buildingId === bld.id))));
+  }
+  function _countedHTML(bld) {
+    const lock = _countedLockReason(bld);
+    const on = !lock && !!bld.isCounted;
+    const title = lock ? ` title="${_esc(lock)}"` : '';
+    const counter = on
+      ? `<input class="hexdb-input" id="bld-f-startCounter" type="number" step="1" min="0" max="1000000"
+            value="${_cleanInt(bld.startCounter, _INT_FIELDS['bld-f-startCounter'])}">`
+      : `<input class="hexdb-input" id="bld-f-startCounter" type="text" value="Infinity" disabled${title}>`;
+    const warn = on && _isProducedElsewhere(bld)
+      ? '<div class="hexdb-row" id="bld-isCounted-warn" style="font-size:12px"><span class="hexdb-label"></span><span style="flex:1;color:#d97706">! This building is listed in Produce or Satellite Spawning of another building: players can get it there for free and store it, so its count is unlimited.</span></div>'
+      : '';
+    return `<div class="hexdb-row"><span class="hexdb-label">Is Counted <span class="hexdb-info" title="The player can build this building only as many times as the counter allows (shop, event and gift buildings)">ⓘ</span></span>
+          <input id="bld-f-isCounted" type="checkbox"${on ? ' checked' : ''}${lock ? ' disabled' : ''}${title}></div>
+        ${warn}
+        <div class="hexdb-row"><span class="hexdb-label">Start Counter <span class="hexdb-info" title="How many the player gets when the building first becomes available. Integer, 0–1 000 000. Infinity when Is Counted is off.">ⓘ</span></span>
+          ${counter}</div>`;
+  }
+
   // Same-id, different-package match is an intentional cross-package reskin (see SP5
   // plan) — not an error, but worth a quieter, non-blocking notice on the id field.
   // Module-level (not nested in _renderRecord) so both _renderRecord and _readRecord
@@ -22235,9 +22735,7 @@ const BldDB = (() => {
         <div class="hexdb-row"><span class="hexdb-label">Id *</span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-id" type="text" value="${_esc(bld.id)}"
-              style="border-color:${!bld.id || _isDupe(bld.id) ? '#e57373' : ''}"
-              title="${_esc(_crossPackageNote(bld, _filtered[_selFilt]))}"
-              onblur="this.value=this.value.trim();this.dispatchEvent(new Event('change',{bubbles:true}))">
+              title="${_esc(_crossPackageNote(bld, _filtered[_selFilt]))}">
             <small style="color:#888;font-size:0.8em">Format: TypeName_Number (e.g. Plain_1, Forest_2)</small>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Package</span>
@@ -22245,17 +22743,14 @@ const BldDB = (() => {
         <div class="hexdb-row"><span class="hexdb-label">TextId <span class="hexdb-info" title="Localisation key for display name. No leading/trailing spaces.">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-textId" type="text" value="${_esc(bld.textId)}" list="loc-keys-datalist">
-            <div id="bld-hint-textId" style="font-size:10px;margin-top:2px">${_keyHint(bld.textId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Desc Idle <span class="hexdb-info" title="Key shown when building is placed on map">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-descIdleId" type="text" value="${_esc(bld.descIdleId)}" list="loc-keys-datalist">
-            <div id="bld-hint-descIdleId" style="font-size:10px;margin-top:2px">${_keyHint(bld.descIdleId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Desc Build <span class="hexdb-info" title="Key shown when building can be built">ⓘ</span></span>
           <div style="flex:1;min-width:0">
             <input class="hexdb-input" id="bld-f-descBuildId" type="text" value="${_esc(bld.descBuildId)}" list="loc-keys-datalist">
-            <div id="bld-hint-descBuildId" style="font-size:10px;margin-top:2px">${_keyHint(bld.descBuildId)}</div>
           </div></div>
         <div class="hexdb-row"><span class="hexdb-label">Type <span class="hexdb-info" title="Ground Building · Water Building · Artefact (pre-placed, no road, permanent bonus, multi-tile)">ⓘ</span></span>
           <select class="hexdb-select" id="bld-f-type">
@@ -22299,6 +22794,7 @@ const BldDB = (() => {
           <input class="hexdb-input" id="bld-f-baseCostTaps" type="number" step="1" min="0" max="100000"
             oninput="this.value=Math.min(100000,Math.max(0,parseInt(this.value,10)||0))"
             value="${Math.min(100000, Math.max(0, bld.baseCostTaps ?? 0))}"></div>
+        ${_countedHTML(bld)}
       </div>
     </div>`;
 
@@ -22315,10 +22811,11 @@ const BldDB = (() => {
               <option${bld.destroyTransformToMode === 'Parents' ? ' selected' : ''}>Parents</option>
               <option${bld.destroyTransformToMode === 'HexID'   ? ' selected' : ''}>HexID</option>
             </select>
-            <input class="hexdb-input" id="bld-f-destroyTransformTo" type="text" placeholder="Tile or building ID"
+            <input class="hexdb-input" id="bld-f-destroyTransformTo" type="text" placeholder="Tile or Building ID+Enter"
               list="blddb-ref-id-list"
               value="${_esc(bld.destroyTransformTo)}"
               style="flex:1${bld.destroyTransformToMode === 'Parents' ? ';display:none' : ''}">
+            <button type="button" id="bld-destroyTransformTo-pick" class="hexdb-tool-btn" title="Pick tile and building ids"${bld.destroyTransformToMode === 'Parents' ? ' style="display:none"' : ''}>Pick…</button>
           </div>` : `<input class="hexdb-input" value="Unbreakable" style="width:160px" disabled>`}</div>
         <div class="hexdb-row"><span class="hexdb-label">Source <span class="hexdb-info" title="Read-only: Action IDs whose Available Tiles include this building's ID. Configure in the Actions Editor (D-47: single source of truth is Available Tiles).">ⓘ</span></span>
           ${_actionSourceHTML(bld.id, null)}</div>
@@ -22343,7 +22840,7 @@ const BldDB = (() => {
         <div class="hexdb-row"${!canBld ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Need Road <span class="hexdb-info" title="Ground: Roads required. Water: sea adjacency check.">ⓘ</span></span>
           <input id="bld-f-needRoad" type="checkbox"${bld.needRoad ? ' checked' : ''}></div>
         <div class="hexdb-row"${!canBld || _isRoadLike(bld) ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Available Tiles <span class="hexdb-info" title="Tile Type IDs where building can be placed">ⓘ</span></span>
-          ${_tagsHTML('availableTiles', bld.availableTiles, !canBld || _isRoadLike(bld))}</div>
+          ${_tagsHTML('availableTiles')}</div>
         ${_isRoadLike(bld) ? '<div class="hexdb-row bld-roads-lock-hint" style="font-size:11px;color:var(--muted)"><span class="hexdb-label"></span><span>Set in Hex DB &gt; Roads/Bridges (Available Tiles is ignored for roads and bridges)</span></div>' : ''}
         <div class="hexdb-row"${!canBld ? ' style="opacity:0.4;pointer-events:none"' : ''}><span class="hexdb-label">Min Level <span class="hexdb-info" title="Min Settlement level. Integer ≥ 1.">ⓘ</span></span>
           <input class="hexdb-input" id="bld-f-minLevel" type="number" step="1" min="1"
@@ -22363,7 +22860,7 @@ const BldDB = (() => {
               <option${bld.tilesTypeMode === 'HexID'   ? ' selected' : ''}>HexID</option>
               <option${bld.tilesTypeMode === 'Type'    ? ' selected' : ''}>Type</option>
             </select>
-            <input class="hexdb-input" id="bld-f-tilesTypeValue" type="text" placeholder="ID or Type"
+            <input class="hexdb-input" id="bld-f-tilesTypeValue" type="text" placeholder="${bld.tilesTypeMode === 'Type' ? 'Type+Enter' : 'Tile ID+Enter'}"
               list="${bld.tilesTypeMode === 'Type' ? 'blddb-tile-type-list' : 'blddb-tile-id-list'}"
               value="${_esc(bld.tilesTypeValue)}"
               style="flex:1${bld.tilesTypeMode === 'Parents' ? ';display:none' : ''}">
@@ -22487,10 +22984,10 @@ const BldDB = (() => {
         </div>
         <div class="hexdb-row"${!canProd?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Produce <span class="hexdb-info" title="IDs auto-constructed each turn in radius at 0 cost">ⓘ</span></span>
-          ${_tagsHTML('canProduce', bld.canProduce, !canProd)}</div>
+          ${_tagsHTML('canProduce')}</div>
         <div class="hexdb-row"${!canProd?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Available Tiles for Produce <span class="hexdb-info" title="Tile types where production deposits new tiles">ⓘ</span></span>
-          ${_tagsHTML('availableTilesForProduce', bld.availableTilesForProduce, !canProd)}</div>
+          ${_tagsHTML('availableTilesForProduce')}</div>
 
         <div class="hexdb-row" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
@@ -22509,7 +23006,7 @@ const BldDB = (() => {
         </div>
         <div class="hexdb-row"${!canPF?' style="opacity:0.4;pointer-events:none"':''}>
           <span class="hexdb-label">Production Facilities <span class="hexdb-info" title="IDs of tiles/buildings that interact with this building in radius">ⓘ</span></span>
-          ${_tagsHTML('productionFacilities', bld.productionFacilities, !canPF)}</div>
+          ${_tagsHTML('productionFacilities')}</div>
         ${bonusSizeHTML}
 
         <div class="hexdb-row" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
@@ -22697,13 +23194,28 @@ const BldDB = (() => {
     // The id decides the package: registered after _readRecord, so the typed id is already saved.
     document.getElementById('bld-f-id')?.addEventListener('change', _movePackageByPrefix);
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const bldIdEl = document.getElementById('bld-f-id');
+    _idFieldHandle = bldIdEl ? bindIdField(bldIdEl, { trim: true }) : null;
+    if (_idFieldHandle) _idFieldHandle.setInvalid(!bld.id || _isDupe(bld.id));
+
     // ── Wire text-key validation hints ───────────────────────
-    [['bld-f-textId','bld-hint-textId'],['bld-f-descIdleId','bld-hint-descIdleId'],['bld-f-descBuildId','bld-hint-descBuildId']].forEach(([inId, hintId]) => {
-      const inp  = g(inId);
-      const hint = g(hintId);
-      if (!inp || !hint) return;
-      inp.addEventListener('input', () => { hint.innerHTML = _keyHint(inp.value); });
-    });
+    _textKeyHandles.forEach(h => h.destroy());
+    _textKeyHandles = ['bld-f-textId', 'bld-f-descIdleId', 'bld-f-descBuildId'].map(inId => {
+      const inp = g(inId);
+      return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
+    }).filter(Boolean);
+    const destroyToEl = g('bld-f-destroyTransformTo');
+    if (destroyToEl && bld.destroyTransformToMode === 'HexID') _textKeyHandles.push(bindIdField(destroyToEl, { trim: true, validate: idSetValidate(() => destroyToEl.value, () => _refSetFor('canProduce'), 'Tile/Building ID not found') }));
+
+    g('bld-destroyTransformTo-pick')?.addEventListener('click', () => _pickIdIntoInput(destroyToEl,
+      'Pick tile and building ids', [['Tiles', _refs.hexIds], ['Buildings', _refs.bldIds]]));
+    const tilesValEl = g('bld-f-tilesTypeValue');
+    if (tilesValEl && bld.tilesTypeMode !== 'Parents') {
+      const isType = bld.tilesTypeMode === 'Type';
+      _textKeyHandles.push(bindIdField(tilesValEl, { trim: true, validate: idSetValidate(() => tilesValEl.value,
+        () => new Set(isType ? _refs.types : _refs.hexIds), isType ? 'Tile type not found' : 'Tile ID not found') }));
+    }
 
     // ── Wire toggles that trigger full re-render ──────────────
     const reRenderIds = [
@@ -22716,6 +23228,7 @@ const BldDB = (() => {
       'bld-f-facilityBonusType', 'bld-f-canStore',
       'bld-f-bonusDrop', 'bld-f-bonusTrigger',
       'bld-f-isRoad', 'bld-f-buildingCategory',   // Roads V1: the Available Tiles lock and the roads messages follow them
+      'bld-f-isCounted', 'bld-f-skinSlot',        // Start Counter / the Is Counted lock follow them
     ];
     reRenderIds.forEach(id => {
       const el = g(id);
@@ -22736,42 +23249,33 @@ const BldDB = (() => {
       _renderRecord(bldObj);
     });
 
-    // ── Wire tags (destroySources, availableTiles, canProduce, etc.) ──
-    right.querySelectorAll('.hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val || _selFilt < 0) return;
-        const bldObj = _data.buildings[_filtered[_selFilt]];
-        const field  = input.dataset.tagsField;
-        if (!Array.isArray(bldObj[field])) bldObj[field] = [];
-        const known = _refSetFor(field);
-        if (known && !known.has(val)) UI.toast(`⚠ "${val}" is not a known ${field === 'canProduce' ? 'tile or building id' : 'tile id or type'}: check the name`);
-        if (!bldObj[field].includes(val)) bldObj[field].push(val);
-        input.value = '';
-        _autoSave();
-        _renderRecord(bldObj);
-      });
-    });
+    // ── Wire tags (availableTiles, canProduce, availableTilesForProduce, productionFacilities) ──
     g('bld-tilesType-pick')?.addEventListener('click', () => _openValuePicker('bld-f-tilesTypeValue',
       (bld.tilesTypeMode === 'Type' ? _refs.types : _refs.hexIds), bld.tilesTypeMode === 'Type' ? 'Pick a tile type' : 'Pick a tile id'));
-    right.querySelectorAll('.hexdb-tag-pick').forEach(btn => {
-      btn.addEventListener('click', () => _openTagPicker(btn.dataset.tagsField));
-    });
-    right.querySelectorAll('.hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (_selFilt < 0) return;
-        const bldObj = _data.buildings[_filtered[_selFilt]];
-        const field  = btn.dataset.tagsField;
-        const val    = btn.dataset.value;
-        if (Array.isArray(bldObj[field])) {
-          bldObj[field] = bldObj[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(bldObj);
-        }
+
+    _tagFieldHandles.forEach(h => h.destroy());
+    const tagFieldCfg = [
+      { field: 'availableTiles', disabled: !canBld || _isRoadLike(bld),
+        pickTitle: 'Pick tile ids and types', modalGroups: () => [['Types', _refs.types], ['Tiles', _refs.hexIds]] },
+      { field: 'canProduce', disabled: !canProd,
+        pickTitle: 'Pick tiles and buildings', modalGroups: () => [['Buildings', _refs.bldIds], ['Tiles', _refs.hexIds]] },
+      { field: 'availableTilesForProduce', disabled: !canProd,
+        pickTitle: 'Pick tile ids and types', modalGroups: () => [['Types', _refs.types], ['Tiles', _refs.hexIds]] },
+      { field: 'productionFacilities', disabled: !canPF },
+    ];
+    _tagFieldHandles = tagFieldCfg.map(cfg => {
+      const el = right.querySelector(`[data-tags-field="${cfg.field}"]`);
+      if (!el) return null;
+      return bindTagField(el, {
+        trim: true,
+        disabled: cfg.disabled,
+        values: () => Array.isArray(bld[cfg.field]) ? bld[cfg.field] : [],
+        onChange: next => { bld[cfg.field] = next; _autoSave(); _renderRecord(bld); },
+        validateAgainst: _TAG_LISTS[cfg.field] ? () => _refSetFor(cfg.field) : null,
+        onInvalidAdd: val => UI.toast(`⚠ "${val}" is not a known ${cfg.field === 'canProduce' ? 'tile or building id' : 'tile id or type'}: check the name`),
+        pickFrom: _TAG_LISTS[cfg.field] ? { datalistId: _TAG_LISTS[cfg.field], modal: { title: cfg.pickTitle, groups: cfg.modalGroups } } : undefined,
       });
-    });
+    }).filter(Boolean);
 
     // ── Wire resource blocks ──────────────────────────────────
     right.querySelectorAll('[data-res-field]').forEach(el => {
@@ -22997,6 +23501,9 @@ const BldDB = (() => {
     bld.underTerrainId  = iv('bld-f-underTerrainId');
     { const sk = iv('bld-f-skinSlot').trim(); if (sk) bld.skinSlot = sk; else delete bld.skinSlot; }
     bld.baseCostTaps = Math.min(100000, Math.max(0, nv('bld-f-baseCostTaps')));
+    if (g('bld-f-isCounted') && !g('bld-f-isCounted').disabled) bld.isCounted = bv('bld-f-isCounted');
+    if (g('bld-f-startCounter') && !g('bld-f-startCounter').disabled)
+      bld.startCounter = Math.min(1000000, Math.max(0, nv('bld-f-startCounter')));
 
     // DESTROY
     bld.canDestroy               = bv('bld-f-canDestroy');
@@ -23056,7 +23563,7 @@ const BldDB = (() => {
     if (idEl) {
       const isDupe = _data.buildings.some((b, i) =>
         b.id === bld.id && i !== _filtered[_selFilt] && b.package === bld.package);
-      idEl.style.borderColor = (!bld.id || isDupe) ? '#e57373' : '';
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!bld.id || isDupe);
       idEl.title = _crossPackageNote(bld, _filtered[_selFilt]);
     }
     _autoSave();
@@ -23451,10 +23958,17 @@ const BldDB = (() => {
     return { incoming, foreign };
   }
 
+  // The stored sync base of a package as a migrated copy: a base saved before a field existed must not make records that
+  // only got the field's default look changed. The stored object stays as it is.
+  function _syncBase(pkgId) {
+    const base = SyncMerge.loadBase('bld')[pkgId];
+    return base ? migrateCopy(base.filter(Boolean)) : null;
+  }
+
   // See HexDB.serverChangesSince.
   function serverChangesSince(pkgId, serverData) {
     const { incoming } = _serverEntries(pkgId, serverData);
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     return { known: !!base, ids: base ? SyncMerge.changedAgainst(base, incoming) : [] };
   }
 
@@ -23465,7 +23979,7 @@ const BldDB = (() => {
   function mergeFromServer(pkgId, serverData) {
     const { incoming, foreign } = _serverEntries(pkgId, serverData);
     const inPkg = b => (b.package || 'postapoc') === pkgId;
-    const base = SyncMerge.loadBase('bld')[pkgId] || null;
+    const base = _syncBase(pkgId);
     const res = SyncMerge.merge3(_data.buildings.filter(inPkg), incoming, base);
     const others = _data.buildings.filter(b => !inPkg(b));
     _data.buildings = pkgId === 'postapoc' ? [...res.merged, ...others] : [...others, ...res.merged];
@@ -23478,7 +23992,7 @@ const BldDB = (() => {
   }
 
   function _dedupeBlds() {
-    const r = SyncMerge.dedupe(_data.buildings, 'bld');
+    const r = SyncMerge.dedupe(_data.buildings, 'bld', migrateCopy);
     if (r.merged) { _data.buildings = r.list; SyncMerge.noteDuplicates('Buildings DB', r.merged); }
     return r.merged;
   }
@@ -23513,11 +24027,306 @@ const BldDB = (() => {
 
 window.BldDB = BldDB;
 // ── SttDB Module ───────────────────────────────────────────
+// ── Settlement sprites (Common) ─────────────────────────────────────────────
+// settlement_sprites.json lives next to actions.json (not tied to a package). Per kind (main = the city,
+// secondary = other settlements): a default sprite, level ranges and the packages it applies to.
+// A level entry without "sprite" inherits the previous one; a package not in the list (or an empty list)
+// means the game uses its built-in default. "faction" is reserved and only kept as is.
+const SettlementSpritesDB = (() => {
+  const DEFAULT_SPRITE = 'Decameroon_Settlements_Small_1';
+  const KINDS = ['main', 'secondary'];
+  const KEY = 'settlement_sprites_autosave';
+  const POOL = 'packages/postapoc/sprites/settlements';
+  let _data = _blank();
+  let _open = false;
+  let _pool = null;      // names of the PNGs in the pool on the server (null = not loaded yet)
+  let _target = null;    // {kind, i} the sprite field a click on a pool thumbnail fills (i = 'default' or a level index)
+
+  function _blank() { return { version: 1, main: _block({}), secondary: _block({}) }; }
+  function _name(s) { return typeof s === 'string' ? s.trim().replace(/\s+/g, '') : ''; }
+  function _block(b) {
+    b = b && typeof b === 'object' ? b : {};
+    const out = {
+      default: _name(b.default) || DEFAULT_SPRITE,
+      packages: [...new Set((Array.isArray(b.packages) ? b.packages : []).map(p => String(p).trim()).filter(Boolean))],
+      levels: [],
+    };
+    const byFrom = new Map();
+    for (const l of (Array.isArray(b.levels) ? b.levels : [])) {
+      const n = Math.round(Number(l && l.from));
+      if (!Number.isFinite(n)) continue;
+      const e = { from: Math.min(9999, Math.max(1, n)) };
+      const sp = _name(l.sprite);
+      if (sp) e.sprite = sp;
+      byFrom.set(e.from, e);   // a duplicate "from": the last one wins
+    }
+    out.levels = [...byFrom.values()].sort((a, c) => a.from - c.from);
+    if (typeof b.faction === 'string' && b.faction) out.faction = b.faction;
+    return out;
+  }
+  function _normalize(d) {
+    d = d && typeof d === 'object' ? d : {};
+    return { version: 1, main: _block(d.main), secondary: _block(d.secondary) };
+  }
+
+  function getAll() { return _data; }
+  function getJson() { return JSON.stringify(_data, null, 2); }
+
+  function _autoSave(redraw = true) {
+    StorageGuard.setItem(KEY, JSON.stringify(_data), 'Settlement sprites autosave');
+    if (_open && redraw) render();
+    else if (_open) setTimeout(_softRedraw, 200);
+  }
+  // After a field edit the "To" column and the preview are stale. Redraw once the focus has left the panel's fields
+  // (a redraw while the user tabs from field to field would drop the focus).
+  function _softRedraw() {
+    const a = document.activeElement, host = document.getElementById('sts-section');
+    if (host && a && host.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+    render();
+  }
+
+  // The sprite the game would draw (null: the game's own default). Mirrors the game's resolver.
+  function resolve(kind, pkg, level) {
+    const b = _data[kind]; if (!b) return null;
+    if (!b.packages.length || !b.packages.includes(pkg)) return null;
+    let sprite = b.default;
+    for (const l of b.levels) { if (l.from > Math.max(1, level)) break; if (l.sprite) sprite = l.sprite; }
+    return sprite;
+  }
+
+  function load(json) {
+    try { _data = _normalize(JSON.parse(json)); _autoSave(); UI.toast('Loaded settlement sprites'); }
+    catch (e) { UI.toast('Error loading settlement sprites: ' + e.message); }
+  }
+
+  // Server copy at startup: unpublished local edits win; an untouched local copy takes the server's update.
+  function mergeFromServer(server) {
+    const srv = _normalize(server);
+    const base = localStorage.getItem('sync_base_settlement_sprites');
+    const localEdited = base !== null ? JSON.stringify(_data) !== base : JSON.stringify(_data) !== JSON.stringify(_blank());
+    localStorage.setItem('sync_base_settlement_sprites', JSON.stringify(srv));
+    if (localEdited) return false;
+    _data = srv;
+    _autoSave();
+    return true;
+  }
+  function rebaseTo(published) {
+    try { localStorage.setItem('sync_base_settlement_sprites', JSON.stringify(_normalize(published))); } catch (e) {}
+  }
+
+  // Field edits keep the DOM (a re-render would drop focus while tabbing); add/delete and a re-ordering "from" redraw.
+  function _set(fn, redraw = true) {
+    fn();
+    // A "from" edit that breaks the order (or collides) is re-sorted by _normalize, so the rows are redrawn.
+    const reorder = KINDS.some(k => _data[k].levels.some((l, i, arr) => i && !(Math.round(Number(l.from)) > Math.round(Number(arr[i - 1].from)))));
+    _data = _normalize(_data);
+    _autoSave(redraw || reorder);
+  }
+
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function _img(name, cls = '') {
+    return name ? `<img class="sts-img ${cls}" alt="${esc(name)}" src="${esc(GitHubSync.BASE_URL + '/' + POOL + '/' + encodeURIComponent(name) + '.png')}">` : '';
+  }
+  function _pkgIds() {
+    const ids = new Set(['postapoc', 'decameroon', 'hs', 's-hs']);
+    try { (Packages.list ? Packages.list() : []).forEach(p => ids.add(p.id || p)); } catch (e) {}
+    KINDS.forEach(k => _data[k].packages.forEach(p => ids.add(p)));
+    return [...ids];
+  }
+
+  // The sprite a level gets, ignoring the package filter (preview): a range without its own sprite inherits.
+  function _nameAt(kind, level) {
+    const bl = _data[kind]; let name = bl.default, own = true;
+    for (const l of bl.levels) { if (l.from > level) break; if (l.sprite) { name = l.sprite; own = true; } else own = false; }
+    return { name, inherited: !own };
+  }
+
+  function _blockHTML(kind) {
+    const b = _data[kind];
+    const main = kind === 'main';
+    const oldName = main ? 'Settlements_1' : 'Settlements_2';
+    const rows = b.levels.map((l, i) => {
+      const next = b.levels[i + 1];
+      const prev = _nameAt(kind, l.from).name;
+      return `
+      <div class="sts-row" data-kind="${kind}" data-i="${i}">
+        <input type="number" class="sts-from" min="1" max="9999" step="1" value="${l.from}" aria-label="From level">
+        <span class="sts-to">${next ? next.from - 1 : 'onward'}</span>
+        <span class="sts-spr">
+          <input type="text" class="sts-sprite" list="sts-names" value="${esc(l.sprite || '')}" placeholder="not set: previous (${esc(prev)})" aria-label="Sprite name">
+          ${_img(l.sprite || prev)}
+          <button type="button" class="sts-pick" data-kind="${kind}" data-i="${i}">Pick…</button>
+        </span>
+        <button type="button" class="sts-del" aria-label="Delete range">✕</button>
+      </div>`;
+    }).join('');
+    const chips = _pkgIds().map(p => `<label class="sts-chip${b.packages.includes(p) ? ' on' : ''}"><input type="checkbox" class="sts-pkg" data-kind="${kind}" value="${esc(p)}"${b.packages.includes(p) ? ' checked' : ''}> ${esc(p)}</label>`).join('');
+    // Preview: the first level and every range start, for the first ticked package (or the active one)
+    const pkgNote = b.packages.length ? '' : ' <span class="sts-warn">no package ticked: the game default is drawn</span>';
+    const pts = [1, ...b.levels.map(l => l.from)].filter((v, i, a) => a.indexOf(v) === i).sort((x, y) => x - y);
+    const prev = pts.map(lv => { const r = _nameAt(kind, lv); return `
+        <div class="sts-pv">${_img(r.name, 'sts-img-lg')}<div>Level ${lv}</div><div class="${r.inherited ? 'sts-warn' : 'sts-hint'}">${r.inherited ? 'inherited' : esc(r.name)}</div></div>`; }).join('');
+    return `
+      <div class="sts-block" data-kind="${kind}">
+        <h3>${main ? 'Main settlement' : 'Secondary settlements'} <small>${main ? 'main, the city in the centre' : 'secondary, settlements on the map'}</small></h3>
+        <div class="sts-sub">Default sprite</div>
+        <div class="sts-default-row">
+          ${_img(b.default, 'sts-img-lg')}
+          <div class="sts-grow">
+            <input type="text" class="sts-default" list="sts-names" value="${esc(b.default)}" aria-label="Default sprite">
+            <div class="sts-hint"><img class="sts-img sts-img-sm" alt="${oldName}" src="packages/postapoc/sprites/hex/${oldName}.png"> Old builds: ${oldName}, replaced by SHs_Decameroon_Settlements_1</div>
+          </div>
+          <button type="button" class="sts-pick" data-kind="${kind}" data-i="default">Pick…</button>
+        </div>
+        <div class="sts-sub">Sprite by settlement level</div>
+        <div class="sts-head"><span>From</span><span>To</span><span>Sprite</span><span></span></div>
+        ${rows || '<div class="sts-hint">No ranges: the default sprite is used at every level.</div>'}
+        <button type="button" class="sts-add" data-kind="${kind}">+ Add level range</button>
+        <div class="sts-sub">Packages where it applies</div>
+        <div class="sts-chips">${chips}</div>
+        <div class="sts-hint">Package not ticked: the game uses its built-in default.${pkgNote}</div>
+        <div class="sts-sub">Preview (${main ? 'main settlement' : 'secondary'})</div>
+        <div class="sts-pvs">${prev}</div>
+      </div>`;
+  }
+
+  function render() {
+    const host = document.getElementById('sts-section');
+    if (!host) return;
+    _open = true;
+    if (_pool === null) _loadPool();
+    const names = new Set([DEFAULT_SPRITE, 'Decameroon_Settlements_Big_1', ...(_pool || [])]);
+    KINDS.forEach(k => { names.add(_data[k].default); _data[k].levels.forEach(l => l.sprite && names.add(l.sprite)); });
+    // Keep the scroll position and the focused field while a click redraws the block.
+    const scroll = host.scrollTop;
+    host.innerHTML = `
+      <div id="sts-panel">
+        <div class="sts-top">
+          <h2>Settlement Sprites</h2>
+          <span class="sts-tag">Common: not tied to a package</span>
+          <span class="sts-grow"></span>
+          <button type="button" class="sts-load">Load from file…</button>
+          <button type="button" class="sts-publish">Publish Common Data</button>
+          <input type="file" id="sts-file-input" accept=".json" style="display:none">
+        </div>
+        <div class="sts-hint sts-lead">One file for all packages. Sprites come from the pool ${esc(POOL)}/. A level range without a sprite inherits the previous one. If the active package is not ticked, the game uses its default.</div>
+        <div class="sts-cols">${KINDS.map(_blockHTML).join('')}</div>
+        <div class="sts-cols">
+          <div class="sts-tray sts-grow">
+            <div class="sts-sub">Sprite pool ${_target ? `· click a sprite to put it into <b>${_target.kind} ${_target.i === 'default' ? 'default' : 'range ' + (+_target.i + 1)}</b>` : '· press Pick… next to a field'}</div>
+            <div class="sts-pool">${(_pool || []).map(n => `<button type="button" class="sts-thumb" data-name="${esc(n)}" title="${esc(n)}">${_img(n)}<span>${esc(n)}</span></button>`).join('') || '<span class="sts-hint">' + (_pool === null ? 'Loading…' : 'The pool is empty.') + '</span>'}</div>
+            <button type="button" class="sts-upload"${GitHubSync.isPATConfigured() ? '' : ' disabled title="Needs a GitHub token (PAT)"'}>⬆ Upload PNG…</button>
+            <input type="file" id="sts-upload-input" accept="image/png,image/webp,image/jpeg" multiple style="display:none">
+          </div>
+          <div class="sts-tray sts-reserved sts-grow">
+            <div class="sts-sub">Faction / skin (open question, not enabled yet)</div>
+            <label class="sts-field"><span>Faction</span><select disabled aria-label="Faction"><option>— no faction —</option></select></label>
+            <div class="sts-hint">For example Northern and Southern inhabitants. The data keeps an optional <b>faction</b> field; a faction would pick its own set of rows. The game ignores it for now.</div>
+          </div>
+        </div>
+        <datalist id="sts-names">${[...names].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      </div>`;
+    // A missing PNG hides its thumbnail (listeners, not an inline onerror: no element carries a handler).
+    host.querySelectorAll('img.sts-img').forEach(i => i.addEventListener('error', () => { i.style.visibility = 'hidden'; }, { once: true }));
+    host.scrollTop = scroll;
+  }
+
+  async function _loadPool() {
+    try {
+      const items = await GitHubSync._listFolder(POOL);
+      _pool = items.filter(f => /\.png$/i.test(f.name)).map(f => f.name.replace(/\.png$/i, '')).sort();
+    } catch (e) { _pool = []; }
+    if (_open) render();
+  }
+
+  async function _upload(files) {
+    if (!GitHubSync.isPATConfigured()) { UI.toast('⚠ Upload needs a GitHub token (PAT)'); return; }
+    let n = 0;
+    for (const raw of files) {
+      const norm = await Packages.normalizeSpriteFile(raw);
+      if (!norm.ok) { UI.toast('⚠ ' + norm.error); continue; }
+      const name = Packages.sanitizeSpriteName(norm.file.name);
+      if (!name) { UI.toast(`⚠ "${raw.name}" has no usable name.`); continue; }
+      if ((_pool || []).includes(name) &&
+          !await UI.confirm('Replace sprite', `"${name}" is already in the pool. Replace it?`, '', 'Replace')) continue;
+      try { await GitHubSync._putBinary(`${POOL}/${name}.png`, norm.file, `sprite: settlements/${name}.png`); n++; }
+      catch (e) { UI.toast(`❌ ${name}: ${e.message}`); }
+    }
+    if (n) { UI.toast(`✅ Uploaded ${n} sprite(s) to the settlements pool`); _pool = null; render(); }
+  }
+
+  function _bind() {
+    const right = document.getElementById('sts-section');
+    if (!right || right._stsBound) return;
+    right._stsBound = true;
+    right.addEventListener('change', e => {
+      const t = e.target, blk = t.closest && t.closest('.sts-block');
+      if (!blk || !right.querySelector('#sts-panel')) return;
+      const kind = blk.dataset.kind;
+      if (t.classList.contains('sts-default')) _set(() => { _data[kind].default = t.value; }, false);
+      else if (t.classList.contains('sts-pkg')) _set(() => {
+        const s = new Set(_data[kind].packages); t.checked ? s.add(t.value) : s.delete(t.value); _data[kind].packages = [...s];
+      }, false);
+      else if (t.classList.contains('sts-from') || t.classList.contains('sts-sprite')) {
+        const row = t.closest('.sts-row'), i = +row.dataset.i;
+        _set(() => {
+          const l = _data[kind].levels[i];
+          l.from = row.querySelector('.sts-from').value;
+          l.sprite = row.querySelector('.sts-sprite').value;
+        }, false);
+      }
+    });
+    right.addEventListener('change', e => {
+      if (e.target.id === 'sts-file-input' && e.target.files.length) {
+        const f = e.target.files[0]; e.target.value = '';
+        const r = new FileReader(); r.onload = ev => load(ev.target.result); r.readAsText(f); return;
+      }
+      if (e.target.id === 'sts-upload-input' && e.target.files.length) { const f = Array.from(e.target.files); e.target.value = ''; _upload(f); }
+    });
+    right.addEventListener('click', e => {
+      const t = e.target;
+      if (!right.querySelector('#sts-panel')) return;
+      if (t.classList && t.classList.contains('sts-pick')) { _target = { kind: t.dataset.kind, i: t.dataset.i }; render(); return; }
+      const thumb = t.closest && t.closest('.sts-thumb');
+      if (thumb) {
+        if (!_target) { UI.toast('Press Pick… next to a sprite field first'); return; }
+        const { kind, i } = _target, name = thumb.dataset.name;
+        _set(() => { if (i === 'default') _data[kind].default = name; else if (_data[kind].levels[+i]) _data[kind].levels[+i].sprite = name; });
+        render(); return;
+      }
+      if (t.classList && t.classList.contains('sts-load')) { document.getElementById('sts-file-input')?.click(); return; }
+      if (t.classList && t.classList.contains('sts-publish')) { void GitHubSync.publishCommon(); return; }
+      if (t.classList && t.classList.contains('sts-upload')) { document.getElementById('sts-upload-input')?.click(); return; }
+      if (t.classList && t.classList.contains('sts-add')) _set(() => {
+        const ls = _data[t.dataset.kind].levels;
+        ls.push({ from: ls.length ? ls[ls.length - 1].from + 10 : 1 });
+      });
+      else if (t.classList && t.classList.contains('sts-del')) {
+        const row = t.closest('.sts-row'); _set(() => { _data[row.dataset.kind].levels.splice(+row.dataset.i, 1); });
+      }
+    });
+  }
+
+  function init() {
+    try {
+      const saved = localStorage.getItem(KEY);
+      if (saved) _data = _normalize(JSON.parse(saved));
+    } catch (e) {}
+    _bind();
+    render();   // always visible: the first block of the SETTLEMENTS tab
+  }
+  function hide() { _open = false; }
+
+  return { init, render, hide, getAll, getJson, load, resolve, mergeFromServer, rebaseTo, DEFAULT_SPRITE };
+})();
+
 const SttDB = (() => {
   const SECTION_DEFAULTS = { main: false, build: true, levels: false };
 
   let _data      = { version: 1, settlements: [] };
   let _clipboard = null;
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt   = -1;
   let _filter    = { search: '', biome: '' };
   let _filtered  = [];
@@ -23630,8 +24439,7 @@ const SttDB = (() => {
       <div class="hexdb-section-hdr" data-sec="main">${collapsed('main')} MAIN</div>
       <div class="hexdb-section-body" data-sec="main" style="display:${bodyDisplay('main')}">
         <div class="hexdb-row"><label>Id *</label>
-          <input id="stt-f-id" type="text" value="${_esc(stt.id)}"
-            style="border-color:${!stt.id || _data.settlements.some((b,i)=>b.id===stt.id&&i!==_filtered[_selFilt])?'#e57373':''}"></div>
+          <input id="stt-f-id" type="text" value="${_esc(stt.id)}"></div>
         <div class="hexdb-row"><label>TextId</label>
           <input id="stt-f-textId" type="text" value="${_esc(stt.textId)}" list="loc-keys-datalist"></div>
         <div class="hexdb-row"><label>SpriteName</label>
@@ -23677,6 +24485,18 @@ const SttDB = (() => {
       el.addEventListener('change', () => _readRecord());
     });
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const sttIdEl = document.getElementById('stt-f-id');
+    _idFieldHandle = sttIdEl ? bindIdField(sttIdEl, { trim: true }) : null;
+    if (_idFieldHandle) {
+      const isDupe = _data.settlements.some((b, i) => b.id === stt.id && i !== _filtered[_selFilt]);
+      _idFieldHandle.setInvalid(!stt.id || isDupe);
+    }
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const sttTextIdEl = document.getElementById('stt-f-textId');
+    _textKeyHandles = sttTextIdEl ? [bindIdField(sttTextIdEl, { trim: true, validate: keysDbValidate(() => sttTextIdEl.value) })] : [];
+
     const maxLvlEl = document.getElementById('stt-f-maxLevel');
     if (maxLvlEl) {
       maxLvlEl.addEventListener('change', () => {
@@ -23693,8 +24513,8 @@ const SttDB = (() => {
     const iv = id => { const el = g(id); return el ? el.value : ''; };
     const nv = id => { const el = g(id); return el ? (parseInt(el.value,10)||0) : 0; };
 
-    stt.id             = iv('stt-f-id');
-    stt.textId         = iv('stt-f-textId');
+    stt.id             = iv('stt-f-id').trim();
+    stt.textId         = iv('stt-f-textId').trim();
     stt.spriteName     = iv('stt-f-spriteName');
     stt.settlementType = iv('stt-f-settlementType');
     stt.biome          = iv('stt-f-biome');
@@ -23718,10 +24538,9 @@ const SttDB = (() => {
     const row = document.querySelector(`#stt-list .hexdb-list-row[data-filt-idx="${_selFilt}"]`);
     if (row) row.querySelector('.hexdb-list-id').textContent = stt.id || '(no id)';
 
-    const idEl = g('stt-f-id');
-    if (idEl) {
+    if (_idFieldHandle) {
       const isDupe = _data.settlements.some((b,i) => b.id===stt.id && i!==_filtered[_selFilt]);
-      idEl.style.borderColor = (!stt.id || isDupe) ? '#e57373' : '';
+      _idFieldHandle.setInvalid(!stt.id || isDupe);
     }
     _autoSave();
   }
@@ -23883,6 +24702,8 @@ const UpgDB = (() => {
   };
 
   let _data     = { version: 1, upgrades: [] };
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
   let _selFilt  = -1;
   let _filter   = { search: '', type: '', params: '' };
   let _filtered = [];
@@ -24022,8 +24843,6 @@ const UpgDB = (() => {
 
     const isEvents  = upg.upgradeType !== 'Regular';
     const isPerm    = upg.upgradeType === 'Events Permanents';
-    const isDupe    = id => _data.upgrades.some(
-      (u, i) => u.id === id && i !== _filtered[_selFilt]);
 
     const idOpts = _data.upgrades.map(u => `<option value="${_esc(u.id)}">`).join('');
 
@@ -24058,8 +24877,7 @@ const UpgDB = (() => {
           <div class="hexdb-section-hdr" data-sec="main">▼ MAIN</div>
           <div class="hexdb-section-body" data-sec="main">
             <div class="hexdb-row"><span class="hexdb-label">ID *</span>
-              <input class="hexdb-input" id="upg-f-id" value="${_esc(upg.id)}"
-                style="border-color:${!upg.id || isDupe(upg.id) ? '#e57373' : ''}">
+              <input class="hexdb-input" id="upg-f-id" value="${_esc(upg.id)}">
             </div>
             <div class="hexdb-row"><span class="hexdb-label">Description ID</span>
               <input class="hexdb-input" id="upg-f-descriptionId"
@@ -24183,6 +25001,20 @@ const UpgDB = (() => {
       el.addEventListener('change', _readRecord);
     });
 
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const upgIdEl = document.getElementById('upg-f-id');
+    _idFieldHandle = upgIdEl ? bindIdField(upgIdEl, { trim: true }) : null;
+    if (_idFieldHandle) {
+      const isDupeNow = _data.upgrades.some((u, i) => u.id === upg.id && i !== _filtered[_selFilt]);
+      _idFieldHandle.setInvalid(!upg.id || isDupeNow);
+    }
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const upgDescIdEl = document.getElementById('upg-f-descriptionId');
+    _textKeyHandles = upgDescIdEl ? [bindIdField(upgDescIdEl, { trim: true, validate: keysDbValidate(() => upgDescIdEl.value) })] : [];
+    const triggerEl = document.getElementById('upg-f-trigger');
+    if (triggerEl) _textKeyHandles.push(bindIdField(triggerEl, { trim: true, validate: upgradesValidate(() => triggerEl.value, () => _data.upgrades.map(u => u.id)) }));
+
     // Level target inputs
     right.querySelectorAll('[data-upg-lv]').forEach(el => {
       el.addEventListener('input', () => {
@@ -24268,7 +25100,7 @@ const UpgDB = (() => {
     const prevLevels = upg.upgradeLevels;
 
     upg.id            = (g('upg-f-id')?.value ?? '').trim();
-    upg.descriptionId = g('upg-f-descriptionId')?.value ?? '';
+    upg.descriptionId = (g('upg-f-descriptionId')?.value ?? '').trim();
     upg.upgradeType   = g('upg-f-upgradeType')?.value   ?? upg.upgradeType;
     upg.eventId       = g('upg-f-eventId')?.value       ?? '';
     upg.isRepeatable  = g('upg-f-isRepeatable')?.checked ?? false;
@@ -24318,10 +25150,9 @@ const UpgDB = (() => {
     s('upg-row-trigger',     upg.isGroup);
 
     // Update ID uniqueness border
-    const idEl = g('upg-f-id');
-    if (idEl) {
+    if (_idFieldHandle) {
       const isDupe = _data.upgrades.some((u, i) => u.id === upg.id && i !== _filtered[_selFilt]);
-      idEl.style.borderColor = (!upg.id || isDupe) ? '#e57373' : '';
+      _idFieldHandle.setInvalid(!upg.id || isDupe);
     }
 
     // Refresh list row label
@@ -24518,7 +25349,7 @@ window.UpgDB = UpgDB;
 // only shows the list, read-only); price is Resource-or-Gems like Buildings; icons are plain PNGs.
 const ActionsDB = (() => {
   const LOGICS      = ['Destroy', 'ForcedTransformTo'];
-  const PRICE_TYPES = ['Gold','Gems','Food','Lumber','Stone','Steel','Oil',
+  const PRICE_TYPES = ['Gold','Food','Lumber','Stone','Steel','Oil',
                         'Chips','Clay','Ore','Citrodium','UraniumBattery','Pollution'];
   const PRICE_ICONS = {
     Gold:'🪙', Gems:'💎', Food:'🌾', Lumber:'🪵', Stone:'🪨', Steel:'⚙️',
@@ -24526,7 +25357,24 @@ const ActionsDB = (() => {
   };
   function _resIcon(t) { return PRICE_ICONS[t] || '◆'; }
 
+  // Whole-number fields (ClickUp 1an60e00j79 Min Level, 1an60e00j5m Radius, 1an60e00270 Premium Price): keys that make a number
+  // non-whole are blocked; on change the field and the record get a clean integer in range (no leading zeros, no sign, empty -> default).
+  const _INT_FIELDS = {
+    'act-f-minLevel':     { min: 0, max: 1000,    def: 0 },
+    'act-f-radius':       { min: 0, max: 10000,   def: 0 },
+    'act-f-premiumPrice': { min: 0, max: 1000000, def: 0 },
+  };
+  function _cleanInt(raw, cfg) {
+    const n = Math.round(parseFloat(String(raw ?? '').replace(',', '.')));
+    if (!Number.isFinite(n)) return cfg.def;
+    return Math.min(cfg.max, Math.max(cfg.min, n));
+  }
+  const _lim = id => _INT_FIELDS[id];
+
   let _data     = { version: 1, actions: [] };
+  let _idFieldHandle = null;
+  let _textKeyHandles = [];
+  let _tagFieldHandles = [];
   let _selFilt  = -1;
   let _filter   = { search: '', logic: '' };
   let _filtered = [];
@@ -24551,9 +25399,14 @@ const ActionsDB = (() => {
       availableTiles: [],
       price: [{ type: 'Gold', amount: 10 }],
       premiumPrice: 0,
+      forcedTransformToMode: 'Parents',
       forcedTransformTo: '',
       radius: 0,
+      radiusMax: false,
       additionalConditions: [],
+      minLevel: 0,
+      probability: 1,
+      time: 0,
     };
   }
 
@@ -24566,28 +25419,33 @@ const ActionsDB = (() => {
     if (!LOGICS.includes(a.logic))       a.logic = 'Destroy';
     if (a.spriteName === undefined)      a.spriteName = '';
     if (!Array.isArray(a.availableTiles)) a.availableTiles = [];
+    if (Array.isArray(a.price)) a.price = a.price.filter(r => r && r.type !== 'Gems');   // Gems is the Premium Price, not a Price resource (1an60e00246)
     if (!Array.isArray(a.price) || !a.price.length) a.price = [{ type: 'Gold', amount: 10 }];
     a.price.forEach(r => { if (!PRICE_TYPES.includes(r.type)) r.type = 'Gold'; r.amount = Math.max(0, Math.round(r.amount) || 0); });
-    a.premiumPrice = Math.max(0, Math.round(a.premiumPrice) || 0);
+    a.premiumPrice = _cleanInt(a.premiumPrice, _lim('act-f-premiumPrice'));
+    if (a.forcedTransformToMode !== 'Parents' && a.forcedTransformToMode !== 'HexID') {
+      a.forcedTransformToMode = a.forcedTransformTo ? 'HexID' : 'Parents';
+    }
     if (a.forcedTransformTo === undefined) a.forcedTransformTo = '';
-    a.radius = Math.max(0, Math.round(a.radius) || 0);
+    a.radius = _cleanInt(a.radius, _lim('act-f-radius'));
+    a.radiusMax = a.radiusMax === true;   // true = the action reaches the whole open map (1an60e00j72)
     if (!Array.isArray(a.additionalConditions)) a.additionalConditions = [];
+    a.minLevel = _cleanInt(a.minLevel, _lim('act-f-minLevel'));
+    a.probability = Math.min(1, Math.max(0, a.probability ?? 1));
+    if (Number.isNaN(a.probability)) a.probability = 1;
+    a.time = Math.max(0, Math.round(a.time) || 0);
     return a;
   }
 
   function _autoSave() {
-    StorageGuard.setItem('actionsdb_autosave', JSON.stringify(_data), 'Actions DB autosave');
+    return StorageGuard.setItem('actionsdb_autosave', JSON.stringify(_data), 'Actions DB autosave');
   }
 
   // Validation shown next to the field; publish still goes through GitHubSync.publishCommon's
   // own confirm step, but a bad record is flagged here as the designer types (D-47, п. 1 model).
   function _idProblem(a) {
-    if (!a.id || a.id !== a.id.trim() || /\s/.test(a.id)) return 'ID is required, no spaces';
+    if (!a.id || /\s/.test(a.id)) return 'ID is required, no spaces';
     if (_data.actions.some(o => o !== a && o.id === a.id)) return 'Duplicate ID';
-    return '';
-  }
-  function _textIdProblem(a) {
-    if (a.textId && a.textId !== a.textId.trim()) return 'Leading/trailing spaces';
     return '';
   }
 
@@ -24596,7 +25454,9 @@ const ActionsDB = (() => {
     const blds  = typeof BldDB !== 'undefined' ? BldDB.getAll() : [];
     _refs = {
       ids:   [...new Set([...hexes.map(h => h.id), ...blds.map(b => b.id)].filter(Boolean))],
-      types: [...new Set(hexes.map(h => h.type).filter(Boolean))],
+      // Hex terrain types (e.g. Plains) plus the building type enum (Ground Building / Water Building / Artefact — BldDB._blank()),
+      // so Available Tiles can target a whole building category, not only hex types (v85: "протягнути логіку в білд" is Unity-side, separate).
+      types: [...new Set([...hexes.map(h => h.type), ...blds.map(b => b.type)].filter(Boolean))],
     };
   }
 
@@ -24649,40 +25509,39 @@ const ActionsDB = (() => {
     }
   }
 
-  // Tag editor (chips + free-text input with a datalist); shared shape with Hex/Building DB editors.
-  function _tagsHTML(fieldName, values, listId, title) {
-    const tags = (values || []).map(v => {
-      const bad = fieldName === 'availableTiles'
-        ? !_refs.ids.includes(v) && !_refs.types.includes(v)
-        : !_refs.ids.includes(v);
-      return `<span class="hexdb-tag"${bad ? ' style="border:1px solid #e57373" title="Unknown id or type: check the name"' : ''}>${_esc(v)}` +
-        `<button class="hexdb-tag-remove" data-tags-field="${fieldName}" data-value="${_esc(v)}">✕</button></span>`;
-    }).join('');
-    return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}">
-      ${tags}
-      <input class="hexdb-tag-input" data-tags-field="${fieldName}" list="${listId}" placeholder="type ID + Enter">
-      <button class="hexdb-res-add" data-tags-add="${fieldName}" type="button">+ Add</button>
-    </div>`;
+  // Empty placeholder: bindTagField (wired in the right panel's wiring section) fills it.
+  function _tagsHTML(fieldName, title) {
+    return `<div class="hexdb-tags" data-tags-field="${fieldName}" title="${_esc(title || '')}"></div>`;
+  }
+
+  // The resource a new Price row should start on: the first type no existing row already uses.
+  function _nextUnusedPriceType(rows) {
+    const used = new Set((rows || []).map(r => r.type));
+    return PRICE_TYPES.find(t => !used.has(t)) ?? PRICE_TYPES[0];
   }
 
   function _resBlockHTML(rows) {
-    const rowsHTML = (rows || []).map((r, i) => `<div class="hexdb-res-row">
+    const list = rows || [];
+    const rowsHTML = list.map((r, i) => {
+      const usedByOthers = new Set(list.filter((_, j) => j !== i).map(x => x.type));
+      const opts = PRICE_TYPES.map(t =>
+        `<option${t === r.type ? ' selected' : ''}${usedByOthers.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`).join('');
+      return `<div class="hexdb-res-row">
         <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_resIcon(r.type)}</span>
-        <select class="hexdb-select" style="width:110px" data-price-idx="${i}" data-price-key="type">
-          ${PRICE_TYPES.map(t => `<option${t === r.type ? ' selected' : ''}>${t}</option>`).join('')}
-        </select>
+        <select class="hexdb-select" style="width:110px" data-price-idx="${i}" data-price-key="type">${opts}</select>
         <input class="hexdb-input" type="number" step="1" min="0" style="width:90px"
-          data-price-idx="${i}" data-price-key="amount" value="${r.amount ?? 0}">
+          data-price-idx="${i}" data-price-key="amount" value="${r.amount ?? 0}"
+          onkeydown="if(['.','e','E','+','-',','].includes(event.key))event.preventDefault()"
+          onchange="this.value=Math.max(0,Math.round(parseFloat(this.value)||0))">
         <button class="hexdb-res-remove" data-price-idx="${i}">✕</button>
-      </div>`).join('');
+      </div>`;
+    }).join('');
     return `<div>${rowsHTML}<button class="hexdb-res-add">+ Add Resource</button></div>`;
   }
 
   function _renderRecord(a) {
     const right = document.getElementById('act-right');
     if (!right) return;
-    const idErr   = _idProblem(a);
-    const textErr = _textIdProblem(a);
     const idOpts  = [..._refs.ids, ..._refs.types].map(v => `<option value="${_esc(v)}">`).join('');
     const hexOpts = _refs.ids.map(v => `<option value="${_esc(v)}">`).join('');
 
@@ -24698,12 +25557,10 @@ const ActionsDB = (() => {
           <div class="hexdb-section-hdr" data-sec="main">▼ MAIN INFO</div>
           <div class="hexdb-section-body" data-sec="main">
             <div class="hexdb-row"><span class="hexdb-label">ID *</span>
-              <input class="hexdb-input" id="act-f-id" value="${_esc(a.id)}" style="border-color:${idErr ? '#e57373' : ''}"></div>
-            ${idErr ? `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">${idErr}</span></div>` : ''}
+              <input class="hexdb-input" id="act-f-id" value="${_esc(a.id)}"></div>
             <div class="hexdb-row"><span class="hexdb-label">Text ID</span>
               <input class="hexdb-input" id="act-f-textId" value="${_esc(a.textId)}" list="loc-keys-datalist"
-                style="border-color:${textErr ? '#e57373' : ''}" placeholder="localization key"></div>
-            ${textErr ? `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">${textErr}</span></div>` : ''}
+                placeholder="localization key"></div>
             <div class="hexdb-row"><span class="hexdb-label">ID Description</span>
               <input class="hexdb-input" id="act-f-idDescription" value="${_esc(a.idDescription)}" list="loc-keys-datalist"
                 placeholder="localization key"></div>
@@ -24715,34 +25572,56 @@ const ActionsDB = (() => {
                 <option value="ForcedTransformTo"${a.logic === 'ForcedTransformTo' ? ' selected' : ''}>Forced Transform To</option>
               </select></div>
             <div class="hexdb-row"><span class="hexdb-label">Sprite Name</span>
-              <input class="hexdb-input" id="act-f-spriteName" value="${_esc(a.spriteName)}" placeholder="icon file name (PNG)"></div>
+              <div style="display:flex;gap:4px;flex:1">
+                <input class="hexdb-input" id="act-f-spriteName" value="${_esc(a.spriteName)}" placeholder="icon file name (PNG)" style="flex:1;min-width:0">
+                <button type="button" onclick="ActionsDB.pickSprite()" title="Pick sprite from actions folder"
+                  style="padding:2px 7px;font-size:13px;cursor:pointer;flex-shrink:0">🖼</button>
+              </div></div>
           </div>
         </div>
         <div class="hexdb-section">
           <div class="hexdb-section-hdr" data-sec="action">▼ ACTION</div>
           <div class="hexdb-section-body" data-sec="action">
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Available Tiles</span>
-              <div style="flex:1">${_tagsHTML('availableTiles', a.availableTiles, 'act-id-list',
+              <div style="flex:1">${_tagsHTML('availableTiles',
                 'Hex/Building IDs and/or types this action can target. Single source of truth: Source in Hex/Buildings only shows this list (D-47).')}</div></div>
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Price</span>
               <div style="flex:1">${_resBlockHTML(a.price)}</div></div>
             <div class="hexdb-row"><span class="hexdb-label">Premium Price (Gems)</span>
-              <input class="hexdb-input" id="act-f-premiumPrice" type="number" step="1" min="0" value="${a.premiumPrice}" style="width:110px"
+              <input class="hexdb-input" id="act-f-premiumPrice" type="number" step="1" min="0" max="1000000" value="${a.premiumPrice}" style="width:110px"
                 title="Resource-or-Gems, same logic as Buildings (D-47): an alternative payment, not combined with Price."></div>
             <div class="hexdb-row"${a.logic !== 'ForcedTransformTo' ? ' style="display:none"' : ''} id="act-row-forcedTransformTo">
-              <span class="hexdb-label">Forced Transform To</span>
-              <input class="hexdb-input" id="act-f-forcedTransformTo" value="${_esc(a.forcedTransformTo)}" list="act-hex-list" placeholder="Hex ID"></div>
+              <span class="hexdb-label">Forced Transform To <span class="hexdb-info" title="Parents = tile/building keeps whatever its own Transform To already says.">ⓘ</span></span>
+              <div style="display:flex;gap:6px;flex:1">
+                <select class="hexdb-select" id="act-f-forcedTransformToMode">
+                  <option${a.forcedTransformToMode === 'Parents' ? ' selected' : ''}>Parents</option>
+                  <option${a.forcedTransformToMode === 'HexID'   ? ' selected' : ''}>HexID</option>
+                </select>
+                <input class="hexdb-input" id="act-f-forcedTransformTo" value="${_esc(a.forcedTransformTo)}" list="act-hex-list" placeholder="Hex ID"
+                  style="flex:1${a.forcedTransformToMode === 'Parents' ? ';display:none' : ''}">
+                <button type="button" id="act-forcedTransformTo-pick" class="hexdb-tool-btn" title="Pick tile ids and types"${a.forcedTransformToMode === 'Parents' ? ' style="display:none"' : ''}>Pick…</button>
+              </div></div>
           </div>
         </div>
         <div class="hexdb-section">
           <div class="hexdb-section-hdr" data-sec="special">▼ SPECIAL</div>
           <div class="hexdb-section-body" data-sec="special">
+            <div class="hexdb-row"><span class="hexdb-label">Max Radius <span class="hexdb-info" title="On = the action reaches the whole open part of the map; the Radius field is then blocked.">ⓘ</span></span>
+              <input type="checkbox" id="act-f-radiusMax"${a.radiusMax ? ' checked' : ''}></div>
             <div class="hexdb-row"><span class="hexdb-label">Radius</span>
-              <input class="hexdb-input" id="act-f-radius" type="number" step="1" min="0" value="${a.radius}" style="width:90px"
-                title="0 = the target tile only (D-47). MVP has no Radius = Max."></div>
+              <input class="hexdb-input" id="act-f-radius" type="number" step="1" min="0" max="10000" value="${a.radiusMax ? '' : a.radius}" style="width:90px"
+                ${a.radiusMax ? 'disabled placeholder="Max"' : ''}
+                title="0 = the target tile only (D-47). Tick Max Radius for the whole open map."></div>
+            <div class="hexdb-row"><span class="hexdb-label">Min Level</span>
+              <input class="hexdb-input" id="act-f-minLevel" type="number" step="1" min="0" max="1000" value="${a.minLevel}" style="width:90px"
+                title="0 = no gate. Else the Main Settlement must reach this level for the action to appear (temporary MVP table, D-47 task 4, pending Settlements Editor spec)."></div>
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Additional Actions Conditions</span>
-              <div style="flex:1">${_tagsHTML('additionalConditions', a.additionalConditions, 'act-id-list',
+              <div style="flex:1">${_tagsHTML('additionalConditions',
                 'Hex/Building IDs forbidden inside the radius for this action to apply.')}</div></div>
+            <div class="hexdb-row"><span class="hexdb-label">Probability <span class="hexdb-info" title="0..1. 1 = always fires.">ⓘ</span></span>
+              <input class="hexdb-input" id="act-f-probability" type="number" step="0.1" min="0" max="1" value="${a.probability}" style="width:90px"></div>
+            <div class="hexdb-row"><span class="hexdb-label">Time (turns) <span class="hexdb-info" title="Turns until the action fires automatically. 0 = not a Time Action.">ⓘ</span></span>
+              <input class="hexdb-input" id="act-f-time" type="number" step="1" min="0" value="${a.time}" style="width:90px"></div>
           </div>
         </div>
         <div class="hexdb-actions">
@@ -24781,51 +25660,103 @@ const ActionsDB = (() => {
     const g = id => document.getElementById(id);
     const onSimple = () => {
       a.id                 = (g('act-f-id')?.value ?? '').trim();
-      a.textId             = g('act-f-textId')?.value ?? '';
-      a.idDescription      = g('act-f-idDescription')?.value ?? '';
+      a.textId             = (g('act-f-textId')?.value ?? '').trim();
+      a.idDescription      = (g('act-f-idDescription')?.value ?? '').trim();
       const prevLogic      = a.logic;
       a.logic              = g('act-f-logic')?.value ?? a.logic;
-      a.spriteName         = g('act-f-spriteName')?.value ?? '';
-      a.premiumPrice       = Math.max(0, Math.round(parseFloat(g('act-f-premiumPrice')?.value) || 0));
+      a.spriteName         = (g('act-f-spriteName')?.value ?? '').trim();
+      a.premiumPrice       = _cleanInt(g('act-f-premiumPrice')?.value, _lim('act-f-premiumPrice'));
       a.forcedTransformTo  = g('act-f-forcedTransformTo')?.value ?? '';
-      a.radius             = Math.max(0, Math.round(parseFloat(g('act-f-radius')?.value) || 0));
+      const wasMax         = a.radiusMax === true;
+      a.radiusMax          = !!g('act-f-radiusMax')?.checked;
+      const radiusEl       = g('act-f-radius');
+      if (radiusEl && wasMax && !a.radiusMax) radiusEl.value = String(a.radius);         // Max switched off: bring the kept radius back
+      if (!a.radiusMax) a.radius = _cleanInt(radiusEl?.value, _lim('act-f-radius'));     // with Max on, the stored radius is kept
+      if (radiusEl) {                                                                    // Max on: blocked field with the hint Max
+        radiusEl.disabled = a.radiusMax;
+        radiusEl.placeholder = a.radiusMax ? 'Max' : '';
+        if (a.radiusMax) radiusEl.value = '';
+      }
+      a.minLevel           = _cleanInt(g('act-f-minLevel')?.value, _lim('act-f-minLevel'));
+      const probRaw        = g('act-f-probability')?.value;
+      a.probability         = Math.min(1, Math.max(0, probRaw === '' ? 1 : (parseFloat(probRaw) ?? 1)));
+      if (Number.isNaN(a.probability)) a.probability = 1;
+      a.time               = Math.max(0, Math.round(parseFloat(g('act-f-time')?.value) || 0));
       _autoSave();
+      if (_idFieldHandle) _idFieldHandle.setInvalid(!!_idProblem(a), _idProblem(a));
       if (a.logic !== prevLogic) { _buildList(); _renderRecord(a); return; }
       const row = g('act-row-forcedTransformTo');
       if (row) row.style.display = a.logic === 'ForcedTransformTo' ? '' : 'none';
       _refreshListRow();
     };
-    right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,' +
-      '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius').forEach(el => {
+
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const actIdEl = g('act-f-id');
+    _idFieldHandle = actIdEl ? bindIdField(actIdEl, { trim: true }) : null;
+    if (_idFieldHandle) { const p = _idProblem(a); _idFieldHandle.setInvalid(!!p, p); }
+
+    _textKeyHandles.forEach(h => h.destroy());
+    _textKeyHandles = ['act-f-textId', 'act-f-idDescription'].map(inId => {
+      const inp = g(inId);
+      return inp ? bindIdField(inp, { trim: true, validate: keysDbValidate(() => inp.value) }) : null;
+    }).filter(Boolean);
+    const forcedToEl = g('act-f-forcedTransformTo');
+    if (forcedToEl && a.forcedTransformToMode === 'HexID') {
+      _textKeyHandles.push(bindIdField(forcedToEl, { trim: true, validate: idSetValidate(() => forcedToEl.value, () => new Set(_refs.ids), 'Hex/Building ID not found') }));
+    }
+    g('act-forcedTransformTo-pick')?.addEventListener('click', () => {
+      if (!forcedToEl) return;
+      _openPickModal({
+        title: 'Pick tile ids and types',
+        groups: [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]],
+        chosen: new Set(forcedToEl.value ? [forcedToEl.value] : []),
+        multi: false,
+        onApply: chosenSet => {
+          forcedToEl.value = [...chosenSet][0] ?? '';
+          forcedToEl.dispatchEvent(new Event('change', { bubbles: true }));
+        },
+      });
+    });
+
+    const modeEl = g('act-f-forcedTransformToMode');
+    if (modeEl) modeEl.addEventListener('change', () => {
+      a.forcedTransformToMode = modeEl.value;
+      _autoSave();
+      _renderRecord(a);
+    });
+
+    for (const [id, cfg] of Object.entries(_INT_FIELDS)) {
+      const el = g(id);
+      if (!el) continue;
+      el.addEventListener('keydown', e => { if (['.', 'e', 'E', '+', '-', ','].includes(e.key)) e.preventDefault(); });
+      // capture: runs before onSimple, so the record is saved from the clean value
+      el.addEventListener('change', () => { el.value = String(_cleanInt(el.value, cfg)); }, true);
+    }
+    const spriteEl = g('act-f-spriteName');
+    if (spriteEl) _textKeyHandles.push(bindIdField(spriteEl, { trim: true, validate: () =>
+      /\s/.test(spriteEl.value.trim()) ? { state: 'warn', hint: '⚠ Name contains a space' } : { state: 'ok', hint: '' } }));
+
+    right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,#act-f-radiusMax,' +
+      '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius,#act-f-minLevel,#act-f-probability,#act-f-time').forEach(el => {
       el.addEventListener('input', onSimple);
       el.addEventListener('change', onSimple);
     });
 
     // Tags (Available Tiles, Additional Actions Conditions)
-    right.querySelectorAll('.hexdb-tag-input').forEach(input => {
-      input.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const val = input.value.trim();
-        if (!val) return;
-        const field = input.dataset.tagsField;
-        if (!Array.isArray(a[field])) a[field] = [];
-        if (!a[field].includes(val)) a[field].push(val);
-        input.value = '';
-        _autoSave();
-        _renderRecord(a);
+    _tagFieldHandles.forEach(h => h.destroy());
+    _tagFieldHandles = ['availableTiles', 'additionalConditions'].map(field => {
+      const el = right.querySelector(`[data-tags-field="${field}"]`);
+      if (!el) return null;
+      return bindTagField(el, {
+        trim: true,
+        values: () => Array.isArray(a[field]) ? a[field] : [],
+        onChange: next => { a[field] = next; _autoSave(); _renderRecord(a); },
+        validateAgainst: () => new Set(field === 'availableTiles' ? [..._refs.ids, ..._refs.types] : _refs.ids),
+        pickFrom: field === 'availableTiles'
+          ? { datalistId: 'act-id-list', modal: { title: 'Pick tile ids and types', groups: () => [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
+          : { datalistId: 'act-id-list', modal: { title: 'Pick tile/building ids', groups: () => _refs.ids } },
       });
-    });
-    right.querySelectorAll('.hexdb-tag-remove').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const field = btn.dataset.tagsField, val = btn.dataset.value;
-        if (Array.isArray(a[field])) {
-          a[field] = a[field].filter(v => v !== val);
-          _autoSave();
-          _renderRecord(a);
-        }
-      });
-    });
+    }).filter(Boolean);
 
     // Price resource rows
     right.querySelectorAll('[data-price-idx]').forEach(el => {
@@ -24841,9 +25772,10 @@ const ActionsDB = (() => {
         el.addEventListener('change', () => {
           if (a.price[idx]) {
             a.price[idx].type = el.value;
-            const icon = el.parentElement.querySelector('.res-icon');
-            if (icon) icon.textContent = _resIcon(el.value);
             _autoSave();
+            // Other rows' dropdowns disable whichever types are already in use elsewhere — re-render so
+            // the type just freed up (or just taken) is reflected in their option lists, not only this one.
+            _renderRecord(a);
           }
         });
       } else if (el.type === 'number') {
@@ -24852,24 +25784,9 @@ const ActionsDB = (() => {
         });
       }
     });
-    right.querySelectorAll('.hexdb-res-add:not([data-tags-add])').forEach(btn => {
+    right.querySelectorAll('.hexdb-res-add').forEach(btn => {
       btn.addEventListener('click', () => {
-        a.price.push({ type: 'Gold', amount: 0 });
-        _autoSave();
-        _renderRecord(a);
-      });
-    });
-
-    // Tags "+ Add" button: same as pressing Enter in the tag input next to it.
-    right.querySelectorAll('[data-tags-add]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const field = btn.dataset.tagsAdd;
-        const input = right.querySelector(`.hexdb-tag-input[data-tags-field="${field}"]`);
-        const val = (input?.value || '').trim();
-        if (!val) { input?.focus(); return; }
-        if (!Array.isArray(a[field])) a[field] = [];
-        if (!a[field].includes(val)) a[field].push(val);
-        if (input) input.value = '';
+        a.price.push({ type: _nextUnusedPriceType(a.price), amount: 0 });
         _autoSave();
         _renderRecord(a);
       });
@@ -24908,6 +25825,7 @@ const ActionsDB = (() => {
       parsed.actions.forEach(_migrate);
       _data    = parsed;
       _selFilt = -1;
+      SyncMerge.clearBase(_SYNC_KIND);   // the local copy was replaced wholesale: the base no longer describes it
       _autoSave();
       _applyFilter();
       _buildList();
@@ -24916,6 +25834,39 @@ const ActionsDB = (() => {
       if (_filtered.length) _selectIdx(0);
       UI.toast(`Loaded ${_data.actions.length} action(s)`);
     } catch(e) { UI.toast('Error loading Actions DB: ' + e.message); }
+  }
+
+  // Startup sync (ClickUp 1an60e000z2): the published actions.json is MERGED into the local table, like Hex and Buildings,
+  // instead of replacing it. The base is the server copy at the previous sync (or the last publish): an action edited,
+  // added or deleted locally is kept; one the user never touched takes the server's version.
+  const _SYNC_KIND = 'actions', _SYNC_PKG = 'common';
+  function _syncBase() {
+    const b = SyncMerge.loadBase(_SYNC_KIND)[_SYNC_PKG];
+    return Array.isArray(b) ? b : null;
+  }
+  function _serverActions(serverData) {
+    return (serverData && Array.isArray(serverData.actions) ? serverData.actions : []).map(a => _migrate(structuredClone(a)));
+  }
+  function mergeFromServer(serverData) {
+    const incoming = _serverActions(serverData);
+    const res = SyncMerge.merge3(_data.actions, incoming, _syncBase());
+    _data = { ...serverData, actions: res.merged };
+    if (_autoSave()) SyncMerge.saveBase(_SYNC_KIND, _SYNC_PKG, incoming);   // base only after the local copy is stored
+    const keep = _selFilt >= 0 ? _filtered[_selFilt] : -1;
+    _applyFilter();
+    _selFilt = keep >= 0 ? _filtered.indexOf(keep) : -1;
+    _buildList();
+    if (_selFilt < 0) {
+      const right = document.getElementById('act-right');
+      if (right) right.innerHTML = _emptyRightHTML();
+    }
+    if (res.kept) UI.toast(`Actions: kept ${res.kept} local edit(s) not yet published`, { ms: 6000 });
+    return { conflicts: res.conflicts, fromServer: res.fromServer, kept: res.kept, dropped: res.dropped };
+  }
+  // After a publish the published copy is what the server holds: make it the base, or a later change by someone else
+  // would look like a conflict with this browser's (already published) copy and be ignored.
+  function rebaseTo(serverData) {
+    return SyncMerge.saveBase(_SYNC_KIND, _SYNC_PKG, _serverActions(serverData));
   }
 
   function save() {
@@ -25013,7 +25964,18 @@ const ActionsDB = (() => {
     });
   }
 
-  return { init, add, deleteSelected, load, save, triggerLoad, getAll, getJson, actionsTargeting };
+  // Actions are Common (D-47): one shared sprite pool, no per-package folder split (unlike BldDB.pickSprite()).
+  function pickSprite() {
+    UI.showSpritePicker(name => {
+      const el = document.getElementById('act-f-spriteName');
+      if (el) { el.value = name; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+    }, {
+      folder: 'packages/postapoc/sprites/actions',
+      getSprites: () => _data.actions.map(a => a.spriteName).filter(Boolean),
+    });
+  }
+
+  return { init, add, deleteSelected, load, mergeFromServer, rebaseTo, save, triggerLoad, getAll, getJson, actionsTargeting, pickSprite };
 })();
 
 window.ActionsDB = ActionsDB;
@@ -25978,6 +26940,7 @@ window.addEventListener('load', async () => {
   SttDB.init();
   UpgDB.init();
   ActionsDB.init();
+  SettlementSpritesDB.init();
   // Background sync with gh-pages. The localStorage copy is loaded first (instant); the server
   // version is MERGED into it: local edits are kept, untouched entries take server updates.
   window.__startupSyncDone = (async () => {
@@ -25995,6 +26958,8 @@ window.addEventListener('load', async () => {
       }
     } catch(e) { console.warn('[init] content sync failed:', e.message); }
     try { await GitHubSync.loadUpgradeDbFromServer();  } catch(e) { console.warn('[init] upgrade_database.json fetch failed:', e.message); }
+    try { await GitHubSync.loadSettlementSpritesFromServer(); } catch(e) { console.warn('[init] settlement_sprites.json fetch failed:', e.message); }
+    try { await GitHubSync.loadCommonSettingsFromServer(); } catch(e) { console.warn('[init] common_settings.json fetch failed:', e.message); }
     try { await GitHubSync.loadActionsDbFromServer();  } catch(e) { console.warn('[init] actions.json fetch failed:', e.message); }
     // Load building sprites into Terrain so tiles migrated from HexDB render on canvas
     // Bridge: sprites/hex/  Road: sprites/terrain/roads/  all others: sprites/buildings/
@@ -26080,15 +27045,24 @@ window.addEventListener('load', async () => {
   };
 
   let _data = JSON.parse(JSON.stringify(DEFAULTS));
+  // The published file as loaded. A publish writes this back plus what the user changed, never the form's defaults:
+  // the game applies resources[] over its shipped asset (baseStorageSettings 8000 -> 0 would empty every storage).
+  let _serverRaw = null;
+  const FORM_KEYS = ['foodSpoilageRate', 'baseFoodIncome', 'resources', 'storageCapacity'];
 
   function load(json) {
-    try { _data = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), JSON.parse(json)); }
+    try {
+      const parsed = JSON.parse(json);
+      _serverRaw = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+      _data = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), parsed);
+    }
     catch(e) { console.warn('[CommonDB] load failed:', e); }
     render();
   }
 
   function save() {
-    _data.foodSpoilageRate = parseFloat(document.getElementById('common-spoilage-rate')?.value) || 0.05;
+    const spoil = parseFloat(document.getElementById('common-spoilage-rate')?.value);
+    _data.foodSpoilageRate = Number.isFinite(spoil) ? spoil : 0.05;   // 0 is a real value (the old `|| 0.05` turned it into 0.05)
     _data.baseFoodIncome   = parseFloat(document.getElementById('common-base-food')?.value) || 0;
     _data.resources = ALL_RESOURCE_TYPES.map(t => ({
       type: t,
@@ -26103,8 +27077,19 @@ window.addEventListener('load', async () => {
   }
 
   function exportJson() {
-    save();
-    return JSON.stringify(_data, null, 2);
+    const out = Object.assign({}, _serverRaw || {});
+    if (document.getElementById('common-spoilage-rate')) {
+      save();
+      // a form section is written when the file already had it, or when the user moved it off the defaults
+      FORM_KEYS.forEach(k => {
+        const dflt = k === 'storageCapacity' ? [] : DEFAULTS[k];   // save() drops zero amounts, so "no capacity" is []
+        if (k in out || JSON.stringify(_data[k]) !== JSON.stringify(dflt)) out[k] = _data[k];
+      });
+    }
+    // 💰/tap is one Common setting; its field lives on the Hex tab and the game reads it from here first
+    const goldPerTap = typeof HexDB !== 'undefined' && HexDB.getCommonGoldPerTap ? HexDB.getCommonGoldPerTap() : undefined;
+    if (goldPerTap) out.goldPerTap = goldPerTap;
+    return JSON.stringify(out, null, 2);
   }
 
   function push() {
@@ -26112,7 +27097,7 @@ window.addEventListener('load', async () => {
     if (GitHubSync.isPATConfigured()) {
       GitHubSync.publishCommonDb();
     } else {
-      const json = JSON.stringify(_data, null, 2);
+      const json = exportJson();
       const blob = new Blob([json], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
