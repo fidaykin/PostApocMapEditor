@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Hex and Building editors: a resource block refuses the same resource twice (1an60e001w2)
+- The Actions Price block already refused a repeated resource; the other resource blocks did not (Destroy Income / Cost, Price, Income Per Tap / Per Turn / Constant, Spend Constant, Bonuses, Stores, in Hex DB and Building DB), so Gold could stand three times with different amounts. In every such block **+ Add Resource** now starts on Gold if it is free, else on the first type no row uses, each row's dropdown disables the types the other rows use (changing a type frees the old one for the others), and the button is disabled once every type is in the list. Records that already hold a repeated resource are not changed. The Actions Bonus Drop resource lists are not covered.
+
 ### Keys
 - **Manage Keys: edits survive Push.** After a Push, deleted rows and changed texts came back on the next visit (ClickUp 1an60e013eu). Startup took the server copy as the winner on every key, but GitHub Pages serves the old `localization.json` for minutes after a Push, and the deployed copy re-added every deleted row. The key list now merges 3-way against the copy stored at the last sync (Push, Publish Common Data, Pull), like Actions and Hex: a row you edited or deleted stays so, an untouched row takes the server's change, and an old copy served after your Push is recognised and ignored. **Pull** still replaces local values with the server's. Push without an access link no longer says "published".
 
