@@ -221,4 +221,12 @@ test.describe('the published file', () => {
     expect(f.version).toBe(1);
     expect(f.settlements).toEqual([M.normalize(s)]);
   });
+
+  test('unlocksAt: an optional package keeps only that package\'s buildings; no package keeps all', () => {
+    const blds = [{ id: 'A', package: 'postapoc', minLevel: 2 }, { id: 'B', package: 'hs', minLevel: 2 }, { id: 'C', minLevel: 2 }];
+    expect(Object.keys(M.unlocksAt(2, { buildings: blds }).buildings).sort()).toEqual(['hs', 'postapoc']);
+    expect(M.unlocksAt(2, { buildings: blds }, 'hs').buildings).toEqual({ hs: ['B'] });
+    expect(M.unlocksAt(2, { buildings: blds }, 'postapoc').buildings).toEqual({ postapoc: ['A', 'C'] });   // no package = postapoc
+    expect(M.unlocksAt(2, { buildings: blds }, '').buildings.hs).toEqual(['B']);
+  });
 });

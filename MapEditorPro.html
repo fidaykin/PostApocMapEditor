@@ -24437,6 +24437,8 @@ const SttDB = (() => {
   let _filter    = { search: '', biome: '', type: '' };
   let _filtered  = [];
   let _secState  = {};
+  let _unlockFilter = '@active';       // '@active' | '' (all packages) | a package id; display only
+  const _unlockOpen = new Set();        // which unlock lists are unfolded, kept across re-renders
 
   const _esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const ICONS = { Gold: '🪙', Gems: '💎', Food: '🌾', Lumber: '🪵', Stone: '🪨', Steel: '⚙️', Oil: '🛢️', Chips: '💻', Clay: '🏺', Ore: '⛏️', Pollution: '☣️', Energy: '⚡', Citrodium: '🔷', UraniumBattery: '🔋' };
@@ -24528,18 +24530,41 @@ const SttDB = (() => {
     return `<div>${rowsHTML}<button class="hexdb-res-add" data-act="price-add" data-lv="${lvIdx}"${full ? ' disabled' : ''}>+ Add Resource</button></div>`;
   }
 
+  // Unlock lists (information only). Buildings are filtered to one package (default: the active one) and folded behind a count:
+  // a big package unlocks dozens of buildings on one level.
+  function _unlockPkg() {
+    const v = _unlockFilter === '@active' ? ((typeof Packages !== 'undefined' && Packages.getActive()) || 'postapoc') : _unlockFilter;
+    return v || '';
+  }
+  function _unlockFold(key, count, noun, body) {
+    if (!count) return '<span style="color:#888;font-size:12px">none</span>';
+    return `<details data-unlock="${key}"${_unlockOpen.has(key) ? ' open' : ''}><summary style="cursor:pointer;font-size:12px">${count} ${noun}${count > 1 ? 's' : ''}</summary>` +
+      `<input class="hexdb-input" type="search" data-unlock-search="${key}" placeholder="Search by id…" style="width:160px;margin:4px 0">${body}</details>`;
+  }
   function _unlockInfo(level) {
+    const pkg = _unlockPkg();
     const u = M.unlocksAt(level, {
       buildings: typeof BldDB !== 'undefined' ? BldDB.getAll() : [],
       actions: typeof ActionsDB !== 'undefined' ? ActionsDB.getAll() : [],
-    });
-    const tag = id => `<span class="hexdb-tag" style="opacity:.85">${_esc(id)}</span>`;
+    }, pkg);
+    const tag = id => `<span class="hexdb-tag" data-id="${_esc(id.toLowerCase())}" style="opacity:.85">${_esc(id)}</span>`;
     const pk = Object.keys(u.buildings);
-    const bHTML = pk.length ? pk.map(p => `<div style="font-size:11px;color:#888">${_esc(p)}</div><div class="hexdb-tags">${u.buildings[p].map(tag).join('')}</div>`).join('')
-      : '<span style="color:#888;font-size:12px">none</span>';
-    const aHTML = u.actions.length ? `<div class="hexdb-tags">${u.actions.map(tag).join('')}</div>` : '<span style="color:#888;font-size:12px">none</span>';
-    return `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Buildings whose Min Level equals this level (read only)">Unlock Buildings</span><div style="flex:1">${bHTML}</div></div>
-      <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Actions whose Min Level equals this level (read only)">Unlock Actions</span><div style="flex:1">${aHTML}</div></div>`;
+    const bCount = pk.reduce((n, p) => n + u.buildings[p].length, 0);
+    const bBody = pk.map(p => (pkg ? '' : `<div style="font-size:11px;color:#888">${_esc(p)}</div>`) + `<div class="hexdb-tags">${u.buildings[p].map(tag).join('')}</div>`).join('');
+    const aBody = `<div class="hexdb-tags">${u.actions.map(tag).join('')}</div>`;
+    return `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Buildings whose Min Level equals this level (read only). Filtered by the package chosen above the levels.">Unlock Buildings</span><div style="flex:1">${_unlockFold('b' + level, bCount, 'building', bBody)}</div></div>
+      <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Actions whose Min Level equals this level (read only)">Unlock Actions</span><div style="flex:1">${_unlockFold('a' + level, u.actions.length, 'action', aBody)}</div></div>`;
+  }
+
+  function _unlockFilterRow() {
+    const act = (typeof Packages !== 'undefined' && Packages.getActive()) || 'postapoc';
+    const ids = new Set(['postapoc']);
+    try { (Packages.list ? Packages.list() : []).forEach(p => ids.add(p.id || p)); } catch (e) {}
+    try { BldDB.getAll().forEach(b => ids.add(b.package || 'postapoc')); } catch (e) {}   // a package that has buildings but is not installed here
+    const opts = [`<option value="@active"${_unlockFilter === '@active' ? ' selected' : ''}>Active package (${_esc(act)})</option>`,
+      `<option value=""${_unlockFilter === '' ? ' selected' : ''}>All packages</option>`]
+      .concat([...ids].map(id => `<option value="${_esc(id)}"${_unlockFilter === id ? ' selected' : ''}>${_esc(id)}</option>`));
+    return `<div class="hexdb-row"><span class="hexdb-label" title="Which package's buildings the Unlock Buildings lists show (display only)">Unlock filter</span><select class="hexdb-select" id="stt-unlock-pkg">${opts.join('')}</select></div>`;
   }
 
   function _levelCard(stt, i) {
@@ -24594,6 +24619,7 @@ const SttDB = (() => {
       </div>
       <div class="hexdb-section-hdr" data-sec="levels">${collapsed('levels')} LEVELS (${stt.levels.length} of ${stt.maxLevel})</div>
       <div class="hexdb-section-body" data-sec="levels" style="display:${bodyDisplay('levels')}">
+        ${_unlockFilterRow()}
         <div class="level-cards">${stt.levels.map((_, i) => _levelCard(stt, i)).join('')}</div>
         <button class="hexdb-res-add" data-act="level-add"${more ? '' : ' disabled title="Raise Max Level first"'}>+ Add Level</button>
       </div>
@@ -24616,6 +24642,14 @@ const SttDB = (() => {
     const redraw = () => { _autoSave(); _applyFilter(); _selFilt = _filtered.indexOf(_data.settlements.indexOf(stt)); _buildList(); _renderRecord(stt); };
     const keep = () => { Object.assign(stt, M.normalize(stt)); _autoSave(); };
     const g = id => document.getElementById(id);
+
+    // Unlock lists: package filter, folding, search
+    g('stt-unlock-pkg')?.addEventListener('change', e => { _unlockFilter = e.target.value; try { localStorage.setItem('sttdb-unlock-pkg', _unlockFilter); } catch (x) {} _renderRecord(stt); });
+    right.querySelectorAll('details[data-unlock]').forEach(d => d.addEventListener('toggle', () => { d.open ? _unlockOpen.add(d.dataset.unlock) : _unlockOpen.delete(d.dataset.unlock); }));
+    right.querySelectorAll('input[data-unlock-search]').forEach(inp => inp.addEventListener('input', () => {
+      const q = inp.value.trim().toLowerCase();
+      inp.closest('details').querySelectorAll('.hexdb-tag').forEach(t => { t.style.display = !q || t.dataset.id.includes(q) ? '' : 'none'; });
+    }));
 
     // Main Info
     g('stt-f-id')?.addEventListener('input', e => { stt.id = e.target.value.trim(); _afterId(stt); });
@@ -24792,6 +24826,7 @@ const SttDB = (() => {
 
   function init() {
     _loadSecState();
+    try { const f = localStorage.getItem('sttdb-unlock-pkg'); if (f !== null) _unlockFilter = f; } catch (e) {}
     try {
       const saved = localStorage.getItem('sttdb_autosave');
       if (saved) _data = { version: 1, settlements: _records(JSON.parse(saved)) };

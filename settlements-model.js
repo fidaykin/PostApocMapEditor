@@ -155,10 +155,12 @@
   }
 
   // Information only: what opens at `level`, from the Min Level of Buildings and Actions (not stored in the Settlement).
-  function unlocksAt(level, src) {
+  // pkg (optional): only the buildings of that package; '' or undefined = every package. Actions have no package.
+  function unlocksAt(level, src, pkg) {
     const buildings = {}, actions = [];
     for (const b of (src && src.buildings) || []) {
       if (int(b.minLevel, 1) !== level) continue;
+      if (pkg && (b.package || 'postapoc') !== pkg) continue;
       (buildings[b.package || 'postapoc'] || (buildings[b.package || 'postapoc'] = [])).push(b.id);
     }
     for (const a of (src && src.actions) || []) if (int(a.minLevel, 0) === level) actions.push(a.id);
