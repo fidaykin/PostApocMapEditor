@@ -134,11 +134,26 @@ test.describe('Settlements editor: footprint, type change, special', () => {
       BldDB.getAll().push({ id: 'Info_Mine_1', package: 'postapoc', minLevel: 3 } as any);
       ActionsDB.getAll().push({ id: 'Info_Chop', minLevel: 3 } as any);
     });
-    await loadAndSelect(page, three);
+    await loadAndSelect(page, { ...three, type: 'Main' });
     const lvl3 = page.locator('.level-card', { hasText: 'Level 3' });
     await expect(lvl3).toContainText('Info_Mine_1');
     await expect(lvl3).toContainText('Info_Chop');
     await expect(page.locator('.level-card', { hasText: 'Level 2' })).not.toContainText('Info_Mine_1');
+  });
+
+  test('type Settlements has no Unlock Buildings row and no package filter; Actions stay; Main and MegaCity keep both', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { BldDB.getAll().push({ id: 'Info_Mine_1', package: 'postapoc', minLevel: 3 } as any); ActionsDB.getAll().push({ id: 'Info_Chop', minLevel: 3 } as any); });
+    await loadAndSelect(page, three);
+    const lvl3 = page.locator('.level-card', { hasText: 'Level 3' });
+    await expect(lvl3).not.toContainText('Unlock Buildings');
+    await expect(lvl3).toContainText('Unlock Actions');
+    await expect(page.locator('#stt-unlock-pkg')).toHaveCount(0);
+    await page.locator('#stt-f-type').selectOption('MegaCity');
+    await expect(lvl3).toContainText('Unlock Buildings');
+    await expect(page.locator('#stt-unlock-pkg')).toHaveCount(1);
+    await page.locator('#stt-f-type').selectOption('Settlement');
+    await expect(lvl3).not.toContainText('Unlock Buildings');
   });
 });
 
@@ -255,7 +270,7 @@ test.describe('Settlements editor: unlock lists (filter, fold, search)', () => {
                         { id: 'Hs_One', package: 'hs', minLevel: 2 } as any);
     ActionsDB.getAll().push({ id: 'Act_One', minLevel: 2 } as any);
   });
-  const two = rec('S1', 'Settlement', { maxLevel: 3, levels: [{ price: [] }, { price: [] }, { price: [] }] });
+  const two = rec('S1', 'MegaCity', { maxLevel: 3, levels: [{ price: [] }, { price: [] }, { price: [] }] });
   const card2 = (page: Page) => page.locator('.level-card', { hasText: 'Level 2' });
 
   test('buildings of the active package only by default, folded behind a count', async ({ page }) => {
