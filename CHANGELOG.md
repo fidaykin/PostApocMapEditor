@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Publish Common Data: a visible confirmation (1an60dzyx9t)
+- The success message ("Published: settlements.json, ...") stayed on screen for 2 seconds and was easy to miss. It now stays 9 seconds and says GitHub Pages can take a few minutes to serve the new files. When every shared file already matches the server, a message says "nothing to publish" instead of closing silently.
+- The green **Publish Common Data** button above the Settlement Sprites is the same action as Publish → Publish Common Data (it writes every shared file, not only the sprites); its tooltip now says so.
+
 ### Settlements editor: the Unlock lists are filtered and folded (1an60dzyx9t)
 - A big package unlocks dozens of buildings on one level, so **Unlock Buildings** was a wall of tags. New **Unlock filter** above the levels: the active package (default), All packages, or any package (also one that has buildings but is not installed here). The choice is remembered.
 - Each list is folded behind a count ("12 buildings", "none" when empty); unfold it to see the ids, with a **search box** that hides the ids that do not match. A list you unfolded stays unfolded while you edit. **Unlock Actions** is folded the same way. - A Settlement of type **Settlements** (ordinary ones) has no **Unlock Buildings** row and no package filter: its buildings are not tied to its level. Unlock Actions stays; Main and MegaCity keep both.
