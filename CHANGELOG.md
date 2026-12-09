@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Keys
+- **Manage Keys: edits survive Push.** After a Push, deleted rows and changed texts came back on the next visit (ClickUp 1an60e013eu). Startup took the server copy as the winner on every key, but GitHub Pages serves the old `localization.json` for minutes after a Push, and the deployed copy re-added every deleted row. The key list now merges 3-way against the copy stored at the last sync (Push, Publish Common Data, Pull), like Actions and Hex: a row you edited or deleted stays so, an untouched row takes the server's change, and an old copy served after your Push is recognised and ignored. **Pull** still replaces local values with the server's. Push without an access link no longer says "published".
+
 ### Folder listings use the access link (Content Manager 403)
 - Content Manager and Pick Sprite list server folders through the GitHub API. The request carried no token, so it used the 60 requests an hour of the IP address and answered 403 for everybody on the network when spent, even with a valid access link. With an access link open the listing is now authenticated (5000 an hour).
 
