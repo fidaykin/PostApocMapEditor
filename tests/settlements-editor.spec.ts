@@ -248,3 +248,65 @@ test('the Level Up Price tooltip says the price leads from this level to the nex
   expect(title).toContain('from this level to the next');
   expect(title).not.toContain('to this level.');
 });
+
+test.describe('Settlements editor: unlock lists (filter, fold, search)', () => {
+  const seed = (page: Page) => page.evaluate(() => {
+    BldDB.getAll().push({ id: 'Pa_One', package: 'postapoc', minLevel: 2 } as any, { id: 'Pa_Two', package: 'postapoc', minLevel: 2 } as any,
+                        { id: 'Hs_One', package: 'hs', minLevel: 2 } as any);
+    ActionsDB.getAll().push({ id: 'Act_One', minLevel: 2 } as any);
+  });
+  const two = rec('S1', 'Settlement', { maxLevel: 3, levels: [{ price: [] }, { price: [] }, { price: [] }] });
+  const card2 = (page: Page) => page.locator('.level-card', { hasText: 'Level 2' });
+
+  test('buildings of the active package only by default, folded behind a count', async ({ page }) => {
+    await open(page);
+    await seed(page);
+    await loadAndSelect(page, two);
+    await expect(card2(page).locator('summary', { hasText: '2 buildings' })).toBeVisible();
+    await expect(card2(page)).not.toContainText('Hs_One');
+    expect(await card2(page).locator('details[data-unlock="b2"]').evaluate((d: HTMLDetailsElement) => d.open)).toBe(false);
+  });
+
+  test('the package filter switches to another package or to all', async ({ page }) => {
+    await open(page);
+    await seed(page);
+    await loadAndSelect(page, two);
+    await page.locator('#stt-unlock-pkg').selectOption('hs');
+    await expect(card2(page).locator('summary', { hasText: '1 building' })).toBeVisible();
+    await expect(card2(page)).toContainText('Hs_One');
+    await page.locator('#stt-unlock-pkg').selectOption('');
+    await expect(card2(page).locator('summary', { hasText: '3 buildings' })).toBeVisible();
+  });
+
+  test('a level with nothing to unlock for the package says none', async ({ page }) => {
+    await open(page);
+    await seed(page);
+    await loadAndSelect(page, two);
+    await expect(page.locator('.level-card', { hasText: 'Level 3' }).locator('.hexdb-row', { hasText: 'Unlock Buildings' })).toContainText('none');
+  });
+
+  test('the search box hides the ids that do not match', async ({ page }) => {
+    await open(page);
+    await seed(page);
+    await loadAndSelect(page, two);
+    await card2(page).locator('summary', { hasText: 'buildings' }).click();
+    await card2(page).locator('input[data-unlock-search="b2"]').fill('two');
+    await expect(card2(page).locator('.hexdb-tag', { hasText: 'Pa_Two' })).toBeVisible();
+    await expect(card2(page).locator('.hexdb-tag', { hasText: 'Pa_One' })).toBeHidden();
+  });
+
+  test('an unfolded list stays unfolded after the card is re-rendered, and the filter survives a reload', async ({ page }) => {
+    await open(page);
+    await seed(page);
+    await loadAndSelect(page, two);
+    await card2(page).locator('summary', { hasText: 'buildings' }).click();
+    await page.evaluate(() => new Promise(r => setTimeout(r, 50)));     // the details 'toggle' event is queued after the click
+    await page.locator('#stt-f-maxLevel').fill('5');
+    await page.locator('#stt-f-maxLevel').blur();          // re-renders the record
+    expect(await card2(page).locator('details[data-unlock="b2"]').evaluate((d: HTMLDetailsElement) => d.open)).toBe(true);
+    await page.locator('#stt-unlock-pkg').selectOption('');
+    await reloadEditor(page);
+    await page.evaluate(() => App.setMode('settlements'));
+    expect(await page.evaluate(() => localStorage.getItem('sttdb-unlock-pkg'))).toBe('');
+  });
+});
