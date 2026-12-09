@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Settlements editor: the Unlock lists are filtered and folded (1an60dzyx9t)
+- A big package unlocks dozens of buildings on one level, so **Unlock Buildings** was a wall of tags. New **Unlock filter** above the levels: the active package (default), All packages, or any package (also one that has buildings but is not installed here). The choice is remembered.
+- Each list is folded behind a count ("12 buildings", "none" when empty); unfold it to see the ids, with a **search box** that hides the ids that do not match. A list you unfolded stays unfolded while you edit. **Unlock Actions** is folded the same way. Display only: `settlements.json` does not change, nothing to republish.
+
 ### Settlements editor: Main Info + Levels, published as settlements.json (1an60dzyx9t)
 - The SETTLEMENTS tab edits one record per Settlement kind: **Main Info** (ID, Text ID, Type Main / Settlements / MegaCity, Biome, Filter, Start Level, Max Level) and **Levels** (Add Level copies the price of the previous level): **Level Up Price** (resource list without repeats, 1000 Gold by default), **Footprint** per level (level 1 is the base; a later level inherits it until **Change Footprint** is ticked), **Change Type** (Settlements to MegaCity, needs Change Footprint), **Special** (reserved quest id, Main only, the game ignores it) and read-only **Unlock Buildings / Actions** (the records whose Min Level equals the level). Art is not in the record: it stays in Settlement Sprites.
 - Rules (`settlements-model.js`, unit tested): Max Level can be raised without erasing levels and never goes below the levels that exist or Start Level; the only Main Settlement and the only Settlements record cannot be deleted; a second Main is flagged; the list filters by Type and counts each type.
