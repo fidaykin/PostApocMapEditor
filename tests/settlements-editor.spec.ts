@@ -1,0 +1,242 @@
+import { test, expect, Page } from '@playwright/test';
+import { openEditor, reloadEditor, FakeGitHub, quiesceAfterDialog } from './helpers';
+
+// Settlements editor (ClickUp 1an60dzyx9t, D-52..D-57): Main Info + Levels (price, footprint, type change, special), delete guards,
+// settlements.json (Common) published and merged like Actions.
+
+const rec = (id: string, type = 'Settlement', extra: Record<string, unknown> = {}) => ({
+  id, textId: '', package: 'postapoc', type, biome: 'Summer', startLevel: 1, maxLevel: 3,
+  levels: [{ level: 1, price: [{ type: 'Gold', amount: 1000 }], occupiedOffsets: [] }], ...extra,
+});
+const file = (...settlements: any[]) => ({ version: 1, settlements });
+
+const all = (page: Page) => page.evaluate(() => SttDB.getAll());
+const cur = async (page: Page, id: string) => (await all(page)).find((s: any) => s.id === id);
+async function open(page: Page, gh?: FakeGitHub) {
+  await openEditor(page, gh ? { gh, pat: true } : {});
+  await page.evaluate(() => App.setMode('settlements'));
+}
+async function loadAndSelect(page: Page, ...settlements: any[]) {
+  await page.evaluate((f) => SttDB.load(JSON.stringify(f)), file(...settlements));
+  await page.locator('#stt-list .hexdb-list-row', { hasText: settlements[0].id }).first().click();
+}
+
+test.describe('Settlements editor: record', () => {
+  test('+ Add Settlement makes NewSettlement_N: type Settlements, Max Level 1, one level at 1000 Gold', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => SttDB.add());
+    await page.evaluate(() => SttDB.add());
+    const ids = (await all(page)).map((s: any) => s.id);
+    expect(ids).toEqual(['NewSettlement_1', 'NewSettlement_2']);
+    const s = await cur(page, 'NewSettlement_2');
+    expect(s).toMatchObject({ type: 'Settlement', maxLevel: 1, startLevel: 1, filterCategory: 'FilterSettlement' });
+    expect(s.levels[0].price).toEqual([{ type: 'Gold', amount: 1000 }]);
+    await expect(page.locator('#stt-f-id')).toHaveValue('NewSettlement_2');
+  });
+
+  test('Type changes the Filter; a second Main is flagged', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('M1', 'Main'), rec('S1'));
+    await page.locator('#stt-list .hexdb-list-row', { hasText: 'S1' }).click();
+    await page.locator('#stt-f-type').selectOption('Main');
+    expect((await cur(page, 'S1')).filterCategory).toBe('FilterMainSettlement');
+    await expect(page.locator('#stt-right')).toContainText('Only one Main Settlement');
+    await page.locator('#stt-f-type').selectOption('MegaCity');
+    expect((await cur(page, 'S1')).filterCategory).toBe('FilterMegaCity');
+    await expect(page.locator('#stt-right')).not.toContainText('Only one Main Settlement');
+  });
+
+  test('Add Level copies the previous price and stops at Max Level', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1', 'Settlement', { maxLevel: 2 }));
+    await page.locator('[data-act="level-add"]').click();
+    expect((await cur(page, 'S1')).levels.map((l: any) => l.level)).toEqual([1, 2]);
+    expect((await cur(page, 'S1')).levels[1].price).toEqual([{ type: 'Gold', amount: 1000 }]);
+    await expect(page.locator('[data-act="level-add"]')).toBeDisabled();
+  });
+
+  test('raising Max Level keeps the levels; lowering it below the level count is refused', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1', 'Settlement', { maxLevel: 3 }));
+    await page.locator('[data-act="level-add"]').click();
+    await page.locator('[data-act="level-add"]').click();
+    await page.locator('#stt-f-maxLevel').fill('2');
+    await page.locator('#stt-f-maxLevel').blur();
+    expect((await cur(page, 'S1')).maxLevel).toBe(3);
+    await expect(page.locator('#stt-f-maxLevel')).toHaveValue('3');
+    await page.locator('#stt-f-maxLevel').fill('9');
+    await page.locator('#stt-f-maxLevel').blur();
+    expect((await cur(page, 'S1')).maxLevel).toBe(9);
+    expect((await cur(page, 'S1')).levels).toHaveLength(3);
+  });
+});
+
+test.describe('Settlements editor: level price', () => {
+  test('+ Add Resource starts on the next unused type, the dropdowns disable the used ones, the amount is saved', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1'));
+    await page.locator('[data-act="price-add"][data-lv="0"]').click();
+    expect((await cur(page, 'S1')).levels[0].price.map((r: any) => r.type)).toEqual(['Gold', 'Gems']);
+    const row0 = page.locator('select[data-lv="0"][data-pi="0"]');
+    await expect(row0.locator('option', { hasText: /^Gems$/ })).toBeDisabled();
+    await page.locator('input[data-lv="0"][data-pi="1"][data-pk="amount"]').fill('5');
+    expect((await cur(page, 'S1')).levels[0].price[1].amount).toBe(5);
+    await page.locator('[data-act="price-del"][data-lv="0"][data-pi="0"]').click();
+    expect((await cur(page, 'S1')).levels[0].price).toEqual([{ type: 'Gems', amount: 5 }]);
+  });
+});
+
+test.describe('Settlements editor: footprint, type change, special', () => {
+  const three = rec('S1', 'Settlement', { maxLevel: 3, levels: [{ price: [], occupiedOffsets: ['N'] }, { price: [] }, { price: [] }] });
+
+  test('level 1 holds the base footprint; later levels inherit it until Change Footprint is ticked', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, three);
+    await page.locator('button[data-fp="S"][data-lv="0"]').click();
+    expect((await cur(page, 'S1')).levels[0].occupiedOffsets).toEqual(['N', 'S']);
+    expect(await page.locator('button[data-fp][data-lv="1"]').count()).toBe(0);            // inherited: read only
+    await page.locator('input[data-f="changeFootprint"][data-lv="1"]').check();
+    expect((await cur(page, 'S1')).levels[1]).toMatchObject({ changeFootprint: true, occupiedOffsets: ['N', 'S'] });   // starts from the inherited one
+    await page.locator('button[data-fp="NE"][data-lv="1"]').click();
+    expect((await cur(page, 'S1')).levels[1].occupiedOffsets).toEqual(['N', 'S', 'NE']);
+    expect((await cur(page, 'S1')).levels[0].occupiedOffsets).toEqual(['N', 'S']);        // the base is untouched
+    await page.locator('input[data-f="changeFootprint"][data-lv="1"]').uncheck();
+    expect((await cur(page, 'S1')).levels[1]).toMatchObject({ changeFootprint: false, occupiedOffsets: [] });
+  });
+
+  test('Change Type is enabled only with Change Footprint, and only a Settlement has it', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, three);
+    const sel = page.locator('select[data-f="changeType"][data-lv="1"]');
+    await expect(sel).toBeDisabled();
+    await page.locator('input[data-f="changeFootprint"][data-lv="1"]').check();
+    await expect(sel).toBeEnabled();
+    await sel.selectOption('MegaCity');
+    expect((await cur(page, 'S1')).levels[1].changeType).toBe('MegaCity');
+    await page.locator('#stt-f-type').selectOption('MegaCity');
+    await expect(page.locator('select[data-f="changeType"]')).toHaveCount(0);
+    expect((await cur(page, 'S1')).levels[1].changeType).toBe('');
+  });
+
+  test('Special (reserved quest id) exists for the Main Settlement only', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('M1', 'Main', { maxLevel: 2, levels: [{ price: [] }, { price: [] }] }));
+    await page.locator('input[data-f="special"][data-lv="1"]').fill('quest_7');
+    expect((await cur(page, 'M1')).levels[1].special).toBe('quest_7');
+    await page.locator('#stt-f-type').selectOption('Settlement');
+    await expect(page.locator('input[data-f="special"]')).toHaveCount(0);
+    expect((await cur(page, 'M1')).levels[1].special).toBe('');
+  });
+
+  test('a level lists the Buildings and Actions whose Min Level equals it (information only)', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      BldDB.getAll().push({ id: 'Info_Mine_1', package: 'postapoc', minLevel: 3 } as any);
+      ActionsDB.getAll().push({ id: 'Info_Chop', minLevel: 3 } as any);
+    });
+    await loadAndSelect(page, three);
+    const lvl3 = page.locator('.level-card', { hasText: 'Level 3' });
+    await expect(lvl3).toContainText('Info_Mine_1');
+    await expect(lvl3).toContainText('Info_Chop');
+    await expect(page.locator('.level-card', { hasText: 'Level 2' })).not.toContainText('Info_Mine_1');
+  });
+});
+
+test.describe('Settlements editor: delete guards', () => {
+  test('the only Main Settlement and the only Settlement record cannot be deleted', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('M1', 'Main'), rec('S1'), rec('G1', 'MegaCity'));
+    await page.locator('#stt-list .hexdb-list-row', { hasText: 'M1' }).click();
+    await page.evaluate(() => SttDB.deleteSelected());
+    await page.locator('#stt-list .hexdb-list-row', { hasText: 'S1' }).click();
+    await page.evaluate(() => SttDB.deleteSelected());
+    expect((await all(page)).map((s: any) => s.id).sort()).toEqual(['G1', 'M1', 'S1']);
+  });
+
+  test('a MegaCity can be deleted after the confirmation', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('G1', 'MegaCity'), rec('M1', 'Main'), rec('S1'));
+    await page.locator('#stt-list .hexdb-list-row', { hasText: 'G1' }).click();
+    await page.evaluate(() => SttDB.deleteSelected());
+    await page.getByRole('button', { name: /^(OK|Delete|Yes)$/ }).first().click();
+    expect((await all(page)).map((s: any) => s.id).sort()).toEqual(['M1', 'S1']);
+  });
+});
+
+test.describe('Settlements editor: files', () => {
+  test('a legacy settlement_database.json loads in the new format', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => SttDB.load(JSON.stringify({ version: 1, settlements: [{
+      id: 'Old', textId: 'old', spriteName: 'x', settlementType: 'Main Settlement', biome: 'Summer', filterCategory: 'FilterSettlement',
+      startLevel: 1, maxLevel: 2, buildCostGold: 5, buildCostGems: 0,
+      levels: [{ level: 1, upgradePriceGold: 400, upgradePriceGems: 0 }, { level: 2, upgradePriceGold: 900, upgradePriceGems: 2 }],
+    }] })));
+    const s = await cur(page, 'Old');
+    expect(s.type).toBe('Main');
+    expect(s.levels[1].price).toEqual([{ type: 'Gold', amount: 900 }, { type: 'Gems', amount: 2 }]);
+    expect(JSON.parse(await page.evaluate(() => SttDB.getJson())).settlements[0]).not.toHaveProperty('spriteName');
+  });
+
+  test('the type filter narrows the list and the counter names every type', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('M1', 'Main'), rec('S1'), rec('S2'), rec('G1', 'MegaCity'));
+    await page.locator('#stt-filter-type').selectOption('Settlement');
+    await expect(page.locator('#stt-list .hexdb-list-row')).toHaveCount(2);
+    await expect(page.locator('#stt-count')).toContainText('Main 1');
+    await expect(page.locator('#stt-count')).toContainText('MegaCity 1');
+  });
+});
+
+test.describe('Settlements editor: settlements.json on the server', () => {
+  test('startup merges: an unpublished local edit is kept, an untouched record takes the server update, a new server record arrives', async ({ page }) => {
+    const gh = new FakeGitHub();
+    gh.setJson('settlements.json', file(rec('M1', 'Main'), rec('S1')));
+    await open(page, gh);
+    await expect.poll(async () => (await all(page)).length).toBe(2);
+    await page.locator('#stt-list .hexdb-list-row', { hasText: 'S1' }).click();
+    await page.locator('#stt-f-maxLevel').fill('7');
+    await page.locator('#stt-f-maxLevel').blur();            // S1 edited here, not published
+    gh.setJson('settlements.json', file(rec('M1', 'Main', { maxLevel: 9 }), rec('S1'), rec('G1', 'MegaCity')));
+    await reloadEditor(page);
+    await expect.poll(async () => (await all(page)).map((s: any) => s.id).sort()).toEqual(['G1', 'M1', 'S1']);
+    expect((await cur(page, 'M1')).maxLevel).toBe(9);                                   // untouched: the server's update
+    expect((await cur(page, 'S1')).maxLevel).toBe(7);                                   // edited here: kept
+  });
+
+  test('a local edit wins over a server change of the same record (kept, not lost)', async ({ page }) => {
+    const gh = new FakeGitHub();
+    gh.setJson('settlements.json', file(rec('S1')));
+    await open(page, gh);
+    await expect.poll(async () => (await all(page)).length).toBe(1);
+    await page.locator('#stt-list .hexdb-list-row').first().click();
+    await page.locator('#stt-f-maxLevel').fill('8');
+    await page.locator('#stt-f-maxLevel').blur();
+    gh.setJson('settlements.json', file(rec('S1', 'Settlement', { maxLevel: 5 })));
+    await reloadEditor(page);
+    await page.waitForTimeout(500);
+    expect((await cur(page, 'S1')).maxLevel).toBe(8);
+  });
+
+  test('Publish Common Data writes settlements.json, and the published copy becomes the merge base', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate(() => SttDB.add());
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect.poll(() => gh.putPaths()).toContain('settlements.json');
+    await quiesceAfterDialog(page);
+    const pub = gh.json('settlements.json');
+    expect(pub.settlements.map((s: any) => s.id)).toEqual(['NewSettlement_1']);
+    expect(pub.version).toBe(1);
+    gh.setJson('settlements.json', file(rec('NewSettlement_1', 'Settlement', { maxLevel: 6 })));
+    await reloadEditor(page);
+    await expect.poll(async () => (await cur(page, 'NewSettlement_1'))?.maxLevel).toBe(6);   // someone else's later change is applied
+  });
+
+  test('with no Settlement the Publish Common Data dialog does not offer settlements.json', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await expect(page.locator('body')).not.toContainText('settlements.json: changed');
+  });
+});
