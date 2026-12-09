@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Keys
+- **Manage Keys: edits survive Push.** After a Push, deleted rows and changed texts came back on the next visit (ClickUp 1an60e013eu). Startup took the server copy as the winner on every key, but GitHub Pages serves the old `localization.json` for minutes after a Push, and the deployed copy re-added every deleted row. The key list now merges 3-way against the copy stored at the last sync (Push, Publish Common Data, Pull), like Actions and Hex: a row you edited or deleted stays so, an untouched row takes the server's change, and an old copy served after your Push is recognised and ignored. **Pull** still replaces local values with the server's. Push without an access link no longer says "published".
+
 ### Tools
 - Pattern brush shows what it would paint: the tiles of the pattern under the brush are drawn translucent on the map, and the panel says which cell of the pattern is under the cursor.
 - Pattern brush: the list of server maps was always empty (the tool read a `BASE_URL` it cannot see); it now lists the maps of the server, tells you when the list cannot be read and asks again next time.
