@@ -1530,6 +1530,7 @@ body.mode-common #map-io    { display: none; }
 <script src="map-format.js?v=2"></script>
 <script src="map-convert.js?v=1"></script>
 <script src="loc-records.js?v=1"></script>
+<script src="settlements-model.js?v=1"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -2502,6 +2503,12 @@ body.mode-common #map-io    { display: none; }
             <!-- populated by BiomeManager.refreshAllDropdowns() -->
           </select>
         </div>
+        <div class="hexdb-filter-row">
+          <span style="width:38px;flex-shrink:0">Type</span>
+          <select id="stt-filter-type">
+            <option value="">All</option><option value="Main">Main</option><option value="Settlement">Settlements</option><option value="MegaCity">MegaCity</option>
+          </select>
+        </div>
       </div>
       <div id="stt-list"></div>
       <div class="hexdb-list-footer">
@@ -2513,7 +2520,7 @@ body.mode-common #map-io    { display: none; }
     <!-- Right panel: record editor -->
     <div id="stt-right">
       <div class="hexdb-empty">
-        <div>Drop settlement_database.json here</div>
+        <div>Drop settlements.json here</div>
         <div>or use <button class="hexdb-empty-btn" onclick="SttDB.triggerLoad()">📂 Load DB</button></div>
       </div>
     </div>
@@ -2917,7 +2924,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.09";
-const COMMIT  = "14deef4c";
+const COMMIT  = "76b77536";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10721,6 +10728,8 @@ const GitHubSync = (() => {
         { path: 'common_settings.json',  text: CommonDB.export() },
         { path: 'localization.json',     text: JSON.stringify(LocalizationKeys.getExportData(), null, 2) },
       ];
+      // settlements.json: only once there is a Settlement to publish (an empty list would only create a useless file)
+      if (SttDB.getAll().length) files.push({ path: 'settlements.json', text: SttDB.getJson() });
       const enc = new TextEncoder();
       for (const f of files) {
         const have = await _readRepoBytes(f.path);
@@ -10739,6 +10748,7 @@ const GitHubSync = (() => {
           await _putText(f.path, f.text, `publish: ${f.path}`); n++;
           if (f.path === 'settlement_sprites.json') { try { SettlementSpritesDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] settlement sprites base not updated:', e.message); } }
           if (f.path === 'localization.json') LocalizationKeys.markPublished(f.text);
+          if (f.path === 'settlements.json') { try { SttDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] settlements base not updated:', e.message); } }
           if (f.path === 'actions.json') { try { ActionsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] actions base not updated:', e.message); } }
         }
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
@@ -10887,6 +10897,16 @@ const GitHubSync = (() => {
     ActionsDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload (1an60e000z2)
   }
 
+  // settlements.json: a brand-new publish target (D-52..D-57), so 404 (not yet published) is expected and silent.
+  async function loadSettlementsFromServer() {
+    const res = await fetch(`${BASE_URL}/settlements.json?_=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`settlements.json (${res.status})`);
+    const data = await res.json();
+    if (!Array.isArray(data?.settlements)) return;
+    SttDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload
+  }
+
   // settlement_sprites.json: 404 (not yet published) is expected and silent.
   // common_settings.json -> CommonDB, so a publish keeps what the file has (404: nothing to keep).
   async function loadCommonSettingsFromServer() {
@@ -11012,7 +11032,7 @@ const GitHubSync = (() => {
   // ── Content Manager ──────────────────────────────────────────
   const _CM_DB_FILES = [
     'hex_database.json', 'building_database.json', 'upgrade_database.json',
-    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json',
+    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json', 'settlements.json',
   ];
 
   function _fmtSize(bytes) {
@@ -11169,7 +11189,7 @@ const GitHubSync = (() => {
     togglePublishDropdown, publishHexDbOnly, publishAllSprites, cleanGhostSprites,
     publishBuildingsDb, publishUpgradeDb, publishCommonDb, publishCommon, publish, publishLoc, publishMap,
     pushSprite, listSpriteFiles, fetchSpriteDataUrl,
-    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
+    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadSettlementsFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
     openMapsPopover, closeMapsPopover, _loadMap,
     openContentManager, closeContentManager,
   };
@@ -24402,295 +24422,370 @@ const SettlementSpritesDB = (() => {
 })();
 
 const SttDB = (() => {
-  const SECTION_DEFAULTS = { main: false, build: true, levels: false };
+  // Settlements DB (settlements.json, Common). The record rules live in settlements-model.js (pure, unit tested); this module is
+  // the editor around it: list, Main Info, Levels, load/save, merge with the server copy. ClickUp 1an60dzyx9t, D-52..D-57.
+  const M = SettlementsModel;
+  const SECTION_DEFAULTS = { main: false, levels: false };
+  const RES_TYPES = ['Gold', 'Gems', 'Food', 'Lumber', 'Stone', 'Steel', 'Oil', 'Chips', 'Clay', 'Ore', 'Citrodium', 'UraniumBattery', 'Pollution'];
+  const TYPE_TAG = { Main: 'M', Settlement: 'S', MegaCity: 'MC' };
 
   let _data      = { version: 1, settlements: [] };
   let _clipboard = null;
   let _idFieldHandle = null;
   let _textKeyHandles = [];
   let _selFilt   = -1;
-  let _filter    = { search: '', biome: '' };
+  let _filter    = { search: '', biome: '', type: '' };
   let _filtered  = [];
   let _secState  = {};
 
-  function _blank() {
-    return {
-      id: '', textId: '', spriteName: '', settlementType: '',
-      biome: 'Summer', filterCategory: 'FilterSettlement',
-      startLevel: 1, maxLevel: 1,
-      buildCostGold: 0, buildCostGems: 0,
-      levels: [_blankLevel(1)],
-    };
-  }
-
-  function _blankLevel(n) {
-    return {
-      level: n,
-      upgradePriceGold: 0, upgradePriceGems: 0,
-      upgradeCondition: '', transformTo: '',
-      unlockList: '', unlockBuildings: '',
-    };
-  }
-
-  function _esc(s) {
-    return String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;')
-                          .replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
+  const _esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const ICONS = { Gold: '🪙', Gems: '💎', Food: '🌾', Lumber: '🪵', Stone: '🪨', Steel: '⚙️', Oil: '🛢️', Chips: '💻', Clay: '🏺', Ore: '⛏️', Pollution: '☣️', Energy: '⚡', Citrodium: '🔷', UraniumBattery: '🔋' };
+  const _icon = t => ICONS[t] || '◆';
+  const _cur = () => (_selFilt >= 0 && _selFilt < _filtered.length ? _data.settlements[_filtered[_selFilt]] : null);
 
   function _loadSecState() {
     try { _secState = JSON.parse(localStorage.getItem('sttdb-sec') || '{}'); }
-    catch(e) { _secState = {}; }
-    Object.keys(SECTION_DEFAULTS).forEach(k => {
-      if (_secState[k] === undefined) _secState[k] = SECTION_DEFAULTS[k];
-    });
+    catch (e) { _secState = {}; }
+    Object.keys(SECTION_DEFAULTS).forEach(k => { if (_secState[k] === undefined) _secState[k] = SECTION_DEFAULTS[k]; });
   }
+  function _saveSecState() { localStorage.setItem('sttdb-sec', JSON.stringify(_secState)); }
 
-  function _saveSecState() {
-    localStorage.setItem('sttdb-sec', JSON.stringify(_secState));
-  }
-  function _autoSave() {
-    StorageGuard.setItem('sttdb_autosave', JSON.stringify(_data), 'Settlements DB autosave');
-  }
+  function getJson() { return JSON.stringify(M.toFile(_data.settlements), null, 2); }
+  function _autoSave() { return StorageGuard.setItem('sttdb_autosave', getJson(), 'Settlements DB autosave'); }
 
+  // ── List ────────────────────────────────────────────────
   function _applyFilter() {
     const s = _filter.search.toLowerCase();
-    const b = _filter.biome;
-    _filtered = _data.settlements.map((h, i) => i)
-      .filter(i => (!s || _data.settlements[i].id.toLowerCase().includes(s)) &&
-                   (!b || _data.settlements[i].biome === b));
+    _filtered = _data.settlements.map((r, i) => i)
+      .filter(i => {
+        const r = _data.settlements[i];
+        return (!s || r.id.toLowerCase().includes(s)) && (!_filter.biome || r.biome === _filter.biome) && (!_filter.type || r.type === _filter.type);
+      })
+      .sort((a, b) => _data.settlements[a].id.localeCompare(_data.settlements[b].id));
   }
 
   function _buildList() {
     const list = document.getElementById('stt-list');
     const count = document.getElementById('stt-count');
+    if (!list) return;
     list.innerHTML = '';
+    const bad = new Set(M.problems(_data.settlements).map(p => p.index));
     _filtered.forEach((dataIdx, filtIdx) => {
-      const h = _data.settlements[dataIdx];
+      const r = _data.settlements[dataIdx];
       const row = document.createElement('div');
       row.className = 'hexdb-list-row' + (_selFilt === filtIdx ? ' selected' : '');
       row.dataset.filtIdx = filtIdx;
-      row.innerHTML = `<span class="hexdb-list-id">${_esc(h.id) || '(no id)'}</span>`;
+      row.innerHTML = `<span class="hexdb-list-id"${bad.has(dataIdx) ? ' style="color:#e57373"' : ''}>${_esc(r.id) || '(no id)'}</span>` +
+        `<span class="hexdb-tag" style="margin-left:auto;font-size:10px;opacity:.8" title="${_esc(r.type)}">${TYPE_TAG[r.type] || '?'}</span>`;
       row.addEventListener('click', () => _selectIdx(filtIdx));
       list.appendChild(row);
     });
-    count.textContent = `${_filtered.length} shown / ${_data.settlements.length}`;
+    const n = type => _data.settlements.filter(r => r.type === type).length;
+    if (count) count.textContent = `${_filtered.length} shown / ${_data.settlements.length}  (Main ${n('Main')} · Settlement ${n('Settlement')} · MegaCity ${n('MegaCity')})`;
+  }
+
+  function _emptyRight() {
+    const right = document.getElementById('stt-right');
+    if (right) right.innerHTML = '<div class="hexdb-empty"><div>No Settlement selected</div>' +
+      '<div>Add one, or use <button class="hexdb-empty-btn" onclick="SttDB.triggerLoad()">📂 Load DB</button> (settlements.json)</div></div>';
   }
 
   function _selectIdx(filtIdx) {
     _selFilt = filtIdx;
-    document.querySelectorAll('#stt-list .hexdb-list-row').forEach(r => {
-      r.classList.toggle('selected', +r.dataset.filtIdx === filtIdx);
+    document.querySelectorAll('#stt-list .hexdb-list-row').forEach(r => r.classList.toggle('selected', +r.dataset.filtIdx === filtIdx));
+    if (_cur()) _renderRecord(_cur()); else _emptyRight();
+  }
+
+  // ── Record ──────────────────────────────────────────────
+  function _footprintCells(offsets, lvIdx, editable) {
+    const CELLS = [
+      { key: 'NW', l: 0, t: 24 }, { key: 'N', l: 42, t: 0 }, { key: 'NE', l: 84, t: 24 },
+      { key: 'SW', l: 0, t: 72 }, { anchor: true, l: 42, t: 48 }, { key: 'SE', l: 84, t: 72 },
+      null, { key: 'S', l: 42, t: 96 }, null,
+    ];
+    return CELLS.map(c => {
+      if (!c) return '';
+      if (c.anchor) return `<span class="fp-anchor" style="left:${c.l}px;top:${c.t}px" title="Anchor tile (the Settlement itself)">A</span>`;
+      const on = offsets.includes(c.key);
+      return `<button type="button"${on ? ' class="active"' : ''} style="left:${c.l}px;top:${c.t}px"${editable ? ` data-fp="${c.key}" data-lv="${lvIdx}"` : ' disabled'} title="${c.key}">${c.key}</button>`;
+    }).join('');
+  }
+
+  function _priceRows(stt, lvIdx) {
+    const rows = stt.levels[lvIdx].price;
+    const rowsHTML = rows.map((r, i) => {
+      const taken = ResRows.usedByOthers(rows, i);
+      const opts = RES_TYPES.map(t => `<option${t === r.type ? ' selected' : ''}${taken.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`).join('')
+        + (RES_TYPES.includes(r.type) ? '' : `<option selected>${_esc(r.type)}</option>`);
+      return `<div class="hexdb-res-row">
+        <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_icon(r.type)}</span>
+        <select class="hexdb-select" style="width:110px" data-lv="${lvIdx}" data-pi="${i}" data-pk="type">${opts}</select>
+        <input class="hexdb-input" type="number" step="1" min="0" style="width:90px" data-lv="${lvIdx}" data-pi="${i}" data-pk="amount" value="${r.amount}">
+        <button class="hexdb-res-remove" data-act="price-del" data-lv="${lvIdx}" data-pi="${i}">✕</button>
+      </div>`;
+    }).join('');
+    const full = ResRows.nextUnused(rows, RES_TYPES) === null;
+    return `<div>${rowsHTML}<button class="hexdb-res-add" data-act="price-add" data-lv="${lvIdx}"${full ? ' disabled' : ''}>+ Add Resource</button></div>`;
+  }
+
+  function _unlockInfo(level) {
+    const u = M.unlocksAt(level, {
+      buildings: typeof BldDB !== 'undefined' ? BldDB.getAll() : [],
+      actions: typeof ActionsDB !== 'undefined' ? ActionsDB.getAll() : [],
     });
-    if (filtIdx >= 0 && filtIdx < _filtered.length) {
-      _renderRecord(_data.settlements[_filtered[filtIdx]]);
-    }
+    const tag = id => `<span class="hexdb-tag" style="opacity:.85">${_esc(id)}</span>`;
+    const pk = Object.keys(u.buildings);
+    const bHTML = pk.length ? pk.map(p => `<div style="font-size:11px;color:#888">${_esc(p)}</div><div class="hexdb-tags">${u.buildings[p].map(tag).join('')}</div>`).join('')
+      : '<span style="color:#888;font-size:12px">none</span>';
+    const aHTML = u.actions.length ? `<div class="hexdb-tags">${u.actions.map(tag).join('')}</div>` : '<span style="color:#888;font-size:12px">none</span>';
+    return `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Buildings whose Min Level equals this level (read only)">Unlock Buildings</span><div style="flex:1">${bHTML}</div></div>
+      <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Actions whose Min Level equals this level (read only)">Unlock Actions</span><div style="flex:1">${aHTML}</div></div>`;
+  }
+
+  function _levelCard(stt, i) {
+    const lv = stt.levels[i];
+    const first = i === 0;
+    const editable = first || lv.changeFootprint;
+    const offsets = editable ? lv.occupiedOffsets : M.footprintAt(stt, i + 1);
+    const fpNote = first ? 'Base footprint (levels that do not change it keep this one)'
+      : lv.changeFootprint ? 'Footprint from this level on'
+      : 'Inherited from an earlier level: tick "Change Footprint" to set another';
+    const summary = offsets.length ? `Anchor + ${offsets.length} tile${offsets.length > 1 ? 's' : ''}: ${offsets.join(', ')}` : 'Single tile';
+    return `<div class="level-card">
+      <div class="level-hdr">Level ${i + 1}</div>
+      <div class="level-body">
+        <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Price to raise the Settlement to this level. 0 = the resource is not used.">Level Up Price</span>
+          <div style="flex:1">${_priceRows(stt, i)}</div></div>
+        ${first ? '' : `<div class="hexdb-row"><span class="hexdb-label">Change Footprint</span>
+          <input type="checkbox" data-lv="${i}" data-f="changeFootprint"${lv.changeFootprint ? ' checked' : ''}></div>`}
+        <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:6px">Footprint</span>
+          <div><div class="hex-fp-rosette">${_footprintCells(offsets, i, editable)}</div>
+            <div style="margin-top:4px;font-size:0.85em;color:${editable ? 'var(--accent)' : 'var(--muted)'}">${summary}</div>
+            <small style="color:var(--muted);font-size:0.8em">${fpNote}</small></div></div>
+        ${stt.type === 'Settlement' && !first ? `<div class="hexdb-row"><span class="hexdb-label">Change Type</span>
+          <select class="hexdb-select" data-lv="${i}" data-f="changeType"${lv.changeFootprint ? '' : ' disabled title="Needs Change Footprint"'}>
+            <option value=""${lv.changeType === '' ? ' selected' : ''}>(no change)</option><option value="MegaCity"${lv.changeType === 'MegaCity' ? ' selected' : ''}>MegaCity</option></select></div>` : ''}
+        ${stt.type === 'Main' ? `<div class="hexdb-row"><span class="hexdb-label" title="Quest id for this level (reserved: the game ignores it for now)">Special</span>
+          <input class="hexdb-input" type="text" data-lv="${i}" data-f="special" value="${_esc(lv.special)}" placeholder="quest id (reserved)"></div>` : ''}
+        ${_unlockInfo(i + 1)}
+      </div></div>`;
   }
 
   function _renderRecord(stt) {
     const right = document.getElementById('stt-right');
-    const collapsed = s => _secState[s] ? '▶' : '▼';
-    const bodyDisplay = s => _secState[s] ? 'none' : 'block';
-
-    function levelCards() {
-      const n = Math.min(9999, Math.max(1, stt.maxLevel || 1));
-      let html = '<div class="level-cards">';
-      for (let i = 0; i < n; i++) {
-        const lv = stt.levels[i] || _blankLevel(i + 1);
-        html += `<div class="level-card">
-          <div class="level-hdr">Level ${i + 1}</div>
-          <div class="level-body">
-            <div class="level-row"><label>Upgrade Gold</label>
-              <input type="number" step="1" data-lv="${i}" data-f="upgradePriceGold" value="${_esc(lv.upgradePriceGold)}"></div>
-            <div class="level-row"><label>Upgrade Gems</label>
-              <input type="number" step="1" data-lv="${i}" data-f="upgradePriceGems" value="${_esc(lv.upgradePriceGems)}"></div>
-            <div class="level-row"><label>Upgrade Condition</label>
-              <input type="text" data-lv="${i}" data-f="upgradeCondition" value="${_esc(lv.upgradeCondition)}"></div>
-            <div class="level-row"><label>Transform To</label>
-              <input type="text" data-lv="${i}" data-f="transformTo" value="${_esc(lv.transformTo)}"></div>
-            <div class="level-row"><label>Unlock List</label>
-              <input type="text" data-lv="${i}" data-f="unlockList" value="${_esc(lv.unlockList)}"></div>
-            <div class="level-row"><label>Unlock Buildings</label>
-              <input type="text" data-lv="${i}" data-f="unlockBuildings" value="${_esc(lv.unlockBuildings)}"></div>
-          </div></div>`;
-      }
-      return html + '</div>';
-    }
-
+    if (!right) return;
+    const collapsed = s => (_secState[s] ? '▶' : '▼');
+    const bodyDisplay = s => (_secState[s] ? 'none' : 'block');
+    const mains = _data.settlements.filter(r => r.type === 'Main').length;
+    const mainWarn = stt.type === 'Main' && mains > 1 ? '<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">Only one Main Settlement can exist.</span></div>' : '';
+    const more = stt.levels.length < stt.maxLevel;
     right.innerHTML = `<div class="hexdb-form">
-      <div class="hexdb-section-hdr" data-sec="main">${collapsed('main')} MAIN</div>
+      <div class="hexdb-section-hdr" data-sec="main">${collapsed('main')} MAIN INFO</div>
       <div class="hexdb-section-body" data-sec="main" style="display:${bodyDisplay('main')}">
-        <div class="hexdb-row"><label>Id *</label>
-          <input id="stt-f-id" type="text" value="${_esc(stt.id)}"></div>
-        <div class="hexdb-row"><label>TextId</label>
-          <input id="stt-f-textId" type="text" value="${_esc(stt.textId)}" list="loc-keys-datalist"></div>
-        <div class="hexdb-row"><label>SpriteName</label>
-          <input id="stt-f-spriteName" type="text" value="${_esc(stt.spriteName)}"></div>
-        <div class="hexdb-row"><label>SettlementType</label>
-          <input id="stt-f-settlementType" type="text" value="${_esc(stt.settlementType)}"></div>
-        <div class="hexdb-row"><label>Biome</label>
-          <select id="stt-f-biome">${BiomeManager.optionsFor(stt.biome).map(b=>`<option${stt.biome===b?' selected':''}>${_esc(b)}</option>`).join('')}</select></div>
-        <div class="hexdb-row"><label>Filter</label>
-          <input id="stt-f-filterCategory" type="text" value="${_esc(stt.filterCategory)}"></div>
-        <div class="hexdb-row"><label>Start Level</label>
-          <input id="stt-f-startLevel" type="number" step="1" min="1" max="8" value="${_esc(stt.startLevel)}"></div>
-        <div class="hexdb-row"><label>Max Level</label>
-          <input id="stt-f-maxLevel" type="number" step="1" min="1" max="9999" style="width:110px" value="${_esc(stt.maxLevel)}"></div>
+        <div class="hexdb-row"><span class="hexdb-label">ID *</span><input class="hexdb-input" id="stt-f-id" type="text" value="${_esc(stt.id)}"></div>
+        <div class="hexdb-row"><span class="hexdb-label">Text ID</span><input class="hexdb-input" id="stt-f-textId" type="text" value="${_esc(stt.textId)}" list="loc-keys-datalist" placeholder="localization key"></div>
+        <div class="hexdb-row"><span class="hexdb-label">Type</span><select class="hexdb-select" id="stt-f-type">${M.TYPES.map(t => `<option value="${t}"${stt.type === t ? ' selected' : ''}>${t === 'Settlement' ? 'Settlements' : t}</option>`).join('')}</select></div>
+        ${mainWarn}
+        <div class="hexdb-row"><span class="hexdb-label">Biome</span><select class="hexdb-select" id="stt-f-biome">${BiomeManager.optionsFor(stt.biome).map(b => `<option${stt.biome === b ? ' selected' : ''}>${_esc(b)}</option>`).join('')}</select></div>
+        <div class="hexdb-row"><span class="hexdb-label">Filter</span><input class="hexdb-input" type="text" value="${_esc(stt.filterCategory)}" disabled title="Follows Type"></div>
+        <div class="hexdb-row"><span class="hexdb-label">Start Level</span><input class="hexdb-input" id="stt-f-startLevel" type="number" step="1" min="1" style="width:110px" value="${stt.startLevel}"></div>
+        <div class="hexdb-row"><span class="hexdb-label">Max Level</span><input class="hexdb-input" id="stt-f-maxLevel" type="number" step="1" min="1" max="${M.MAX_LEVEL}" style="width:110px" value="${stt.maxLevel}"></div>
+        <div class="hexdb-row"><span class="hexdb-label"></span><span style="color:var(--muted);font-size:11px">Art comes from Settlement Sprites (above the list), not from this record.</span></div>
       </div>
-      <div class="hexdb-section-hdr" data-sec="build">${collapsed('build')} BUILD</div>
-      <div class="hexdb-section-body" data-sec="build" style="display:${bodyDisplay('build')}">
-        <div class="hexdb-row"><label>Cost Gold</label>
-          <input id="stt-f-buildCostGold" type="number" step="1" value="${_esc(stt.buildCostGold)}"></div>
-        <div class="hexdb-row"><label>Cost Gems</label>
-          <input id="stt-f-buildCostGems" type="number" step="1" value="${_esc(stt.buildCostGems)}"></div>
+      <div class="hexdb-section-hdr" data-sec="levels">${collapsed('levels')} LEVELS (${stt.levels.length} of ${stt.maxLevel})</div>
+      <div class="hexdb-section-body" data-sec="levels" style="display:${bodyDisplay('levels')}">
+        <div class="level-cards">${stt.levels.map((_, i) => _levelCard(stt, i)).join('')}</div>
+        <button class="hexdb-res-add" data-act="level-add"${more ? '' : ' disabled title="Raise Max Level first"'}>+ Add Level</button>
       </div>
-      <div class="hexdb-section-hdr" data-sec="levels">${collapsed('levels')} LEVELS</div>
-      <div class="hexdb-section-body" data-sec="levels" style="display:${bodyDisplay('levels')}">${levelCards()}</div>
-      <div class="hexdb-actions">
-        <button onclick="SttDB.copy()">Copy</button>
-        <button onclick="SttDB.paste()">Paste</button>
-      </div>
+      <div class="hexdb-actions"><button onclick="SttDB.copy()">Copy</button><button onclick="SttDB.paste()">Paste</button></div>
     </div>`;
-
-    right.querySelectorAll('.hexdb-section-hdr').forEach(hdr => {
-      hdr.addEventListener('click', () => {
-        const s = hdr.dataset.sec;
-        _secState[s] = !_secState[s];
-        _saveSecState();
-        right.querySelector(`.hexdb-section-body[data-sec="${s}"]`).style.display = _secState[s] ? 'none' : 'block';
-        hdr.textContent = (_secState[s] ? '▶ ' : '▼ ') + hdr.textContent.slice(2);
-      });
-    });
-
-    right.querySelectorAll('input,select').forEach(el => {
-      el.addEventListener('input',  () => _readRecord());
-      el.addEventListener('change', () => _readRecord());
-    });
-
-    if (_idFieldHandle) _idFieldHandle.destroy();
-    const sttIdEl = document.getElementById('stt-f-id');
-    _idFieldHandle = sttIdEl ? bindIdField(sttIdEl, { trim: true }) : null;
-    if (_idFieldHandle) {
-      const isDupe = _data.settlements.some((b, i) => b.id === stt.id && i !== _filtered[_selFilt]);
-      _idFieldHandle.setInvalid(!stt.id || isDupe);
-    }
-
-    _textKeyHandles.forEach(h => h.destroy());
-    const sttTextIdEl = document.getElementById('stt-f-textId');
-    _textKeyHandles = sttTextIdEl ? [bindIdField(sttTextIdEl, { trim: true, validate: keysDbValidate(() => sttTextIdEl.value) })] : [];
-
-    const maxLvlEl = document.getElementById('stt-f-maxLevel');
-    if (maxLvlEl) {
-      maxLvlEl.addEventListener('change', () => {
-        _readRecord();
-        _renderRecord(_data.settlements[_filtered[_selFilt]]);
-      });
-    }
+    _wireRecord(stt);
   }
 
-  function _readRecord() {
-    if (_selFilt < 0 || _selFilt >= _filtered.length) return;
-    const stt = _data.settlements[_filtered[_selFilt]];
+  function _wireRecord(stt) {
+    const right = document.getElementById('stt-right');
+
+    right.querySelectorAll('.hexdb-section-hdr').forEach(hdr => hdr.addEventListener('click', () => {
+      const s = hdr.dataset.sec;
+      _secState[s] = !_secState[s];
+      _saveSecState();
+      right.querySelector(`.hexdb-section-body[data-sec="${s}"]`).style.display = _secState[s] ? 'none' : 'block';
+      hdr.textContent = (_secState[s] ? '▶ ' : '▼ ') + hdr.textContent.slice(2);
+    }));
+
+    const redraw = () => { _autoSave(); _applyFilter(); _selFilt = _filtered.indexOf(_data.settlements.indexOf(stt)); _buildList(); _renderRecord(stt); };
+    const keep = () => { Object.assign(stt, M.normalize(stt)); _autoSave(); };
     const g = id => document.getElementById(id);
-    const iv = id => { const el = g(id); return el ? el.value : ''; };
-    const nv = id => { const el = g(id); return el ? (parseInt(el.value,10)||0) : 0; };
 
-    stt.id             = iv('stt-f-id').trim();
-    stt.textId         = iv('stt-f-textId').trim();
-    stt.spriteName     = iv('stt-f-spriteName');
-    stt.settlementType = iv('stt-f-settlementType');
-    stt.biome          = iv('stt-f-biome');
-    stt.filterCategory = iv('stt-f-filterCategory');
-    stt.startLevel     = nv('stt-f-startLevel');
-    stt.maxLevel       = Math.min(9999, Math.max(1, nv('stt-f-maxLevel') || 1));
-    stt.buildCostGold  = nv('stt-f-buildCostGold');
-    stt.buildCostGems  = nv('stt-f-buildCostGems');
-
-    const n = Math.min(9999, Math.max(1, stt.maxLevel || 1));
-    while (stt.levels.length < n) stt.levels.push(_blankLevel(stt.levels.length + 1));
-    if (stt.levels.length > n) stt.levels.length = n;
-
-    document.getElementById('stt-right').querySelectorAll('[data-lv]').forEach(el => {
-      const lv = parseInt(el.dataset.lv, 10);
-      const f  = el.dataset.f;
-      if (!stt.levels[lv]) return;
-      stt.levels[lv][f] = el.type === 'number' ? (parseInt(el.value,10)||0) : el.value;
+    // Main Info
+    g('stt-f-id')?.addEventListener('input', e => { stt.id = e.target.value.trim(); _afterId(stt); });
+    g('stt-f-textId')?.addEventListener('input', e => { stt.textId = e.target.value.trim(); _autoSave(); });
+    g('stt-f-biome')?.addEventListener('change', e => { stt.biome = e.target.value; _autoSave(); });
+    g('stt-f-type')?.addEventListener('change', e => { stt.type = e.target.value; keep(); redraw(); });
+    g('stt-f-startLevel')?.addEventListener('change', e => {
+      if (!M.setStartLevel(stt, e.target.value)) UI.toast('Start Level must be a whole number from 1 to Max Level');
+      _autoSave(); _renderRecord(stt);
+    });
+    g('stt-f-maxLevel')?.addEventListener('change', e => {
+      if (!M.setMaxLevel(stt, e.target.value)) UI.toast(`Max Level must be a whole number from ${Math.max(1, stt.levels.length, stt.startLevel)} to ${M.MAX_LEVEL} (levels that exist are never removed)`);
+      _autoSave(); _renderRecord(stt);
     });
 
-    const row = document.querySelector(`#stt-list .hexdb-list-row[data-filt-idx="${_selFilt}"]`);
-    if (row) row.querySelector('.hexdb-list-id').textContent = stt.id || '(no id)';
+    // Levels
+    right.querySelectorAll('[data-lv]').forEach(el => {
+      const lv = stt.levels[+el.dataset.lv];
+      if (!lv) return;
+      if (el.dataset.pk) {
+        const row = lv.price[+el.dataset.pi];
+        if (!row) return;
+        if (el.dataset.pk === 'type') el.addEventListener('change', () => { row.type = el.value; _autoSave(); _renderRecord(stt); });
+        else el.addEventListener('input', () => { row.amount = Math.max(0, Math.round(parseFloat(el.value) || 0)); _autoSave(); });
+      } else if (el.dataset.f === 'changeFootprint') {
+        el.addEventListener('change', () => { lv.changeFootprint = el.checked; if (el.checked && !lv.occupiedOffsets.length) lv.occupiedOffsets = M.footprintAt(stt, +el.dataset.lv).slice(); keep(); _renderRecord(stt); });
+      } else if (el.dataset.f === 'changeType') {
+        el.addEventListener('change', () => { lv.changeType = el.value; keep(); });
+      } else if (el.dataset.f === 'special') {
+        el.addEventListener('input', () => { lv.special = el.value.trim(); _autoSave(); });
+      }
+    });
+    right.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => {
+      const lv = stt.levels[+btn.dataset.lv];
+      if (btn.dataset.act === 'level-add') { if (M.addLevel(stt)) { _autoSave(); _renderRecord(stt); } return; }
+      if (!lv) return;
+      if (btn.dataset.act === 'price-add') {
+        const t = ResRows.nextUnused(lv.price, RES_TYPES);
+        if (t === null) return;
+        lv.price.push({ type: t, amount: 0 }); _autoSave(); _renderRecord(stt);
+      } else if (btn.dataset.act === 'price-del') {
+        lv.price.splice(+btn.dataset.pi, 1); _autoSave(); _renderRecord(stt);
+      }
+    }));
+    right.querySelectorAll('[data-fp]').forEach(btn => btn.addEventListener('click', () => {
+      const lv = stt.levels[+btn.dataset.lv];
+      const d = btn.dataset.fp;
+      lv.occupiedOffsets = lv.occupiedOffsets.includes(d) ? lv.occupiedOffsets.filter(x => x !== d) : [...lv.occupiedOffsets, d];
+      keep(); _renderRecord(stt);
+    }));
 
-    if (_idFieldHandle) {
-      const isDupe = _data.settlements.some((b,i) => b.id===stt.id && i!==_filtered[_selFilt]);
-      _idFieldHandle.setInvalid(!stt.id || isDupe);
-    }
+    if (_idFieldHandle) _idFieldHandle.destroy();
+    const idEl = g('stt-f-id');
+    _idFieldHandle = idEl ? bindIdField(idEl, { trim: true }) : null;
+    _afterId(stt, true);
+
+    _textKeyHandles.forEach(h => h.destroy());
+    const tEl = g('stt-f-textId');
+    _textKeyHandles = tEl ? [bindIdField(tEl, { trim: true, validate: keysDbValidate(() => tEl.value) })] : [];
+  }
+
+  function _afterId(stt, quiet) {
+    const idx = _data.settlements.indexOf(stt);
+    if (_idFieldHandle) _idFieldHandle.setInvalid(M.problems(_data.settlements).some(p => p.index === idx && !/Main/.test(p.msg)));
+    if (quiet) return;
+    const row = document.querySelector(`#stt-list .hexdb-list-row[data-filt-idx="${_selFilt}"] .hexdb-list-id`);
+    if (row) row.textContent = stt.id || '(no id)';
     _autoSave();
+  }
+
+  // ── Actions on the list ─────────────────────────────────
+  function _select(rec) {
+    _applyFilter(); _buildList();
+    const f = _filtered.indexOf(_data.settlements.indexOf(rec));
+    if (f >= 0) _selectIdx(f);
   }
 
   function add() {
-    _data.settlements.push(_blank());
+    let n = 1;
+    while (_data.settlements.some(r => r.id === `NewSettlement_${n}`)) n++;
+    const rec = M.blankSettlement('Settlement');
+    rec.id = `NewSettlement_${n}`;
+    _data.settlements.push(rec);
     _autoSave();
-    _applyFilter();
-    _buildList();
-    _selectIdx(_filtered.indexOf(_data.settlements.length - 1));
+    _filter.search = ''; _filter.type = ''; _filter.biome = '';
+    ['stt-search', 'stt-filter-type', 'stt-filter-biome'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    _select(rec);
   }
 
   function deleteSelected() {
-    if (_selFilt < 0) return;
-    const dataIdx = _filtered[_selFilt];
-    UI.showConfirm('Delete Settlement', `Delete "${_data.settlements[dataIdx].id || '(no id)'}"?`, () => {
-      _data.settlements.splice(dataIdx, 1);
+    const rec = _cur();
+    if (!rec) return;
+    const chk = M.canDelete(_data.settlements, _data.settlements.indexOf(rec));
+    if (!chk.ok) { UI.toast('⚠ Cannot delete ' + (rec.id || '(no id)'), { detail: chk.reason, ms: 6000 }); return; }
+    UI.showConfirm('Delete Settlement', `Delete "${rec.id || '(no id)'}"?`, () => {
+      _data.settlements.splice(_data.settlements.indexOf(rec), 1);
       _autoSave();
       _selFilt = -1;
-      _applyFilter();
-      _buildList();
-      document.getElementById('stt-right').innerHTML =
-        '<div class="hexdb-empty"><div>Drop settlement_database.json here</div>' +
-        '<div>or use <button class="hexdb-empty-btn" onclick="SttDB.triggerLoad()">📂 Load DB</button></div></div>';
+      _applyFilter(); _buildList(); _emptyRight();
     });
   }
 
   function copy() {
-    if (_selFilt < 0) return;
-    _clipboard = structuredClone(_data.settlements[_filtered[_selFilt]]);
+    const rec = _cur();
+    if (!rec) return;
+    _clipboard = structuredClone(rec);
     UI.toast('Copied ' + (_clipboard.id || '(no id)'));
   }
 
   function paste() {
     if (!_clipboard) return;
     const clone = structuredClone(_clipboard);
-    clone.id += '_copy';
-    _data.settlements.push(clone);
+    let id = clone.id + '_copy';
+    while (_data.settlements.some(r => r.id === id)) id += '_copy';
+    clone.id = id;
+    if (clone.type === 'Main') clone.type = 'Settlement';      // there is only one Main Settlement
+    const rec = M.normalize(clone);
+    _data.settlements.push(rec);
     _autoSave();
-    _applyFilter();
-    _buildList();
-    _selectIdx(_filtered.indexOf(_data.settlements.length - 1));
+    _select(rec);
+  }
+
+  // ── Load / save / server ────────────────────────────────
+  function _records(parsed) {
+    if (!parsed || !Array.isArray(parsed.settlements)) throw new Error('No "settlements" array');
+    return parsed.settlements.map(r => M.migrate(r));
   }
 
   function load(json) {
     try {
-      const parsed = JSON.parse(json);
-      if (!parsed.settlements || !Array.isArray(parsed.settlements)) throw new Error('No "settlements" array');
-      _data = parsed;
+      _data = { version: 1, settlements: _records(JSON.parse(json)) };
+      SyncMerge.clearBase(_SYNC_KIND);           // replaced wholesale: the old merge base no longer applies
       _autoSave();
       _selFilt = -1;
-      _applyFilter();
-      _buildList();
-      document.getElementById('stt-right').innerHTML =
-        '<div class="hexdb-empty"><div>Drop settlement_database.json here</div>' +
-        '<div>or use <button class="hexdb-empty-btn" onclick="SttDB.triggerLoad()">📂 Load DB</button></div></div>';
+      _applyFilter(); _buildList(); _emptyRight();
       if (_filtered.length) _selectIdx(0);
-      UI.toast(`Loaded ${_data.settlements.length} settlements`);
-    } catch(e) { UI.toast('Error: ' + e.message); }
+      UI.toast(`Loaded ${_data.settlements.length} settlement(s)`);
+    } catch (e) { UI.toast('Error: ' + e.message); }
   }
 
+  // Startup sync (like Actions, 1an60e000z2): the published settlements.json is MERGED into the local table, never replaces it.
+  const _SYNC_KIND = 'settlements', _SYNC_PKG = 'common';
+  function _syncBase() {
+    const b = SyncMerge.loadBase(_SYNC_KIND)[_SYNC_PKG];
+    return Array.isArray(b) ? b : null;
+  }
+  function _serverRecords(serverData) { return _records(serverData); }
+  function mergeFromServer(serverData) {
+    const incoming = _serverRecords(serverData);
+    const res = SyncMerge.merge3(_data.settlements, incoming, _syncBase());
+    _data = { version: 1, settlements: res.merged.map(r => M.normalize(r)) };
+    if (_autoSave()) SyncMerge.saveBase(_SYNC_KIND, _SYNC_PKG, incoming);   // base only after the local copy is stored
+    const cur = _cur();
+    _applyFilter();
+    _selFilt = cur ? _filtered.indexOf(_data.settlements.findIndex(r => r.id === cur.id && r.package === cur.package)) : -1;
+    _buildList();
+    if (_selFilt < 0) _emptyRight(); else _renderRecord(_cur());
+    if (res.kept) UI.toast(`Settlements: kept ${res.kept} local edit(s) not yet published`, { ms: 6000 });
+    return { conflicts: res.conflicts, fromServer: res.fromServer, kept: res.kept, dropped: res.dropped };
+  }
+  function rebaseTo(serverData) { return SyncMerge.saveBase(_SYNC_KIND, _SYNC_PKG, _serverRecords(serverData)); }
+
   function save() {
-    const blob = new Blob([JSON.stringify(_data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([getJson()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'settlement_database.json';
+    a.download = 'settlements.json';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
-    UI.toast('Saved settlement_database.json');
+    UI.toast('Saved settlements.json');
   }
 
   function triggerLoad() { document.getElementById('stt-file-input').click(); }
@@ -24699,11 +24794,8 @@ const SttDB = (() => {
     _loadSecState();
     try {
       const saved = localStorage.getItem('sttdb_autosave');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.settlements)) _data = parsed;
-      }
-    } catch(e) {}
+      if (saved) _data = { version: 1, settlements: _records(JSON.parse(saved)) };
+    } catch (e) { /* a corrupt autosave: start empty, the server copy arrives next */ }
     _applyFilter(); _buildList();
 
     const fi = document.getElementById('stt-file-input');
@@ -24714,17 +24806,10 @@ const SttDB = (() => {
       r.readAsText(f); fi.value = '';
     });
 
-    document.getElementById('stt-search').addEventListener('input', e => {
-      _filter.search = e.target.value;
-      _applyFilter(); _buildList();
-      if (_selFilt >= _filtered.length) _selFilt = _filtered.length - 1;
-    });
-
-    document.getElementById('stt-filter-biome').addEventListener('change', e => {
-      _filter.biome = e.target.value;
-      _applyFilter(); _buildList();
-      if (_selFilt >= _filtered.length) _selFilt = _filtered.length - 1;
-    });
+    const refilter = () => { _applyFilter(); _buildList(); if (_selFilt >= _filtered.length) _selFilt = _filtered.length - 1; };
+    document.getElementById('stt-search').addEventListener('input', e => { _filter.search = e.target.value; refilter(); });
+    document.getElementById('stt-filter-biome').addEventListener('change', e => { _filter.biome = e.target.value; refilter(); });
+    document.getElementById('stt-filter-type')?.addEventListener('change', e => { _filter.type = e.target.value; refilter(); });
 
     const main = document.getElementById('settlements-main');
     main.addEventListener('dragover', e => { e.preventDefault(); main.classList.add('dragover'); });
@@ -24739,31 +24824,29 @@ const SttDB = (() => {
 
     document.addEventListener('keydown', e => {
       if (!document.body.classList.contains('mode-settlements')) return;
-      const inInput = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+      const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
       if (e.key === 'Delete' && !inInput) SttDB.deleteSelected();
       if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inInput && _filtered.length) {
         e.preventDefault();
         const next = _selFilt + (e.key === 'ArrowDown' ? 1 : -1);
         if (next >= 0 && next < _filtered.length) {
           _selectIdx(next);
-          document.querySelector(`#stt-list .hexdb-list-row[data-filt-idx="${next}"]`)?.scrollIntoView({block:'nearest'});
+          document.querySelector(`#stt-list .hexdb-list-row[data-filt-idx="${next}"]`)?.scrollIntoView({ block: 'nearest' });
         }
       }
     });
   }
 
-  function countLocKey(key) {
-    return _data.settlements.filter(s => s.textId === key).length;
-  }
+  function countLocKey(key) { return _data.settlements.filter(s => s.textId === key).length; }
   function renameLocKey(oldKey, newKey) {
     let n = 0;
-    for (const s of _data.settlements) {
-      if (s.textId === oldKey) { s.textId = newKey; n++; }
-    }
+    for (const s of _data.settlements) if (s.textId === oldKey) { s.textId = newKey; n++; }
     if (n > 0) _autoSave();
     return n;
   }
-  return { init, add, deleteSelected, copy, paste, load, save, triggerLoad, countLocKey, renameLocKey };
+  function getAll() { return _data.settlements; }
+
+  return { init, add, deleteSelected, copy, paste, load, save, triggerLoad, getJson, getAll, mergeFromServer, rebaseTo, countLocKey, renameLocKey };
 })();
 
 window.SttDB = SttDB;
@@ -27042,6 +27125,7 @@ window.addEventListener('load', async () => {
     try { await GitHubSync.loadSettlementSpritesFromServer(); } catch(e) { console.warn('[init] settlement_sprites.json fetch failed:', e.message); }
     try { await GitHubSync.loadCommonSettingsFromServer(); } catch(e) { console.warn('[init] common_settings.json fetch failed:', e.message); }
     try { await GitHubSync.loadActionsDbFromServer();  } catch(e) { console.warn('[init] actions.json fetch failed:', e.message); }
+    try { await GitHubSync.loadSettlementsFromServer(); } catch(e) { console.warn('[init] settlements.json fetch failed:', e.message); }
     // Load building sprites into Terrain so tiles migrated from HexDB render on canvas
     // Bridge: sprites/hex/  Road: sprites/terrain/roads/  all others: sprites/buildings/
     const _allBlds = BldDB.getAll();
