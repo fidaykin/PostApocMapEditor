@@ -2916,8 +2916,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.08";
-const COMMIT  = "3ee9e607";
+const VERSION = "2026.12.09";
+const COMMIT  = "9e19beb6";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10738,6 +10738,7 @@ const GitHubSync = (() => {
         try {
           await _putText(f.path, f.text, `publish: ${f.path}`); n++;
           if (f.path === 'settlement_sprites.json') { try { SettlementSpritesDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] settlement sprites base not updated:', e.message); } }
+          if (f.path === 'localization.json') LocalizationKeys.markPublished(f.text);
           if (f.path === 'actions.json') { try { ActionsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] actions base not updated:', e.message); } }
         }
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
@@ -10748,12 +10749,14 @@ const GitHubSync = (() => {
   }
 
   async function publishLoc() {
-    if (!isPATConfigured()) { UI.toast('⚠ Open your access link first'); return; }
+    if (!isPATConfigured()) { UI.toast('⚠ Open your access link first'); return false; }
     try {
       UI.progress(20, 'Uploading localization.json…');
       const json = JSON.stringify(LocalizationKeys.getExportData(), null, 2);
       await _putText('localization.json', json, 'publish: localization.json');
+      LocalizationKeys.markPublished(json);
       UI.progressDone('✅ localization.json published');
+      return true;
     } catch(e) {
       UI.progressDone('❌ Failed');
       UI.toast('❌ Publish loc failed: ' + e.message);
@@ -18459,16 +18462,82 @@ const LocalizationKeys = (() => {
     }
   }
 
+  // ── Server merge (3-way, like Actions / Hex / Buildings) ──────────────────
+  // Local edits are never replaced by the server copy. The base is the file as it was at the last sync (our Push, a
+  // Pull, or a merge); `prev` is the base before our last Push: GitHub Pages serves that old file for minutes after
+  // a Push, and a server copy equal to it is a stale read, not someone else's change.
+  const BASE_KEY = 'sync_base_loc';
+  const _same = (a, b) => !!a && !!b && (a.en || '') === (b.en || '') && (a.uk || '') === (b.uk || '')
+    && (a.group || 'Universal Keys') === (b.group || 'Universal Keys');
+  const _snap = (data) => ({
+    groups: Array.isArray(data && data.groups) ? [...data.groups] : [],
+    entries: ((data && data.entries) || []).filter(e => e && e.key)
+      .map(e => ({ key: e.key, en: e.en || '', uk: e.uk || '', group: e.group || 'Universal Keys' })),
+  });
+  function _loadBase() {
+    try { const b = JSON.parse(localStorage.getItem(BASE_KEY) || 'null'); return b && b.cur ? b : null; }
+    catch (e) { return null; }
+  }
+  // Failing to store the base is safe: the next merge sees no base and keeps every local edit.
+  function _storeBase(cur, prev) {
+    try { localStorage.setItem(BASE_KEY, JSON.stringify({ cur, prev: prev || null })); }
+    catch (e) { console.warn('[LocalizationKeys] could not store merge base:', e.message); }
+  }
+  function _sameFile(a, b) {
+    if (!a || !b || a.entries.length !== b.entries.length) return false;
+    const m = new Map(b.entries.map(e => [e.key, e]));
+    return a.entries.every(e => _same(e, m.get(e.key)));
+  }
+
+  // Called after localization.json reached the server (Push, Publish Common Data).
+  function markPublished(text) {
+    let data;
+    try { data = JSON.parse(text); } catch (e) { return; }
+    const old = _loadBase();
+    _storeBase(_snap(data), old ? old.cur : null);
+  }
+
+  // Merges a server copy into the local list. Returns false when it was skipped (empty or a stale read).
+  function _mergeServer(data) {
+    const inc = _snap(data);
+    if (!inc.entries.length) return false;
+    const base = _loadBase();
+    if (base && base.prev && _sameFile(inc, base.prev) && !_sameFile(inc, base.cur)) return false;
+    _migrateEntries(inc.entries);
+    const B = base ? new Map(base.cur.entries.map(e => [e.key, e])) : null;
+    const S = new Map(inc.entries.map(e => [e.key, e]));
+    const L = new Set(_entries.map(e => e.key));
+    const out = [];
+    for (const l of _entries) {
+      const s = S.get(l.key), b = B ? B.get(l.key) : null;
+      if (!s) { if (b && _same(l, b)) continue; out.push(l); continue; }   // removed on the server and untouched here: drop
+      if (_same(l, s)) { out.push(l); continue; }
+      out.push(b && _same(l, b) ? s : l);                                   // untouched here: take the server; edited here: keep
+    }
+    for (const s of inc.entries) {
+      if (L.has(s.key)) continue;
+      const b = B ? B.get(s.key) : null;
+      if (b && _same(s, b)) continue;                                        // deleted here, unchanged on the server: stay deleted
+      out.push(s);
+    }
+    const baseGroups = base ? base.cur.groups : [];
+    for (const g of inc.groups) if (!_groups.includes(g) && !baseGroups.includes(g)) _groups.push(g);
+    _entries = out;
+    _storeBase(inc, null);
+    return true;
+  }
+
   // ── Load ──────────────────────────────────────────────────
 
   async function load() {
     let fetched = [];
+    let fetchedGroups = [];
     try {
       const res = await fetch('localization.json');
       if (res.ok) {
         const data = await res.json();
         fetched = (data.entries || []).filter(e => e.key);
-        if (data.groups && Array.isArray(data.groups)) _groups = data.groups;
+        if (data.groups && Array.isArray(data.groups)) { _groups = data.groups; fetchedGroups = data.groups; }
       }
     } catch(e) {
       console.warn('[LocalizationKeys] Could not load localization.json:', e);
@@ -18492,14 +18561,13 @@ const LocalizationKeys = (() => {
 
     if (stored.length > 0) {
       _migrateEntries(stored);
-      const storedMap = Object.fromEntries(stored.map(e => [e.key, e]));
-      const fetchedKeys = new Set(fetched.map(e => e.key));
-      const merged = fetched.map(e => storedMap[e.key] || e);
-      const extra = stored.filter(e => !fetchedKeys.has(e.key));
-      _entries = [...merged, ...extra];
+      // The deployed copy is only the seed for a first run. With a stored list it is NOT merged: it would bring back every
+      // row deleted here, and the cache-busted server sync that follows is the authoritative source.
+      _entries = stored;
       _save();
     } else {
       _entries = fetched;
+      if (fetched.length && !_loadBase()) _storeBase(_snap({ groups: fetchedGroups, entries: fetched }), null);
       _save();
     }
 
@@ -18512,19 +18580,11 @@ const LocalizationKeys = (() => {
   async function _tryLoadFromServer() {
     try {
       const data = await GitHubSync.loadLocFromServer();
-      const incoming = (data.entries || []).filter(e => e.key);
-      if (!incoming.length) return;
-      _migrateEntries(incoming);
-      if (data.groups && Array.isArray(data.groups)) _groups = data.groups;
-      const map = Object.fromEntries(_entries.map(e => [e.key, e]));
-      for (const e of incoming) map[e.key] = e;
-      const existingKeys = new Set(_entries.map(e => e.key));
-      const extra = incoming.filter(e => !existingKeys.has(e.key));
-      _entries = _entries.map(e => map[e.key]).concat(extra);
+      if (!_mergeServer(data)) return;
       _save();
       _populateDatalist();
       if (document.getElementById('loc-keys-modal')?.style.display === 'flex') _renderList();
-      console.log(`[LocalizationKeys] Auto-synced ${incoming.length} keys from server`);
+      console.log(`[LocalizationKeys] Auto-synced ${(data.entries || []).length} keys from server`);
     } catch(e) {
       console.log('[LocalizationKeys] Server sync skipped:', e.message);
     }
@@ -18979,7 +19039,7 @@ const LocalizationKeys = (() => {
     if (btn) btn.disabled = true;
     try {
       UI.toast('Uploading localization.json to server…');
-      await GitHubSync.publishLoc();
+      if (await GitHubSync.publishLoc() === false) return;   // no access link: it already said so
       UI.toast('✅ localization.json published to server');
     } catch(e) {
       UI.toast('❌ Push failed: ' + e.message);
@@ -19005,6 +19065,7 @@ const LocalizationKeys = (() => {
       _serverKeysSet = null;
       const cmpBtn = document.getElementById('loc-btn-compare');
       if (cmpBtn) { cmpBtn.textContent = '🔍 Compare'; cmpBtn.style.background = '#5c6bc0'; }
+      _storeBase(_snap(data), null);
       _save();
       _populateDatalist();
       _renderList();
@@ -19019,6 +19080,7 @@ const LocalizationKeys = (() => {
   async function clearCache() {
     if (!confirm('Clear localization cache? Local data will be replaced with server data.')) return;
     localStorage.removeItem(LS_KEY);
+    localStorage.removeItem(BASE_KEY);
     _entries = [];
     _groups = ['Tiles', 'Buildings', 'Settlements', 'Upgrades', 'Universal Keys'];
     await pullFromServer();
@@ -19031,7 +19093,7 @@ const LocalizationKeys = (() => {
            compareWithServer, pushToServer, pullFromServer, clearCache, openManager, closeManager,
            filterList, _updateField, renameKey, _renderList, _ex, _ea,
            addGroup, removeGroup, setEntryGroup, toggleGroup, toggleGroupsPanel, addKeyToGroup,
-           syncFromRecords, resync, fillEmptyTextIds, setFilter, getLinks: () => _links };
+           syncFromRecords, resync, fillEmptyTextIds, setFilter, markPublished, getLinks: () => _links };
 })();
 
 window.LocalizationKeys = LocalizationKeys;
