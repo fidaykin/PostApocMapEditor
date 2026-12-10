@@ -221,6 +221,67 @@ test.describe('Settlements editor: Premium Price', () => {
   });
 });
 
+// 1an60e01gmd: tap meter and economy of a level, for every type.
+test.describe('Settlements editor: tap and income fields of a level', () => {
+  const LISTS = ['incomePerTap', 'incomePerTurn', 'spendConstant'] as const;
+  const num = (page: Page, f: string, lv = 0) => page.locator(`input[data-f="${f}"][data-lv="${lv}"]`);
+  const amount = (page: Page, list: string, pi = 0, lv = 0) => page.locator(`input[data-list="${list}"][data-pk="amount"][data-lv="${lv}"][data-pi="${pi}"]`);
+
+  test('every type has Tap Capacity and Tap Regeneration: whole numbers, 0 by default', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1'));
+    for (const type of ['Settlement', 'MegaCity', 'Main']) {
+      await page.locator('#stt-f-type').selectOption(type);
+      await expect(num(page, 'tapCapacity')).toHaveValue('0');
+      await expect(num(page, 'tapRegen')).toHaveValue('0');
+    }
+    for (const f of ['tapCapacity', 'tapRegen']) {
+      for (const [typed, expected] of [['007', 7], [' 1 500 ', 1500], ['5$%', 5], ['', 0], ['25', 25]] as [string, number][]) {
+        await num(page, f).fill(typed);
+        await num(page, f).blur();
+        await expect(num(page, f), `${f} "${typed}"`).toHaveValue(String(expected));
+        expect((await cur(page, 'S1')).levels[0][f]).toBe(expected);
+      }
+    }
+  });
+
+  test('Income per Tap, Income Per Turn and Spend Constant: own resource rows, no Gems, no repeats, corrected, removable', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1'));
+    for (const list of LISTS) {
+      expect((await cur(page, 'S1')).levels[0][list]).toEqual([]);
+      const add = page.locator(`[data-act="${list}-add"][data-lv="0"]`);
+      await add.click();
+      await add.click();
+      const selects = page.locator(`select[data-list="${list}"][data-lv="0"]`);
+      await expect(selects).toHaveCount(2);
+      await expect(selects.first().locator('option', { hasText: /^Gems$/ })).toHaveCount(0);
+      const types = (await cur(page, 'S1')).levels[0][list].map((r: any) => r.type);
+      expect(new Set(types).size).toBe(2);
+      await expect(selects.first().locator('option', { hasText: new RegExp(`^${types[1]}$`) })).toBeDisabled();
+      await amount(page, list, 1).fill(' 012 ');
+      await amount(page, list, 1).blur();
+      await expect(amount(page, list, 1)).toHaveValue('12');
+      await page.locator(`[data-act="${list}-del"][data-lv="0"][data-pi="0"]`).click();
+      expect((await cur(page, 'S1')).levels[0][list]).toEqual([{ type: types[1], amount: 12 }]);
+    }
+    expect((await cur(page, 'S1')).levels[0].price).toEqual([{ type: 'Gold', amount: 1000 }]);   // the price is a list of its own
+    const out = await page.evaluate(() => SettlementsModel.toFile(SttDB.getAll()).settlements[0].levels[0]);
+    expect(out.incomePerTap.length + out.incomePerTurn.length + out.spendConstant.length).toBe(3);
+  });
+
+  test('Add Level copies the five fields; editing the copy leaves the previous level alone', async ({ page }) => {
+    await open(page);
+    const filled = { price: [], tapCapacity: 10, tapRegen: 2, incomePerTap: [{ type: 'Gold', amount: 1 }], incomePerTurn: [{ type: 'Food', amount: 3 }], spendConstant: [{ type: 'Oil', amount: 4 }] };
+    await loadAndSelect(page, rec('S1', 'Settlement', { maxLevel: 2, levels: [filled] }));
+    await page.locator('[data-act="level-add"]').click();
+    const { price, ...five } = filled;
+    expect((await cur(page, 'S1')).levels[1]).toMatchObject(five);
+    await amount(page, 'incomePerTurn', 0, 1).fill('9');
+    expect((await cur(page, 'S1')).levels[0].incomePerTurn).toEqual([{ type: 'Food', amount: 3 }]);
+  });
+});
+
 test.describe('Settlements editor: delete guards', () => {
   test('the only Main Settlement and the only Settlement record cannot be deleted', async ({ page }) => {
     await open(page);
