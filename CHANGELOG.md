@@ -11,7 +11,7 @@ Format: `## [version] — [date]`
 
 ### Settlements editor: the Unlock lists are filtered and folded (1an60dzyx9t)
 - A big package unlocks dozens of buildings on one level, so **Unlock Buildings** was a wall of tags. New **Unlock filter** above the levels: the active package (default), All packages, or any package (also one that has buildings but is not installed here). The choice is remembered.
-- Each list is folded behind a count ("12 buildings", "none" when empty); unfold it to see the ids, with a **search box** that hides the ids that do not match. A list you unfolded stays unfolded while you edit. **Unlock Actions** is folded the same way. - A Settlement of type **Settlements** (ordinary ones) has no **Unlock Buildings** row and no package filter: its buildings are not tied to its level. Unlock Actions stays; Main and MegaCity keep both.
+- Each list is folded behind a count ("12 buildings", "none" when empty); unfold it to see the ids, with a **search box** that hides the ids that do not match. A list you unfolded stays unfolded while you edit. **Unlock Actions** is folded the same way. Only **Main** shows **Unlock Buildings**, **Unlock Actions** and the package filter; Settlements and MegaCity levels unlock nothing (1an60e01gp8).
 Display only: `settlements.json` does not change, nothing to republish.
 
 ### Settlements editor: Main Info + Levels, published as settlements.json (1an60dzyx9t)
