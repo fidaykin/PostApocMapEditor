@@ -206,11 +206,11 @@ test.describe('what a level unlocks (information only)', () => {
   });
 
   test('nothing unlocks at a level no record names', () => {
-    expect(M.unlocksAt(4, { buildings: blds, actions: acts })).toEqual({ buildings: {}, actions: [] });
+    expect(M.unlocksAt(4, { buildings: blds, actions: acts })).toEqual({ buildings: {}, actions: [], upgrades: [] });
   });
 
   test('missing lists are fine', () => {
-    expect(M.unlocksAt(3, {})).toEqual({ buildings: {}, actions: [] });
+    expect(M.unlocksAt(3, {})).toEqual({ buildings: {}, actions: [], upgrades: [] });
   });
 });
 
