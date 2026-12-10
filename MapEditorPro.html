@@ -1212,7 +1212,6 @@ body.mode-common #map-io    { display: none; }
 #sts-panel input:focus,#sts-panel select:focus{outline:none;border-color:var(--accent)}
 #sts-panel button{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 12px;border-radius:4px;font-size:13px;cursor:pointer}
 #sts-panel button:hover:not(:disabled){border-color:var(--accent)}
-#sts-panel .sts-publish{background:#2e7d5b;border-color:#2e7d5b;color:#fff;font-weight:600}
 #sts-panel .sts-add{background:none;border-style:dashed;width:100%}
 #sts-panel .sts-del{background:none;border:0;padding:0}
 #sts-panel .sts-thumb{width:110px;padding:6px}
@@ -2923,8 +2922,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.09";
-const COMMIT  = "d2f82e1c";
+const VERSION = "2026.12.10";
+const COMMIT  = "db9db9e0";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24309,7 +24308,6 @@ const SettlementSpritesDB = (() => {
           <span class="sts-tag">Common: not tied to a package</span>
           <span class="sts-grow"></span>
           <button type="button" class="sts-load">Load from file…</button>
-          <button type="button" class="sts-publish" title="The same as Publish → Publish Common Data: writes every shared file (Actions, Upgrades, Settlements, Settlement Sprites, Common settings, Keys)">Publish Common Data</button>
           <input type="file" id="sts-file-input" accept=".json" style="display:none">
         </div>
         <div class="sts-hint sts-lead">One file for all packages. Sprites come from the pool ${esc(POOL)}/. A level range without a sprite inherits the previous one. If the active package is not ticked, the game uses its default.</div>
@@ -24398,7 +24396,6 @@ const SettlementSpritesDB = (() => {
         render(); return;
       }
       if (t.classList && t.classList.contains('sts-load')) { document.getElementById('sts-file-input')?.click(); return; }
-      if (t.classList && t.classList.contains('sts-publish')) { void GitHubSync.publishCommon(); return; }
       if (t.classList && t.classList.contains('sts-upload')) { document.getElementById('sts-upload-input')?.click(); return; }
       if (t.classList && t.classList.contains('sts-add')) _set(() => {
         const ls = _data[t.dataset.kind].levels;
