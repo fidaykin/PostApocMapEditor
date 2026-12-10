@@ -301,7 +301,7 @@ test.describe('Settlements editor: Unlock Upgrades and MegaCity footprint', () =
 
   test('a Main level lists the Upgrades whose Min Level equals it; other types do not', async ({ page }) => {
     await open(page);
-    await page.evaluate(() => { UpgDB.load(JSON.stringify({ version: 1, upgrades: [{ id: 'Info_Upg', minLevel: 3 }, { id: 'Info_Never' }] })); App.setMode('settlements'); });
+    await page.evaluate(() => { UpgDB.getAll().push({ id: 'Info_Upg', minLevel: 3 } as any, { id: 'Info_Never' } as any); });   // as Buildings and Actions are seeded above
     await loadAndSelect(page, rec('M1', 'Main', { maxLevel: 3, levels: [{ price: [] }, { price: [] }, { price: [] }] }));
     const card = (n: number) => page.locator('.level-card').nth(n - 1);
     await expect(card(3).locator('.hexdb-row', { hasText: 'Unlock Upgrades' })).toContainText('1 upgrade');
