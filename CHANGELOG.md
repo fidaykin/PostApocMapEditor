@@ -9,6 +9,9 @@ Format: `## [version] — [date]`
 - The success message ("Published: settlements.json, ...") stayed on screen for 2 seconds and was easy to miss. It now stays 9 seconds and says GitHub Pages can take a few minutes to serve the new files. When every shared file already matches the server, a message says "nothing to publish" instead of closing silently.
 - The green **Publish Common Data** button above the Settlement Sprites is the same action as Publish → Publish Common Data (it writes every shared file, not only the sprites); its tooltip now says so.
 
+### Settlements editor: no Gems in Level Up Price (1an60e01gkh)
+- **Gems** can no longer be chosen or added as a price resource. A record that already has a Gems row keeps it until the row is removed or changed.
+
 ### Settlements editor: Level Up Price is checked and corrected (1an60e01gpx)
 - The price field takes whole numbers only. Leaving the field corrects what was typed or pasted: spaces, leading zeros, signs, letters and thousands separators are removed, `12.5` is rounded, an empty field becomes 0, the maximum is 2147483647.
 

@@ -2923,7 +2923,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.10";
-const COMMIT  = "761397b8";
+const COMMIT  = "ff6b8e83";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24425,7 +24425,8 @@ const SttDB = (() => {
   // the editor around it: list, Main Info, Levels, load/save, merge with the server copy. ClickUp 1an60dzyx9t, D-52..D-57.
   const M = SettlementsModel;
   const SECTION_DEFAULTS = { main: false, levels: false };
-  const RES_TYPES = ['Gold', 'Gems', 'Food', 'Lumber', 'Stone', 'Steel', 'Oil', 'Chips', 'Clay', 'Ore', 'Citrodium', 'UraniumBattery', 'Pollution'];
+  // Level Up Price resources. No Gems (1an60e01gkh): the premium currency is not part of a level price. A record that already has it keeps it.
+  const RES_TYPES = ['Gold', 'Food', 'Lumber', 'Stone', 'Steel', 'Oil', 'Chips', 'Clay', 'Ore', 'Citrodium', 'UraniumBattery', 'Pollution'];
   const TYPE_TAG = { Main: 'M', Settlement: 'S', MegaCity: 'MC' };
 
   let _data      = { version: 1, settlements: [] };

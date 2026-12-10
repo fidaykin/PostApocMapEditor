@@ -76,13 +76,14 @@ test.describe('Settlements editor: level price', () => {
     await open(page);
     await loadAndSelect(page, rec('S1'));
     await page.locator('[data-act="price-add"][data-lv="0"]').click();
-    expect((await cur(page, 'S1')).levels[0].price.map((r: any) => r.type)).toEqual(['Gold', 'Gems']);
+    expect((await cur(page, 'S1')).levels[0].price.map((r: any) => r.type)).toEqual(['Gold', 'Food']);
     const row0 = page.locator('select[data-lv="0"][data-pi="0"]');
-    await expect(row0.locator('option', { hasText: /^Gems$/ })).toBeDisabled();
+    await expect(row0.locator('option', { hasText: /^Food$/ })).toBeDisabled();
+    await expect(page.locator('select[data-pk="type"] option', { hasText: /^Gems$/ })).toHaveCount(0);   // 1an60e01gkh
     await page.locator('input[data-lv="0"][data-pi="1"][data-pk="amount"]').fill('5');
     expect((await cur(page, 'S1')).levels[0].price[1].amount).toBe(5);
     await page.locator('[data-act="price-del"][data-lv="0"][data-pi="0"]').click();
-    expect((await cur(page, 'S1')).levels[0].price).toEqual([{ type: 'Gems', amount: 5 }]);
+    expect((await cur(page, 'S1')).levels[0].price).toEqual([{ type: 'Food', amount: 5 }]);
   });
 });
 
