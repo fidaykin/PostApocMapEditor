@@ -256,6 +256,13 @@ test.describe('Settlements editor: settlements.json on the server', () => {
   });
 });
 
+// 1an60e01gm6: the tab had its own Publish Common Data next to the one in the top panel.
+test('the Settlements tab has no Publish Common Data button of its own, only the top panel one', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#sts-panel')).toBeVisible();
+  await expect(page.locator('button', { hasText: 'Publish Common Data' })).toHaveCount(1);
+});
+
 test('the Level Up Price tooltip says the price leads from this level to the next one', async ({ page }) => {
   await open(page);
   await loadAndSelect(page, rec('S1'));
