@@ -1182,6 +1182,8 @@ body.mode-common #map-io    { display: none; }
 #sts-panel h2{margin:0;font-size:16px}
 .sts-tag{padding:2px 10px;border-radius:10px;background:#1f3b4d;color:#4fc3f7;font-size:12px}
 .sts-grow{flex:1 1 0;min-width:0}
+#sts-panel h2,.level-card .level-hdr[data-lvhdr]{cursor:pointer;user-select:none}
+#sts-panel.sts-closed>:not(.sts-top),#sts-panel.sts-closed .sts-top>:not(h2){display:none}
 .sts-lead{max-width:940px;margin:6px 0 10px}
 .sts-cols{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
 .sts-block{flex:1 1 380px;min-width:0;border:1px solid var(--border);border-radius:6px;padding:14px;background:var(--panel)}
@@ -24302,9 +24304,9 @@ const SettlementSpritesDB = (() => {
     // Keep the scroll position and the focused field while a click redraws the block.
     const scroll = host.scrollTop;
     host.innerHTML = `
-      <div id="sts-panel">
+      <div id="sts-panel"${_closed() ? ' class="sts-closed"' : ''}>
         <div class="sts-top">
-          <h2>Settlement Sprites</h2>
+          <h2 title="Show or hide this block">${_closed() ? '▶' : '▼'} Settlement Sprites</h2>
           <span class="sts-tag">Common: not tied to a package</span>
           <span class="sts-grow"></span>
           <button type="button" class="sts-load">Load from file…</button>
@@ -24387,6 +24389,7 @@ const SettlementSpritesDB = (() => {
     right.addEventListener('click', e => {
       const t = e.target;
       if (!right.querySelector('#sts-panel')) return;
+      if (t.closest && t.closest('#sts-panel h2')) { setCollapsed(!_closed()); return; }
       if (t.classList && t.classList.contains('sts-pick')) { _target = { kind: t.dataset.kind, i: t.dataset.i }; render(); return; }
       const thumb = t.closest && t.closest('.sts-thumb');
       if (thumb) {
@@ -24407,6 +24410,13 @@ const SettlementSpritesDB = (() => {
     });
   }
 
+  // The block is folded by its title; remembered per browser.
+  const _closed = () => localStorage.getItem('stsdb-closed') === '1';
+  function setCollapsed(on) {
+    localStorage.setItem('stsdb-closed', on ? '1' : '0');
+    render();
+  }
+
   function init() {
     try {
       const saved = localStorage.getItem(KEY);
@@ -24417,7 +24427,7 @@ const SettlementSpritesDB = (() => {
   }
   function hide() { _open = false; }
 
-  return { init, render, hide, getAll, getJson, load, resolve, mergeFromServer, rebaseTo, DEFAULT_SPRITE };
+  return { init, render, hide, setCollapsed, getAll, getJson, load, resolve, mergeFromServer, rebaseTo, DEFAULT_SPRITE };
 })();
 
 const SttDB = (() => {
@@ -24439,6 +24449,8 @@ const SttDB = (() => {
   let _secState  = {};
   let _unlockFilter = '@active';       // '@active' | '' (all packages) | a package id; display only
   const _unlockOpen = new Set();        // which unlock lists are unfolded, kept across re-renders
+  let _closedLv = new Set();            // folded level cards by level number, remembered per browser
+  const _saveClosedLv = () => localStorage.setItem('sttdb-lv-closed', JSON.stringify([..._closedLv]));
 
   const _esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const ICONS = { Gold: '🪙', Gems: '💎', Food: '🌾', Lumber: '🪵', Stone: '🪨', Steel: '⚙️', Oil: '🛢️', Chips: '💻', Clay: '🏺', Ore: '⛏️', Pollution: '☣️', Energy: '⚡', Citrodium: '🔷', UraniumBattery: '🔋' };
@@ -24604,8 +24616,8 @@ const SttDB = (() => {
       : 'Inherited from an earlier level: tick "Change Footprint" to set another';
     const summary = offsets.length ? `Anchor + ${offsets.length} tile${offsets.length > 1 ? 's' : ''}: ${offsets.join(', ')}` : 'Single tile';
     return `<div class="level-card">
-      <div class="level-hdr">Level ${i + 1}</div>
-      <div class="level-body">
+      <div class="level-hdr" data-lvhdr="${i}">${_closedLv.has(i + 1) ? '▶' : '▼'} Level ${i + 1}</div>
+      <div class="level-body"${_closedLv.has(i + 1) ? ' style="display:none"' : ''}>
         <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Price to raise the Settlement from this level to the next one (the last level is never raised, so its price is not used). 0 = the resource is not used.">Level Up Price</span>
           <div style="flex:1">${_resRows(stt, i, 'price')}</div></div>
         ${stt.type === 'MegaCity' ? '' : `${first ? '' : `<div class="hexdb-row"><span class="hexdb-label">Change Footprint</span>
@@ -24635,6 +24647,7 @@ const SttDB = (() => {
     const mainWarn = stt.type === 'Main' && mains > 1 ? '<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#e57373;font-size:12px">Only one Main Settlement can exist.</span></div>' : '';
     const more = stt.levels.length < stt.maxLevel;
     right.innerHTML = `<div class="hexdb-form">
+      <div class="hexdb-actions"><button type="button" data-fold="all">Collapse all</button><button type="button" data-fold="none">Expand all</button></div>
       <div class="hexdb-section-hdr" data-sec="main">${collapsed('main')} MAIN INFO</div>
       <div class="hexdb-section-body" data-sec="main" style="display:${bodyDisplay('main')}">
         <div class="hexdb-row"><span class="hexdb-label">ID *</span><input class="hexdb-input" id="stt-f-id" type="text" value="${_esc(stt.id)}"></div>
@@ -24667,6 +24680,24 @@ const SttDB = (() => {
       _saveSecState();
       right.querySelector(`.hexdb-section-body[data-sec="${s}"]`).style.display = _secState[s] ? 'none' : 'block';
       hdr.textContent = (_secState[s] ? '▶ ' : '▼ ') + hdr.textContent.slice(2);
+    }));
+
+    right.querySelectorAll('.level-hdr[data-lvhdr]').forEach(hdr => hdr.addEventListener('click', () => {
+      const n = +hdr.dataset.lvhdr + 1;
+      _closedLv.has(n) ? _closedLv.delete(n) : _closedLv.add(n);
+      _saveClosedLv();
+      hdr.nextElementSibling.style.display = _closedLv.has(n) ? 'none' : '';
+      hdr.textContent = `${_closedLv.has(n) ? '▶' : '▼'} Level ${n}`;
+    }));
+    // Collapse / Expand all: the sprites block, Main Info and every level. The Levels list itself stays open.
+    right.querySelectorAll('[data-fold]').forEach(btn => btn.addEventListener('click', () => {
+      const close = btn.dataset.fold === 'all';
+      _closedLv = new Set(close ? Array.from({ length: M.MAX_LEVEL }, (_, i) => i + 1) : []);
+      _secState.main = close;
+      _secState.levels = false;
+      _saveClosedLv(); _saveSecState();
+      SettlementSpritesDB.setCollapsed(close);
+      _renderRecord(stt);
     }));
 
     const redraw = () => { _autoSave(); _applyFilter(); _selFilt = _filtered.indexOf(_data.settlements.indexOf(stt)); _buildList(); _renderRecord(stt); };
@@ -24868,6 +24899,7 @@ const SttDB = (() => {
   function init() {
     _loadSecState();
     try { const f = localStorage.getItem('sttdb-unlock-pkg'); if (f !== null) _unlockFilter = f; } catch (e) {}
+    try { _closedLv = new Set(JSON.parse(localStorage.getItem('sttdb-lv-closed') || '[]')); } catch (e) { _closedLv = new Set(); }
     try {
       const saved = localStorage.getItem('sttdb_autosave');
       if (saved) _data = { version: 1, settlements: _records(JSON.parse(saved)) };
