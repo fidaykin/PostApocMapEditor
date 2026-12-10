@@ -3,7 +3,7 @@
 //
 // One record per Settlement kind (Main / Settlement / MegaCity). Levels hold the price of the NEXT level up, the footprint and
 // the type change. Art is NOT here: it lives in settlement_sprites.json (D-56). `special` is reserved for a quest id and ignored
-// by the game (D-53). Footprint directions are the Hex editor's (NW N NE SW S SE around the anchor tile).
+// by the game (D-53); `premiumPrice` is the Gem price that skips what Special asks for (1an60e01gm2), ignored by the game too. Footprint directions are the Hex editor's (NW N NE SW S SE around the anchor tile).
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -14,6 +14,7 @@
   const FILTER = { Main: 'FilterMainSettlement', Settlement: 'FilterSettlement', MegaCity: 'FilterMegaCity' };
   const DIRS = ['NW', 'N', 'NE', 'SW', 'S', 'SE'];
   const MAX_LEVEL = 1000;
+  const MAX_PREMIUM = 1000000;   // as the Premium Price of Buildings and Actions
   const DEFAULT_PRICE = () => [{ type: 'Gold', amount: 1000 }];
 
   const int = (v, def = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : def; };
@@ -47,7 +48,7 @@
     return {
       level: n,
       price: prev ? cleanPrice(prev.price) : DEFAULT_PRICE(),
-      changeFootprint: false, occupiedOffsets: [], changeType: '', special: '',
+      changeFootprint: false, occupiedOffsets: [], changeType: '', special: '', premiumPrice: 0,
     };
   }
 
@@ -76,6 +77,7 @@
         occupiedOffsets: offsets,
         changeType: changeFootprint && type === 'Settlement' && lv.changeType === 'MegaCity' ? 'MegaCity' : '',
         special: type === 'Main' ? str(lv.special) : '',
+        premiumPrice: type === 'Main' ? Math.min(MAX_PREMIUM, Math.max(0, int(lv.premiumPrice))) : 0,
       };
     });
     const maxLevel = Math.min(MAX_LEVEL, Math.max(int(r.maxLevel, 1), levels.length, 1));
@@ -169,5 +171,5 @@
 
   function toFile(list) { return { version: 1, settlements: (list || []).map(normalize) }; }
 
-  return { TYPES, FILTER, DIRS, MAX_LEVEL, blankSettlement, blankLevel, normalize, migrate, addLevel, setMaxLevel, setStartLevel, footprintAt, canDelete, problems, unlocksAt, toFile, typeOf };
+  return { TYPES, FILTER, DIRS, MAX_LEVEL, MAX_PREMIUM, blankSettlement, blankLevel, normalize, migrate, addLevel, setMaxLevel, setStartLevel, footprintAt, canDelete, problems, unlocksAt, toFile, typeOf };
 }));
