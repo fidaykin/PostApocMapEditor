@@ -82,8 +82,9 @@
     const levels = src.map((l, i) => {
       const lv = l || {};
       const first = i === 0;
-      const changeFootprint = !first && !!lv.changeFootprint;
-      const offsets = first || changeFootprint ? cleanOffsets(lv.occupiedOffsets) : [];
+      const footprint = type !== 'MegaCity';   // a MegaCity has no footprint settings
+      const changeFootprint = footprint && !first && !!lv.changeFootprint;
+      const offsets = footprint && (first || changeFootprint) ? cleanOffsets(lv.occupiedOffsets) : [];
       return {
         level: i + 1,
         price: lv.price === undefined ? DEFAULT_PRICE() : cleanPrice(lv.price),
@@ -171,17 +172,18 @@
     return out;
   }
 
-  // Information only: what opens at `level`, from the Min Level of Buildings and Actions (not stored in the Settlement).
-  // pkg (optional): only the buildings of that package; '' or undefined = every package. Actions have no package.
+  // Information only: what opens at `level`, from the Min Level of Buildings, Actions and Upgrades (not stored in the Settlement).
+  // pkg (optional): only the buildings of that package; '' or undefined = every package. Actions and Upgrades have no package.
   function unlocksAt(level, src, pkg) {
-    const buildings = {}, actions = [];
+    const buildings = {}, actions = [], upgrades = [];
     for (const b of (src && src.buildings) || []) {
       if (int(b.minLevel, 1) !== level) continue;
       if (pkg && (b.package || 'postapoc') !== pkg) continue;
       (buildings[b.package || 'postapoc'] || (buildings[b.package || 'postapoc'] = [])).push(b.id);
     }
     for (const a of (src && src.actions) || []) if (int(a.minLevel, 0) === level) actions.push(a.id);
-    return { buildings, actions };
+    for (const u of (src && src.upgrades) || []) if (int(u.minLevel, 0) === level) upgrades.push(u.id);
+    return { buildings, actions, upgrades };
   }
 
   function toFile(list) { return { version: 1, settlements: (list || []).map(normalize) }; }
