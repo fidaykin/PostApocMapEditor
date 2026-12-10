@@ -76,13 +76,34 @@ test.describe('Settlements editor: level price', () => {
     await open(page);
     await loadAndSelect(page, rec('S1'));
     await page.locator('[data-act="price-add"][data-lv="0"]').click();
-    expect((await cur(page, 'S1')).levels[0].price.map((r: any) => r.type)).toEqual(['Gold', 'Gems']);
+    expect((await cur(page, 'S1')).levels[0].price.map((r: any) => r.type)).toEqual(['Gold', 'Food']);
     const row0 = page.locator('select[data-lv="0"][data-pi="0"]');
-    await expect(row0.locator('option', { hasText: /^Gems$/ })).toBeDisabled();
+    await expect(row0.locator('option', { hasText: /^Food$/ })).toBeDisabled();
+    await expect(page.locator('select[data-pk="type"] option', { hasText: /^Gems$/ })).toHaveCount(0);   // 1an60e01gkh
     await page.locator('input[data-lv="0"][data-pi="1"][data-pk="amount"]').fill('5');
     expect((await cur(page, 'S1')).levels[0].price[1].amount).toBe(5);
     await page.locator('[data-act="price-del"][data-lv="0"][data-pi="0"]').click();
-    expect((await cur(page, 'S1')).levels[0].price).toEqual([{ type: 'Gems', amount: 5 }]);
+    expect((await cur(page, 'S1')).levels[0].price).toEqual([{ type: 'Food', amount: 5 }]);
+  });
+});
+
+// 1an60e01gpx: the price is a whole number; what is typed or pasted is corrected when the field is left.
+test.describe('Settlements editor: level price input is corrected', () => {
+  const cases: [string, number][] = [
+    ['007', 7], ['  1 500 ', 1500], ['12.4', 12], ['12,5', 13], ['1,000', 1000], ['-25', 25],
+    ['5$%a', 5], ['abc', 0], ['', 0], ['000', 0], ['99999999999', 2147483647],
+  ];
+  test('integers only: spaces, leading zeros and symbols are removed, empty becomes 0', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1'));
+    const field = page.locator('input[data-lv="0"][data-pi="0"][data-pk="amount"]');
+    for (const [typed, expected] of cases) {
+      await field.fill('1');
+      await field.fill(typed);
+      await field.blur();
+      await expect(field, `typed "${typed}"`).toHaveValue(String(expected));
+      expect((await cur(page, 'S1')).levels[0].price[0].amount, `typed "${typed}"`).toBe(expected);
+    }
   });
 });
 
@@ -134,11 +155,130 @@ test.describe('Settlements editor: footprint, type change, special', () => {
       BldDB.getAll().push({ id: 'Info_Mine_1', package: 'postapoc', minLevel: 3 } as any);
       ActionsDB.getAll().push({ id: 'Info_Chop', minLevel: 3 } as any);
     });
-    await loadAndSelect(page, three);
+    await loadAndSelect(page, { ...three, type: 'Main' });
     const lvl3 = page.locator('.level-card', { hasText: 'Level 3' });
     await expect(lvl3).toContainText('Info_Mine_1');
     await expect(lvl3).toContainText('Info_Chop');
     await expect(page.locator('.level-card', { hasText: 'Level 2' })).not.toContainText('Info_Mine_1');
+  });
+
+  // 1an60e01gp8: only the Main city's levels unlock anything.
+  test('only Main shows Unlock Buildings, Unlock Actions and the package filter; Settlements and MegaCity have none of them', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { BldDB.getAll().push({ id: 'Info_Mine_1', package: 'postapoc', minLevel: 3 } as any); ActionsDB.getAll().push({ id: 'Info_Chop', minLevel: 3 } as any); });
+    await loadAndSelect(page, three);
+    const lvl3 = page.locator('.level-card', { hasText: 'Level 3' });
+    for (const type of ['Settlement', 'MegaCity', 'Main', 'Settlement']) {
+      await page.locator('#stt-f-type').selectOption(type);
+      const main = type === 'Main';
+      await expect(page.locator('#stt-unlock-pkg')).toHaveCount(main ? 1 : 0);
+      for (const text of ['Unlock Buildings', 'Unlock Actions', 'Info_Mine_1', 'Info_Chop']) {
+        if (main) await expect(lvl3).toContainText(text);
+        else await expect(lvl3).not.toContainText(text);
+      }
+    }
+  });
+});
+
+// 1an60e01gm2: the Gem price that skips the conditions set in Special; it sits with Special, so Main only.
+test.describe('Settlements editor: Premium Price', () => {
+  const main = rec('M1', 'Main', { maxLevel: 2, levels: [{ price: [] }, { price: [] }] });
+  const field = (page: Page, lv = 1) => page.locator(`input[data-f="premiumPrice"][data-lv="${lv}"]`);
+
+  test('a Main level has Premium Price after Special: a whole number of Gems, 0 by default, published with the record', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, main);
+    await expect(field(page)).toHaveValue('0');
+    const labels = await page.locator('.level-card', { hasText: 'Level 2' }).locator('.hexdb-label').allInnerTexts();
+    const at = labels.findIndex(t => t.startsWith('Special'));
+    expect(labels[at + 1]).toContain('Premium Price');
+    for (const [typed, expected] of [['050', 50], [' 1 200 ', 1200], ['abc', 0], ['5000000', 1000000], ['75', 75]] as [string, number][]) {
+      await field(page).fill(typed);
+      await field(page).blur();
+      await expect(field(page), `typed "${typed}"`).toHaveValue(String(expected));
+      expect((await cur(page, 'M1')).levels[1].premiumPrice).toBe(expected);
+    }
+    expect(await page.evaluate(() => SettlementsModel.toFile(SttDB.getAll()).settlements[0].levels[1].premiumPrice)).toBe(75);
+  });
+
+  test('other types have no Premium Price, and switching the type clears it', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, main);
+    await field(page).fill('30');
+    await field(page).blur();
+    for (const type of ['Settlement', 'MegaCity']) {
+      await page.locator('#stt-f-type').selectOption(type);
+      await expect(page.locator('input[data-f="premiumPrice"]')).toHaveCount(0);
+      expect((await cur(page, 'M1')).levels[1].premiumPrice).toBe(0);
+    }
+  });
+
+  test('Add Level does not copy the Premium Price of the previous level', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('M1', 'Main', { maxLevel: 2, levels: [{ price: [], premiumPrice: 40 }] }));
+    await page.locator('[data-act="level-add"]').click();
+    expect((await cur(page, 'M1')).levels.map((l: any) => l.premiumPrice)).toEqual([40, 0]);
+  });
+});
+
+// 1an60e01gmd: tap meter and economy of a level, for every type.
+test.describe('Settlements editor: tap and income fields of a level', () => {
+  const LISTS = ['incomePerTap', 'incomePerTurn', 'spendConstant'] as const;
+  const num = (page: Page, f: string, lv = 0) => page.locator(`input[data-f="${f}"][data-lv="${lv}"]`);
+  const amount = (page: Page, list: string, pi = 0, lv = 0) => page.locator(`input[data-list="${list}"][data-pk="amount"][data-lv="${lv}"][data-pi="${pi}"]`);
+
+  test('every type has Tap Capacity and Tap Regeneration: whole numbers, 0 by default', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1'));
+    for (const type of ['Settlement', 'MegaCity', 'Main']) {
+      await page.locator('#stt-f-type').selectOption(type);
+      await expect(num(page, 'tapCapacity')).toHaveValue('0');
+      await expect(num(page, 'tapRegen')).toHaveValue('0');
+    }
+    for (const f of ['tapCapacity', 'tapRegen']) {
+      for (const [typed, expected] of [['007', 7], [' 1 500 ', 1500], ['5$%', 5], ['', 0], ['25', 25]] as [string, number][]) {
+        await num(page, f).fill(typed);
+        await num(page, f).blur();
+        await expect(num(page, f), `${f} "${typed}"`).toHaveValue(String(expected));
+        expect((await cur(page, 'S1')).levels[0][f]).toBe(expected);
+      }
+    }
+  });
+
+  test('Income per Tap, Income Per Turn and Spend Constant: own resource rows, no Gems, no repeats, corrected, removable', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1'));
+    for (const list of LISTS) {
+      expect((await cur(page, 'S1')).levels[0][list]).toEqual([]);
+      const add = page.locator(`[data-act="${list}-add"][data-lv="0"]`);
+      await add.click();
+      await add.click();
+      const selects = page.locator(`select[data-list="${list}"][data-lv="0"]`);
+      await expect(selects).toHaveCount(2);
+      await expect(selects.first().locator('option', { hasText: /^Gems$/ })).toHaveCount(0);
+      const types = (await cur(page, 'S1')).levels[0][list].map((r: any) => r.type);
+      expect(new Set(types).size).toBe(2);
+      await expect(selects.first().locator('option', { hasText: new RegExp(`^${types[1]}$`) })).toBeDisabled();
+      await amount(page, list, 1).fill(' 012 ');
+      await amount(page, list, 1).blur();
+      await expect(amount(page, list, 1)).toHaveValue('12');
+      await page.locator(`[data-act="${list}-del"][data-lv="0"][data-pi="0"]`).click();
+      expect((await cur(page, 'S1')).levels[0][list]).toEqual([{ type: types[1], amount: 12 }]);
+    }
+    expect((await cur(page, 'S1')).levels[0].price).toEqual([{ type: 'Gold', amount: 1000 }]);   // the price is a list of its own
+    const out = await page.evaluate(() => SettlementsModel.toFile(SttDB.getAll()).settlements[0].levels[0]);
+    expect(out.incomePerTap.length + out.incomePerTurn.length + out.spendConstant.length).toBe(3);
+  });
+
+  test('Add Level copies the five fields; editing the copy leaves the previous level alone', async ({ page }) => {
+    await open(page);
+    const filled = { price: [], tapCapacity: 10, tapRegen: 2, incomePerTap: [{ type: 'Gold', amount: 1 }], incomePerTurn: [{ type: 'Food', amount: 3 }], spendConstant: [{ type: 'Oil', amount: 4 }] };
+    await loadAndSelect(page, rec('S1', 'Settlement', { maxLevel: 2, levels: [filled] }));
+    await page.locator('[data-act="level-add"]').click();
+    const { price, ...five } = filled;
+    expect((await cur(page, 'S1')).levels[1]).toMatchObject(five);
+    await amount(page, 'incomePerTurn', 0, 1).fill('9');
+    expect((await cur(page, 'S1')).levels[0].incomePerTurn).toEqual([{ type: 'Food', amount: 3 }]);
   });
 });
 
@@ -241,6 +381,13 @@ test.describe('Settlements editor: settlements.json on the server', () => {
   });
 });
 
+// 1an60e01gm6: the tab had its own Publish Common Data next to the one in the top panel.
+test('the Settlements tab has no Publish Common Data button of its own, only the top panel one', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#sts-panel')).toBeVisible();
+  await expect(page.locator('button', { hasText: 'Publish Common Data' })).toHaveCount(1);
+});
+
 test('the Level Up Price tooltip says the price leads from this level to the next one', async ({ page }) => {
   await open(page);
   await loadAndSelect(page, rec('S1'));
@@ -255,7 +402,7 @@ test.describe('Settlements editor: unlock lists (filter, fold, search)', () => {
                         { id: 'Hs_One', package: 'hs', minLevel: 2 } as any);
     ActionsDB.getAll().push({ id: 'Act_One', minLevel: 2 } as any);
   });
-  const two = rec('S1', 'Settlement', { maxLevel: 3, levels: [{ price: [] }, { price: [] }, { price: [] }] });
+  const two = rec('S1', 'Main', { maxLevel: 3, levels: [{ price: [] }, { price: [] }, { price: [] }] });
   const card2 = (page: Page) => page.locator('.level-card', { hasText: 'Level 2' });
 
   test('buildings of the active package only by default, folded behind a count', async ({ page }) => {
@@ -308,5 +455,33 @@ test.describe('Settlements editor: unlock lists (filter, fold, search)', () => {
     await reloadEditor(page);
     await page.evaluate(() => App.setMode('settlements'));
     expect(await page.evaluate(() => localStorage.getItem('sttdb-unlock-pkg'))).toBe('');
+  });
+});
+
+test.describe('Publish Common Data: the author sees that it worked', () => {
+  test('the success message names the files and stays long enough to be read (not the default 2 s)', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate(() => SttDB.add());
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    const toast = page.locator('.toast', { hasText: 'Published:' });
+    await expect(toast).toContainText('settlements.json');
+    await expect(toast).toContainText('GitHub Pages can take a few minutes');
+    await page.waitForTimeout(3500);                       // past the old 2 s lifetime
+    await expect(toast).toBeVisible();
+  });
+
+  test('when every file already matches the server a message says so instead of closing silently', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate(() => SttDB.add());
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect(page.locator('.toast', { hasText: 'Published:' })).toBeVisible();
+    await quiesceAfterDialog(page);
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.locator('.toast', { hasText: 'nothing to publish' })).toBeVisible();
   });
 });

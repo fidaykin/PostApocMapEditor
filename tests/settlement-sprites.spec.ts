@@ -175,10 +175,9 @@ test.describe('Settlement sprites block on the SETTLEMENTS tab', () => {
     await expect(page.locator('.sts-block[data-kind="main"] .sts-pv')).toHaveCount(2);   // level 1 and the range starting at 11
   });
 
-  test('Publish Common Data and Load from file are in the block header', async ({ page }) => {
+  test('Load from file is in the block header', async ({ page }) => {
     await openEditor(page, { gh: new FakeGitHub() });
     await page.evaluate(() => App.setMode('settlements'));
-    await expect(page.locator('#sts-section .sts-publish')).toBeVisible();
     await page.locator('#sts-file-input').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ main: { default: 'From_File' } })) });
     await expect.poll(async () => (await data(page)).main.default).toBe('From_File');
   });

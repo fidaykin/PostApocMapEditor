@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.09.56460ef3</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1212,7 +1212,6 @@ body.mode-common #map-io    { display: none; }
 #sts-panel input:focus,#sts-panel select:focus{outline:none;border-color:var(--accent)}
 #sts-panel button{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:5px 12px;border-radius:4px;font-size:13px;cursor:pointer}
 #sts-panel button:hover:not(:disabled){border-color:var(--accent)}
-#sts-panel .sts-publish{background:#2e7d5b;border-color:#2e7d5b;color:#fff;font-weight:600}
 #sts-panel .sts-add{background:none;border-style:dashed;width:100%}
 #sts-panel .sts-del{background:none;border:0;padding:0}
 #sts-panel .sts-thumb{width:110px;padding:6px}
@@ -1530,7 +1529,7 @@ body.mode-common #map-io    { display: none; }
 <script src="map-format.js?v=2"></script>
 <script src="map-convert.js?v=1"></script>
 <script src="loc-records.js?v=1"></script>
-<script src="settlements-model.js?v=1"></script>
+<script src="settlements-model.js?v=3"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -1628,7 +1627,7 @@ body.mode-common #map-io    { display: none; }
       <button class="publish-btn" id="btn-publish-all" onclick="GitHubSync.togglePublishDropdown(event)" title="Publish to GitHub">☁ Publish ▾</button>
       <div class="pub-drop" id="pub-drop">
         <button onclick="GitHubSync.publish()" title="Publish the active package: its tiles, buildings and changed sprites">☁ Publish Package Data</button>
-        <button onclick="GitHubSync.publishCommon()" title="Data shared by all packages: Actions DB, Upgrade DB, Common settings and localization.json">☁ Publish Common Data</button>
+        <button onclick="GitHubSync.publishCommon()" title="Data shared by all packages: Actions DB, Upgrade DB, Settlements, Settlement Sprites, Common settings and localization.json">☁ Publish Common Data</button>
         <div class="pub-drop-sep"></div>
         <button onclick="GitHubSync.publishMap()">☁ Publish Map</button>
         <div class="pub-drop-sep"></div>
@@ -2923,8 +2922,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.09";
-const COMMIT  = "56460ef3";
+const VERSION = "2026.12.10";
+const COMMIT  = "3115c0cc";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10740,7 +10739,8 @@ const GitHubSync = (() => {
         todo.length ? `Publish ${todo.length} of ${files.length} shared file(s)?` : 'Nothing differs from the server.',
         files.map(f => `${f.path}: ${f.changed ? 'changed' : 'unchanged'}`).join('\n'),
         todo.length ? 'Publish' : 'Close');
-      if (!ok || !todo.length) return;
+      if (!ok) return;
+      if (!todo.length) { UI.toast('ℹ Publish Common Data: nothing to publish, the server already has every shared file.', { ms: 6000 }); return; }
       let n = 0;
       for (const f of todo) {
         UI.progress(Math.round(100 * n / todo.length), `Writing ${f.path}…`);
@@ -10754,7 +10754,8 @@ const GitHubSync = (() => {
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
       }
       UI.progressDone(`✅ ${n} shared file(s) published`);
-      UI.toast(`✅ Publish Common Data: ${todo.map(f => f.path).join(', ')}`);
+      // 2 s (the default) is easy to miss; GitHub Pages also serves the new files only after its own build, up to a few minutes
+      UI.toast(`✅ Published: ${todo.map(f => f.path).join(', ')}`, { ms: 9000, detail: 'GitHub Pages can take a few minutes to serve the new files.' });
     });
   }
 
@@ -24307,7 +24308,6 @@ const SettlementSpritesDB = (() => {
           <span class="sts-tag">Common: not tied to a package</span>
           <span class="sts-grow"></span>
           <button type="button" class="sts-load">Load from file…</button>
-          <button type="button" class="sts-publish">Publish Common Data</button>
           <input type="file" id="sts-file-input" accept=".json" style="display:none">
         </div>
         <div class="sts-hint sts-lead">One file for all packages. Sprites come from the pool ${esc(POOL)}/. A level range without a sprite inherits the previous one. If the active package is not ticked, the game uses its default.</div>
@@ -24396,7 +24396,6 @@ const SettlementSpritesDB = (() => {
         render(); return;
       }
       if (t.classList && t.classList.contains('sts-load')) { document.getElementById('sts-file-input')?.click(); return; }
-      if (t.classList && t.classList.contains('sts-publish')) { void GitHubSync.publishCommon(); return; }
       if (t.classList && t.classList.contains('sts-upload')) { document.getElementById('sts-upload-input')?.click(); return; }
       if (t.classList && t.classList.contains('sts-add')) _set(() => {
         const ls = _data[t.dataset.kind].levels;
@@ -24426,7 +24425,8 @@ const SttDB = (() => {
   // the editor around it: list, Main Info, Levels, load/save, merge with the server copy. ClickUp 1an60dzyx9t, D-52..D-57.
   const M = SettlementsModel;
   const SECTION_DEFAULTS = { main: false, levels: false };
-  const RES_TYPES = ['Gold', 'Gems', 'Food', 'Lumber', 'Stone', 'Steel', 'Oil', 'Chips', 'Clay', 'Ore', 'Citrodium', 'UraniumBattery', 'Pollution'];
+  // Level Up Price resources. No Gems (1an60e01gkh): the premium currency is not part of a level price. A record that already has it keeps it.
+  const RES_TYPES = ['Gold', 'Food', 'Lumber', 'Stone', 'Steel', 'Oil', 'Chips', 'Clay', 'Ore', 'Citrodium', 'UraniumBattery', 'Pollution'];
   const TYPE_TAG = { Main: 'M', Settlement: 'S', MegaCity: 'MC' };
 
   let _data      = { version: 1, settlements: [] };
@@ -24513,21 +24513,30 @@ const SttDB = (() => {
     }).join('');
   }
 
-  function _priceRows(stt, lvIdx) {
-    const rows = stt.levels[lvIdx].price;
+  // A price is a whole number from 0 to int.MaxValue (the game reads an int). Spaces are dropped; "12.5" / "12,5" is rounded;
+  // everything else that is not a digit (signs, letters, thousands separators) is removed; nothing left = 0.
+  function _wholeAmount(text) {
+    const s = String(text).replace(/\s+/g, '');
+    const n = /^\d+[.,]\d{1,2}$/.test(s) ? Math.round(Number(s.replace(',', '.'))) : Number(s.replace(/\D/g, ''));
+    return Math.min(n, 2147483647);
+  }
+
+  // The rows of one resource list of a level: 'price' or one of M.RES_LISTS (the list name also names its add/delete buttons).
+  function _resRows(stt, lvIdx, list) {
+    const rows = stt.levels[lvIdx][list];
     const rowsHTML = rows.map((r, i) => {
       const taken = ResRows.usedByOthers(rows, i);
       const opts = RES_TYPES.map(t => `<option${t === r.type ? ' selected' : ''}${taken.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`).join('')
         + (RES_TYPES.includes(r.type) ? '' : `<option selected>${_esc(r.type)}</option>`);
       return `<div class="hexdb-res-row">
         <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_icon(r.type)}</span>
-        <select class="hexdb-select" style="width:110px" data-lv="${lvIdx}" data-pi="${i}" data-pk="type">${opts}</select>
-        <input class="hexdb-input" type="number" step="1" min="0" style="width:90px" data-lv="${lvIdx}" data-pi="${i}" data-pk="amount" value="${r.amount}">
-        <button class="hexdb-res-remove" data-act="price-del" data-lv="${lvIdx}" data-pi="${i}">✕</button>
+        <select class="hexdb-select" style="width:110px" data-lv="${lvIdx}" data-list="${list}" data-pi="${i}" data-pk="type">${opts}</select>
+        <input class="hexdb-input" type="text" inputmode="numeric" autocomplete="off" style="width:90px" data-lv="${lvIdx}" data-list="${list}" data-pi="${i}" data-pk="amount" value="${r.amount}">
+        <button class="hexdb-res-remove" data-act="${list}-del" data-list="${list}" data-lv="${lvIdx}" data-pi="${i}">✕</button>
       </div>`;
     }).join('');
     const full = ResRows.nextUnused(rows, RES_TYPES) === null;
-    return `<div>${rowsHTML}<button class="hexdb-res-add" data-act="price-add" data-lv="${lvIdx}"${full ? ' disabled' : ''}>+ Add Resource</button></div>`;
+    return `<div>${rowsHTML}<button class="hexdb-res-add" data-act="${list}-add" data-list="${list}" data-lv="${lvIdx}"${full ? ' disabled' : ''}>+ Add Resource</button></div>`;
   }
 
   // Unlock lists (information only). Buildings are filtered to one package (default: the active one) and folded behind a count:
@@ -24541,6 +24550,7 @@ const SttDB = (() => {
     return `<details data-unlock="${key}"${_unlockOpen.has(key) ? ' open' : ''}><summary style="cursor:pointer;font-size:12px">${count} ${noun}${count > 1 ? 's' : ''}</summary>` +
       `<input class="hexdb-input" type="search" data-unlock-search="${key}" placeholder="Search by id…" style="width:160px;margin:4px 0">${body}</details>`;
   }
+  // Only the Main city's levels unlock buildings and actions (1an60e01gp8): the other types show neither list.
   function _unlockInfo(level) {
     const pkg = _unlockPkg();
     const u = M.unlocksAt(level, {
@@ -24567,6 +24577,20 @@ const SttDB = (() => {
     return `<div class="hexdb-row"><span class="hexdb-label" title="Which package's buildings the Unlock Buildings lists show (display only)">Unlock filter</span><select class="hexdb-select" id="stt-unlock-pkg">${opts.join('')}</select></div>`;
   }
 
+  // Tap meter and economy of a level (1an60e01gmd); every type has them.
+  function _economyRows(stt, i) {
+    const lv = stt.levels[i];
+    const num = (f, label, tip) => `<div class="hexdb-row"><span class="hexdb-label" title="${tip}">${label}</span>
+          <input class="hexdb-input" type="text" inputmode="numeric" autocomplete="off" style="width:110px" data-lv="${i}" data-f="${f}" value="${lv[f] || 0}"></div>`;
+    const res = (list, label, tip) => `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="${tip}">${label}</span>
+          <div style="flex:1">${_resRows(stt, i, list)}</div></div>`;
+    return num('tapCapacity', 'Tap Capacity', 'The most taps the Settlement can hold at this level')
+      + num('tapRegen', 'Tap Regeneration', 'How much of Tap Capacity comes back each turn (never above Tap Capacity)')
+      + res('incomePerTap', 'Income per Tap', 'Resources the player gets for one tap; a tap takes 1 from Tap Capacity')
+      + res('incomePerTurn', 'Income Per Turn', 'Resources the Settlement produces each turn')
+      + res('spendConstant', 'Spend Constant', 'Resources the Settlement constantly consumes while connected');
+  }
+
   function _levelCard(stt, i) {
     const lv = stt.levels[i];
     const first = i === 0;
@@ -24580,7 +24604,7 @@ const SttDB = (() => {
       <div class="level-hdr">Level ${i + 1}</div>
       <div class="level-body">
         <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" title="Price to raise the Settlement from this level to the next one (the last level is never raised, so its price is not used). 0 = the resource is not used.">Level Up Price</span>
-          <div style="flex:1">${_priceRows(stt, i)}</div></div>
+          <div style="flex:1">${_resRows(stt, i, 'price')}</div></div>
         ${first ? '' : `<div class="hexdb-row"><span class="hexdb-label">Change Footprint</span>
           <input type="checkbox" data-lv="${i}" data-f="changeFootprint"${lv.changeFootprint ? ' checked' : ''}></div>`}
         <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:6px">Footprint</span>
@@ -24591,8 +24615,11 @@ const SttDB = (() => {
           <select class="hexdb-select" data-lv="${i}" data-f="changeType"${lv.changeFootprint ? '' : ' disabled title="Needs Change Footprint"'}>
             <option value=""${lv.changeType === '' ? ' selected' : ''}>(no change)</option><option value="MegaCity"${lv.changeType === 'MegaCity' ? ' selected' : ''}>MegaCity</option></select></div>` : ''}
         ${stt.type === 'Main' ? `<div class="hexdb-row"><span class="hexdb-label" title="Quest id for this level (reserved: the game ignores it for now)">Special</span>
-          <input class="hexdb-input" type="text" data-lv="${i}" data-f="special" value="${_esc(lv.special)}" placeholder="quest id (reserved)"></div>` : ''}
-        ${_unlockInfo(i + 1)}
+          <input class="hexdb-input" type="text" data-lv="${i}" data-f="special" value="${_esc(lv.special)}" placeholder="quest id (reserved)"></div>
+        <div class="hexdb-row"><span class="hexdb-label" title="Price in Gems for skipping the conditions set in Special. 0 = cannot be skipped (reserved: the game ignores it for now)">Premium Price (Gems)</span>
+          <input class="hexdb-input" type="text" inputmode="numeric" autocomplete="off" style="width:110px" data-lv="${i}" data-f="premiumPrice" value="${lv.premiumPrice || 0}"></div>` : ''}
+        ${stt.type === 'Main' ? _unlockInfo(i + 1) : ''}
+        ${_economyRows(stt, i)}
       </div></div>`;
   }
 
@@ -24619,7 +24646,7 @@ const SttDB = (() => {
       </div>
       <div class="hexdb-section-hdr" data-sec="levels">${collapsed('levels')} LEVELS (${stt.levels.length} of ${stt.maxLevel})</div>
       <div class="hexdb-section-body" data-sec="levels" style="display:${bodyDisplay('levels')}">
-        ${_unlockFilterRow()}
+        ${stt.type === 'Main' ? _unlockFilterRow() : ''}
         <div class="level-cards">${stt.levels.map((_, i) => _levelCard(stt, i)).join('')}</div>
         <button class="hexdb-res-add" data-act="level-add"${more ? '' : ' disabled title="Raise Max Level first"'}>+ Add Level</button>
       </div>
@@ -24670,14 +24697,23 @@ const SttDB = (() => {
       const lv = stt.levels[+el.dataset.lv];
       if (!lv) return;
       if (el.dataset.pk) {
-        const row = lv.price[+el.dataset.pi];
+        const row = lv[el.dataset.list][+el.dataset.pi];
         if (!row) return;
         if (el.dataset.pk === 'type') el.addEventListener('change', () => { row.type = el.value; _autoSave(); _renderRecord(stt); });
-        else el.addEventListener('input', () => { row.amount = Math.max(0, Math.round(parseFloat(el.value) || 0)); _autoSave(); });
+        else {
+          el.addEventListener('input', () => { row.amount = _wholeAmount(el.value); _autoSave(); });
+          el.addEventListener('blur', () => { el.value = row.amount; });   // the field shows what was saved
+        }
       } else if (el.dataset.f === 'changeFootprint') {
         el.addEventListener('change', () => { lv.changeFootprint = el.checked; if (el.checked && !lv.occupiedOffsets.length) lv.occupiedOffsets = M.footprintAt(stt, +el.dataset.lv).slice(); keep(); _renderRecord(stt); });
       } else if (el.dataset.f === 'changeType') {
         el.addEventListener('change', () => { lv.changeType = el.value; keep(); });
+      } else if (el.dataset.f === 'tapCapacity' || el.dataset.f === 'tapRegen') {
+        el.addEventListener('input', () => { lv[el.dataset.f] = _wholeAmount(el.value); _autoSave(); });
+        el.addEventListener('blur', () => { el.value = lv[el.dataset.f]; });
+      } else if (el.dataset.f === 'premiumPrice') {
+        el.addEventListener('input', () => { lv.premiumPrice = Math.min(M.MAX_PREMIUM, _wholeAmount(el.value)); _autoSave(); });
+        el.addEventListener('blur', () => { el.value = lv.premiumPrice; });
       } else if (el.dataset.f === 'special') {
         el.addEventListener('input', () => { lv.special = el.value.trim(); _autoSave(); });
       }
@@ -24686,12 +24722,14 @@ const SttDB = (() => {
       const lv = stt.levels[+btn.dataset.lv];
       if (btn.dataset.act === 'level-add') { if (M.addLevel(stt)) { _autoSave(); _renderRecord(stt); } return; }
       if (!lv) return;
-      if (btn.dataset.act === 'price-add') {
-        const t = ResRows.nextUnused(lv.price, RES_TYPES);
+      const rows = lv[btn.dataset.list];
+      if (!rows) return;
+      if (btn.dataset.act === btn.dataset.list + '-add') {
+        const t = ResRows.nextUnused(rows, RES_TYPES);
         if (t === null) return;
-        lv.price.push({ type: t, amount: 0 }); _autoSave(); _renderRecord(stt);
-      } else if (btn.dataset.act === 'price-del') {
-        lv.price.splice(+btn.dataset.pi, 1); _autoSave(); _renderRecord(stt);
+        rows.push({ type: t, amount: 0 }); _autoSave(); _renderRecord(stt);
+      } else if (btn.dataset.act === btn.dataset.list + '-del') {
+        rows.splice(+btn.dataset.pi, 1); _autoSave(); _renderRecord(stt);
       }
     }));
     right.querySelectorAll('[data-fp]').forEach(btn => btn.addEventListener('click', () => {
