@@ -180,6 +180,47 @@ test.describe('Settlements editor: footprint, type change, special', () => {
   });
 });
 
+// 1an60e01gm2: the Gem price that skips the conditions set in Special; it sits with Special, so Main only.
+test.describe('Settlements editor: Premium Price', () => {
+  const main = rec('M1', 'Main', { maxLevel: 2, levels: [{ price: [] }, { price: [] }] });
+  const field = (page: Page, lv = 1) => page.locator(`input[data-f="premiumPrice"][data-lv="${lv}"]`);
+
+  test('a Main level has Premium Price after Special: a whole number of Gems, 0 by default, published with the record', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, main);
+    await expect(field(page)).toHaveValue('0');
+    const labels = await page.locator('.level-card', { hasText: 'Level 2' }).locator('.hexdb-label').allInnerTexts();
+    const at = labels.findIndex(t => t.startsWith('Special'));
+    expect(labels[at + 1]).toContain('Premium Price');
+    for (const [typed, expected] of [['050', 50], [' 1 200 ', 1200], ['abc', 0], ['5000000', 1000000], ['75', 75]] as [string, number][]) {
+      await field(page).fill(typed);
+      await field(page).blur();
+      await expect(field(page), `typed "${typed}"`).toHaveValue(String(expected));
+      expect((await cur(page, 'M1')).levels[1].premiumPrice).toBe(expected);
+    }
+    expect(await page.evaluate(() => SettlementsModel.toFile(SttDB.getAll()).settlements[0].levels[1].premiumPrice)).toBe(75);
+  });
+
+  test('other types have no Premium Price, and switching the type clears it', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, main);
+    await field(page).fill('30');
+    await field(page).blur();
+    for (const type of ['Settlement', 'MegaCity']) {
+      await page.locator('#stt-f-type').selectOption(type);
+      await expect(page.locator('input[data-f="premiumPrice"]')).toHaveCount(0);
+      expect((await cur(page, 'M1')).levels[1].premiumPrice).toBe(0);
+    }
+  });
+
+  test('Add Level does not copy the Premium Price of the previous level', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('M1', 'Main', { maxLevel: 2, levels: [{ price: [], premiumPrice: 40 }] }));
+    await page.locator('[data-act="level-add"]').click();
+    expect((await cur(page, 'M1')).levels.map((l: any) => l.premiumPrice)).toEqual([40, 0]);
+  });
+});
+
 test.describe('Settlements editor: delete guards', () => {
   test('the only Main Settlement and the only Settlement record cannot be deleted', async ({ page }) => {
     await open(page);

@@ -1529,7 +1529,7 @@ body.mode-common #map-io    { display: none; }
 <script src="map-format.js?v=2"></script>
 <script src="map-convert.js?v=1"></script>
 <script src="loc-records.js?v=1"></script>
-<script src="settlements-model.js?v=1"></script>
+<script src="settlements-model.js?v=2"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -2923,7 +2923,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.10";
-const COMMIT  = "ff6b8e83";
+const COMMIT  = "0c4d2d5a";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24600,7 +24600,9 @@ const SttDB = (() => {
           <select class="hexdb-select" data-lv="${i}" data-f="changeType"${lv.changeFootprint ? '' : ' disabled title="Needs Change Footprint"'}>
             <option value=""${lv.changeType === '' ? ' selected' : ''}>(no change)</option><option value="MegaCity"${lv.changeType === 'MegaCity' ? ' selected' : ''}>MegaCity</option></select></div>` : ''}
         ${stt.type === 'Main' ? `<div class="hexdb-row"><span class="hexdb-label" title="Quest id for this level (reserved: the game ignores it for now)">Special</span>
-          <input class="hexdb-input" type="text" data-lv="${i}" data-f="special" value="${_esc(lv.special)}" placeholder="quest id (reserved)"></div>` : ''}
+          <input class="hexdb-input" type="text" data-lv="${i}" data-f="special" value="${_esc(lv.special)}" placeholder="quest id (reserved)"></div>
+        <div class="hexdb-row"><span class="hexdb-label" title="Price in Gems for skipping the conditions set in Special. 0 = cannot be skipped (reserved: the game ignores it for now)">Premium Price (Gems)</span>
+          <input class="hexdb-input" type="text" inputmode="numeric" autocomplete="off" style="width:110px" data-lv="${i}" data-f="premiumPrice" value="${lv.premiumPrice || 0}"></div>` : ''}
         ${stt.type === 'Main' ? _unlockInfo(i + 1) : ''}
       </div></div>`;
   }
@@ -24690,6 +24692,9 @@ const SttDB = (() => {
         el.addEventListener('change', () => { lv.changeFootprint = el.checked; if (el.checked && !lv.occupiedOffsets.length) lv.occupiedOffsets = M.footprintAt(stt, +el.dataset.lv).slice(); keep(); _renderRecord(stt); });
       } else if (el.dataset.f === 'changeType') {
         el.addEventListener('change', () => { lv.changeType = el.value; keep(); });
+      } else if (el.dataset.f === 'premiumPrice') {
+        el.addEventListener('input', () => { lv.premiumPrice = Math.min(M.MAX_PREMIUM, _wholeAmount(el.value)); _autoSave(); });
+        el.addEventListener('blur', () => { el.value = lv.premiumPrice; });
       } else if (el.dataset.f === 'special') {
         el.addEventListener('input', () => { lv.special = el.value.trim(); _autoSave(); });
       }
