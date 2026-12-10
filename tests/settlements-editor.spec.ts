@@ -282,6 +282,50 @@ test.describe('Settlements editor: tap and income fields of a level', () => {
   });
 });
 
+// Alexander's answers (2026-12-10): Upgrades get a Min Level like Buildings and Actions; a MegaCity has no footprint settings.
+test.describe('Settlements editor: Unlock Upgrades and MegaCity footprint', () => {
+  test('an Upgrade has Min Level: whole number, 0 (no level) by default', async ({ page }) => {
+    await openEditor(page);
+    await page.evaluate(() => App.setMode('upgrades'));
+    await page.evaluate(() => UpgDB.add());
+    const field = page.locator('#upg-f-minLevel');
+    await expect(field).toHaveValue('0');
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('upgdb_autosave')!).upgrades[0].minLevel);
+    for (const [typed, expected] of [['3', 3], ['007', 7], ['2.6', 3], ['-4', 0], ['5000', 1000], ['', 0]] as [string, number][]) {
+      await field.fill(typed);
+      await field.blur();
+      await expect(field, `typed "${typed}"`).toHaveValue(String(expected));
+      expect(await stored(), `typed "${typed}"`).toBe(expected);
+    }
+  });
+
+  test('a Main level lists the Upgrades whose Min Level equals it; other types do not', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { UpgDB.load(JSON.stringify({ version: 1, upgrades: [{ id: 'Info_Upg', minLevel: 3 }, { id: 'Info_Never' }] })); App.setMode('settlements'); });
+    await loadAndSelect(page, rec('M1', 'Main', { maxLevel: 3, levels: [{ price: [] }, { price: [] }, { price: [] }] }));
+    const card = (n: number) => page.locator('.level-card').nth(n - 1);
+    await expect(card(3).locator('.hexdb-row', { hasText: 'Unlock Upgrades' })).toContainText('1 upgrade');
+    await expect(card(3)).toContainText('Info_Upg');
+    await expect(card(2)).not.toContainText('Info_Upg');
+    await expect(card(1)).not.toContainText('Info_Never');
+    await page.locator('#stt-f-type').selectOption('Settlement');
+    await expect(card(3)).not.toContainText('Unlock Upgrades');
+  });
+
+  test('MegaCity has no Footprint and no Change Footprint; Main keeps both', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('G1', 'MegaCity', { maxLevel: 2, levels: [{ price: [], occupiedOffsets: ['N'] }, { price: [], changeFootprint: true, occupiedOffsets: ['S'] }] }));
+    await expect(page.locator('button[data-fp]')).toHaveCount(0);
+    await expect(page.locator('input[data-f="changeFootprint"]')).toHaveCount(0);
+    await expect(page.locator('.level-card').first()).not.toContainText('Footprint');
+    const out = await page.evaluate(() => SettlementsModel.toFile(SttDB.getAll()).settlements[0].levels);
+    expect(out.map((l: any) => [l.changeFootprint, l.occupiedOffsets])).toEqual([[false, []], [false, []]]);
+    await page.locator('#stt-f-type').selectOption('Main');
+    await expect(page.locator('button[data-fp][data-lv="0"]').first()).toBeVisible();
+    await expect(page.locator('input[data-f="changeFootprint"][data-lv="1"]')).toBeVisible();
+  });
+});
+
 test.describe('Settlements editor: delete guards', () => {
   test('the only Main Settlement and the only Settlement record cannot be deleted', async ({ page }) => {
     await open(page);

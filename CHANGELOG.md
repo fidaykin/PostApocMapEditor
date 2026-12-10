@@ -9,6 +9,10 @@ Format: `## [version] — [date]`
 - The success message ("Published: settlements.json, ...") stayed on screen for 2 seconds and was easy to miss. It now stays 9 seconds and says GitHub Pages can take a few minutes to serve the new files. When every shared file already matches the server, a message says "nothing to publish" instead of closing silently.
 - The green **Publish Common Data** button above the Settlement Sprites is the same action as Publish → Publish Common Data (it writes every shared file, not only the sprites); its tooltip now says so.
 
+### Upgrades have Min Level; MegaCity has no footprint (1an60e01gmd)
+- **Upgrades** get **Min Level** (0..1000, 0 = not tied to a level), and a Main level lists **Unlock Upgrades** next to Buildings and Actions.
+- A **MegaCity** level has no **Footprint** and no **Change Footprint**; saving drops them. Main and Settlements keep both.
+
 ### Settlements editor: tap and income fields of a level (1an60e01gmd)
 - Every level, of every type, has **Tap Capacity**, **Tap Regeneration** (per turn), **Income per Tap**, **Income Per Turn** and **Spend Constant**. Numbers are checked like Level Up Price; the three lists take each resource once and no Gems. **Add Level** copies them. Saved in `settlements.json` as `tapCapacity`, `tapRegen`, `incomePerTap`, `incomePerTurn`, `spendConstant`. The game does not read them yet.
 
