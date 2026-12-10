@@ -2923,7 +2923,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.10";
-const COMMIT  = "daa0ec23";
+const COMMIT  = "761397b8";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -24512,6 +24512,14 @@ const SttDB = (() => {
     }).join('');
   }
 
+  // A price is a whole number from 0 to int.MaxValue (the game reads an int). Spaces are dropped; "12.5" / "12,5" is rounded;
+  // everything else that is not a digit (signs, letters, thousands separators) is removed; nothing left = 0.
+  function _wholeAmount(text) {
+    const s = String(text).replace(/\s+/g, '');
+    const n = /^\d+[.,]\d{1,2}$/.test(s) ? Math.round(Number(s.replace(',', '.'))) : Number(s.replace(/\D/g, ''));
+    return Math.min(n, 2147483647);
+  }
+
   function _priceRows(stt, lvIdx) {
     const rows = stt.levels[lvIdx].price;
     const rowsHTML = rows.map((r, i) => {
@@ -24521,7 +24529,7 @@ const SttDB = (() => {
       return `<div class="hexdb-res-row">
         <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_icon(r.type)}</span>
         <select class="hexdb-select" style="width:110px" data-lv="${lvIdx}" data-pi="${i}" data-pk="type">${opts}</select>
-        <input class="hexdb-input" type="number" step="1" min="0" style="width:90px" data-lv="${lvIdx}" data-pi="${i}" data-pk="amount" value="${r.amount}">
+        <input class="hexdb-input" type="text" inputmode="numeric" autocomplete="off" style="width:90px" data-lv="${lvIdx}" data-pi="${i}" data-pk="amount" value="${r.amount}">
         <button class="hexdb-res-remove" data-act="price-del" data-lv="${lvIdx}" data-pi="${i}">✕</button>
       </div>`;
     }).join('');
@@ -24673,7 +24681,10 @@ const SttDB = (() => {
         const row = lv.price[+el.dataset.pi];
         if (!row) return;
         if (el.dataset.pk === 'type') el.addEventListener('change', () => { row.type = el.value; _autoSave(); _renderRecord(stt); });
-        else el.addEventListener('input', () => { row.amount = Math.max(0, Math.round(parseFloat(el.value) || 0)); _autoSave(); });
+        else {
+          el.addEventListener('input', () => { row.amount = _wholeAmount(el.value); _autoSave(); });
+          el.addEventListener('blur', () => { el.value = row.amount; });   // the field shows what was saved
+        }
       } else if (el.dataset.f === 'changeFootprint') {
         el.addEventListener('change', () => { lv.changeFootprint = el.checked; if (el.checked && !lv.occupiedOffsets.length) lv.occupiedOffsets = M.footprintAt(stt, +el.dataset.lv).slice(); keep(); _renderRecord(stt); });
       } else if (el.dataset.f === 'changeType') {

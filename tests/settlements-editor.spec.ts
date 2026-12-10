@@ -86,6 +86,26 @@ test.describe('Settlements editor: level price', () => {
   });
 });
 
+// 1an60e01gpx: the price is a whole number; what is typed or pasted is corrected when the field is left.
+test.describe('Settlements editor: level price input is corrected', () => {
+  const cases: [string, number][] = [
+    ['007', 7], ['  1 500 ', 1500], ['12.4', 12], ['12,5', 13], ['1,000', 1000], ['-25', 25],
+    ['5$%a', 5], ['abc', 0], ['', 0], ['000', 0], ['99999999999', 2147483647],
+  ];
+  test('integers only: spaces, leading zeros and symbols are removed, empty becomes 0', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('S1'));
+    const field = page.locator('input[data-lv="0"][data-pi="0"][data-pk="amount"]');
+    for (const [typed, expected] of cases) {
+      await field.fill('1');
+      await field.fill(typed);
+      await field.blur();
+      await expect(field, `typed "${typed}"`).toHaveValue(String(expected));
+      expect((await cur(page, 'S1')).levels[0].price[0].amount, `typed "${typed}"`).toBe(expected);
+    }
+  });
+});
+
 test.describe('Settlements editor: footprint, type change, special', () => {
   const three = rec('S1', 'Settlement', { maxLevel: 3, levels: [{ price: [], occupiedOffsets: ['N'] }, { price: [] }, { price: [] }] });
 
