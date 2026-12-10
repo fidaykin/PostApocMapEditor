@@ -529,3 +529,43 @@ test.describe('Publish Common Data: the author sees that it worked', () => {
     await expect(page.locator('.toast', { hasText: 'nothing to publish' })).toBeVisible();
   });
 });
+
+test.describe('Settlements editor: folding', () => {
+  const two = () => rec('S1', 'Settlement', { maxLevel: 2, levels: [{ price: [] }, { price: [] }] });
+  const price = (page: Page, n: number) => page.locator('.level-card').nth(n).locator('.level-body');
+
+  test('the sprites block folds by its title and stays folded after a reload', async ({ page }) => {
+    await open(page);
+    const title = page.locator('#sts-panel h2');
+    await expect(page.locator('#sts-panel .sts-cols').first()).toBeVisible();
+    await title.click();
+    await expect(page.locator('#sts-panel .sts-cols').first()).toBeHidden();
+    await expect(title).toBeVisible();
+    await reloadEditor(page);
+    await page.evaluate(() => App.setMode('settlements'));
+    await expect(page.locator('#sts-panel .sts-cols').first()).toBeHidden();
+    await title.click();
+    await expect(page.locator('#sts-panel .sts-cols').first()).toBeVisible();
+  });
+
+  test('a level folds by its header and stays folded when the record is redrawn', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, two());
+    await page.locator('.level-hdr').first().click();
+    await expect(price(page, 0)).toBeHidden();
+    await expect(price(page, 1)).toBeVisible();
+    await page.locator('#stt-f-type').selectOption('MegaCity');
+    await expect(price(page, 0)).toBeHidden();
+  });
+
+  test('Collapse all folds the sprites, Main Info and every level; Expand all opens them again', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, two());
+    const parts = [page.locator('#sts-panel .sts-cols').first(), page.locator('#stt-f-id'), price(page, 0), price(page, 1)];
+    await page.getByRole('button', { name: 'Collapse all' }).click();
+    for (const part of parts) await expect(part).toBeHidden();
+    await expect(page.locator('.level-hdr').first()).toBeVisible();   // the list of levels stays
+    await page.getByRole('button', { name: 'Expand all' }).click();
+    for (const part of parts) await expect(part).toBeVisible();
+  });
+});
