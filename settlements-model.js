@@ -3,7 +3,9 @@
 //
 // One record per Settlement kind (Main / Settlement / MegaCity). Levels hold the price of the NEXT level up, the footprint and
 // the type change. Art is NOT here: it lives in settlement_sprites.json (D-56). `special` is reserved for a quest id and ignored
-// by the game (D-53); `premiumPrice` is the Gem price that skips what Special asks for (1an60e01gm2), ignored by the game too. Footprint directions are the Hex editor's (NW N NE SW S SE around the anchor tile).
+// by the game (D-53); `premiumPrice` is the Gem price that skips what Special asks for (1an60e01gm2), ignored by the game too.
+// 1an60e01gmd: `tapCapacity` / `tapRegen` (the tap meter and what it regains per turn) and the resource lists `incomePerTap`,
+// `incomePerTurn`, `spendConstant`; the game does not read them yet. Footprint directions are the Hex editor's (NW N NE SW S SE around the anchor tile).
 (function (root, factory) {
   const api = factory();
   if (typeof module === 'object' && module && module.exports) module.exports = api;
@@ -15,6 +17,8 @@
   const DIRS = ['NW', 'N', 'NE', 'SW', 'S', 'SE'];
   const MAX_LEVEL = 1000;
   const MAX_PREMIUM = 1000000;   // as the Premium Price of Buildings and Actions
+  const MAX_INT = 2147483647;    // the game reads an int
+  const RES_LISTS = ['incomePerTap', 'incomePerTurn', 'spendConstant'];
   const DEFAULT_PRICE = () => [{ type: 'Gold', amount: 1000 }];
 
   const int = (v, def = 0) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : def; };
@@ -44,11 +48,21 @@
     return out;
   }
 
+  const whole = v => Math.min(MAX_INT, Math.max(0, int(v)));
+
+  // The tap and economy fields of a level; a missing one is 0 or an empty list.
+  function economy(lv) {
+    const out = { tapCapacity: whole(lv.tapCapacity), tapRegen: whole(lv.tapRegen) };
+    for (const key of RES_LISTS) out[key] = cleanPrice(lv[key]);
+    return out;
+  }
+
   function blankLevel(n, prev) {
     return {
       level: n,
       price: prev ? cleanPrice(prev.price) : DEFAULT_PRICE(),
       changeFootprint: false, occupiedOffsets: [], changeType: '', special: '', premiumPrice: 0,
+      ...economy(prev || {}),
     };
   }
 
@@ -78,6 +92,7 @@
         changeType: changeFootprint && type === 'Settlement' && lv.changeType === 'MegaCity' ? 'MegaCity' : '',
         special: type === 'Main' ? str(lv.special) : '',
         premiumPrice: type === 'Main' ? Math.min(MAX_PREMIUM, Math.max(0, int(lv.premiumPrice))) : 0,
+        ...economy(lv),
       };
     });
     const maxLevel = Math.min(MAX_LEVEL, Math.max(int(r.maxLevel, 1), levels.length, 1));
@@ -171,5 +186,5 @@
 
   function toFile(list) { return { version: 1, settlements: (list || []).map(normalize) }; }
 
-  return { TYPES, FILTER, DIRS, MAX_LEVEL, MAX_PREMIUM, blankSettlement, blankLevel, normalize, migrate, addLevel, setMaxLevel, setStartLevel, footprintAt, canDelete, problems, unlocksAt, toFile, typeOf };
+  return { TYPES, FILTER, DIRS, MAX_LEVEL, MAX_PREMIUM, RES_LISTS, blankSettlement, blankLevel, normalize, migrate, addLevel, setMaxLevel, setStartLevel, footprintAt, canDelete, problems, unlocksAt, toFile, typeOf };
 }));

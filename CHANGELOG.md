@@ -9,6 +9,9 @@ Format: `## [version] — [date]`
 - The success message ("Published: settlements.json, ...") stayed on screen for 2 seconds and was easy to miss. It now stays 9 seconds and says GitHub Pages can take a few minutes to serve the new files. When every shared file already matches the server, a message says "nothing to publish" instead of closing silently.
 - The green **Publish Common Data** button above the Settlement Sprites is the same action as Publish → Publish Common Data (it writes every shared file, not only the sprites); its tooltip now says so.
 
+### Settlements editor: tap and income fields of a level (1an60e01gmd)
+- Every level, of every type, has **Tap Capacity**, **Tap Regeneration** (per turn), **Income per Tap**, **Income Per Turn** and **Spend Constant**. Numbers are checked like Level Up Price; the three lists take each resource once and no Gems. **Add Level** copies them. Saved in `settlements.json` as `tapCapacity`, `tapRegen`, `incomePerTap`, `incomePerTurn`, `spendConstant`. The game does not read them yet.
+
 ### Settlements editor: Premium Price for a Main level (1an60e01gm2)
 - Under **Special** a Main level has **Premium Price (Gems)**: what it costs to skip the conditions set in Special. A whole number from 0 to 1000000, saved as `premiumPrice` in `settlements.json`. The game does not read it yet.
 
