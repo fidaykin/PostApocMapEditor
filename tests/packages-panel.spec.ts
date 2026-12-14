@@ -82,3 +82,17 @@ test('row actions are grouped and Delete is set apart', async ({ page }) => {
   await expect(base.locator('.pkg-act-more')).toHaveCount(0);
   await expect(base.locator('.pkg-act-danger')).toHaveCount(0);
 });
+
+test('the active package row is highlighted and leads the table, and both follow Set active (1an60dzzdv6)', async ({ page }) => {
+  await openTab(page, { registry: [{ id: 'medieval', name: 'Medieval Kingdom' }, { id: 'hs', name: 'HS' }] });
+  const active = await page.evaluate(() => Packages.getActive());
+  const rows = page.locator('#pkg-panel tbody tr[data-pkg]').first();
+  await expect(rows).toHaveAttribute('data-pkg', active);
+  await expect(page.locator('tr.pkg-row-active')).toHaveCount(1);
+  await expect(page.locator('tr.pkg-row-active')).toHaveAttribute('data-pkg', active);
+  await page.locator('tr[data-pkg="medieval"] .pkg-set-active').click();
+  await expect(page.locator('tr.pkg-row-active')).toHaveAttribute('data-pkg', 'medieval');
+  await expect(page.locator('#pkg-panel tbody tr[data-pkg]').first()).toHaveAttribute('data-pkg', 'medieval');
+  const bg = await page.locator('tr.pkg-row-active td').first().evaluate(e => getComputedStyle(e).backgroundColor);
+  expect(bg).not.toBe('rgba(0, 0, 0, 0)');
+});
