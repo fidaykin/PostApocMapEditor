@@ -58,7 +58,7 @@
   }
 
   /**
-   * @param ctx { hex: [...], bld: [...], entries: [{key,...}], packageIds?: [...] }
+   * @param ctx { hex: [...], bld: [...], act?: [...], entries: [{key,...}], packageIds?: [...] }
    * @returns { links, seeds }
    *   links: one per record { kind: 'hex'|'bld', id, package, key, how, linked, base? }   (linked: textId already equals key)
    *   seeds: entries to add for keys that no entry has yet { key, en, uk: '', group }
@@ -118,6 +118,20 @@
         if (from) link.base = from;
         links.push(link);
         seed(key, kind, group, r);
+      }
+    }
+    // Actions (common data, no package): two keys each, the name (textId) and the description (idDescription). They stand in the base
+    // column; a missing textId reads as `<id>_key` and a missing idDescription as `<id>_desc_key`.
+    for (const a of (ctx && ctx.act) || []) {
+      if (!a || a.id == null) continue;
+      for (const [field, suffix] of [['textId', '_key'], ['idDescription', '_desc_key']]) {
+        const own = String(a[field] || '').trim();
+        const key = own || low(a.id) + suffix;
+        links.push({ kind: 'act', field, id: a.id, package: 'postapoc', key, how: own ? 'own' : 'generated', linked: !!own });
+        if (!have.has(key) && !seeded.has(key)) {
+          seeded.add(key);
+          seeds.push({ key, en: humanize(a.id, prefixes) + (field === 'idDescription' ? ' description' : ''), uk: '', group: 'Actions' });
+        }
       }
     }
     return { links, seeds };

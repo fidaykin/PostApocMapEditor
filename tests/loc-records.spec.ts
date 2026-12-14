@@ -89,6 +89,27 @@ test.describe('Localization Keys manager', () => {
     expect(before).toBeGreaterThanOrEqual(0);
   });
 
+  test('Actions get rows in the Actions group and Fill empty textId writes both keys into them', async ({ page }) => {
+    await freshEditor(page);
+    await page.evaluate(() => { ActionsDB.add(); });
+    const id = await page.evaluate(() => {
+      const a = ActionsDB.getAll()[ActionsDB.getAll().length - 1];
+      a.textId = ''; a.idDescription = '';
+      return a.id as string;
+    });
+    await page.evaluate(() => { window.confirm = () => true; LocalizationKeys.openManager(); LocalizationKeys.fillEmptyTextIds(); });
+    const r = await page.evaluate((aid) => {
+      const a = ActionsDB.getAll().find(x => x.id === aid)!;
+      const keys = new Set(LocalizationKeys.getKeys());
+      return { textId: a.textId, idDescription: a.idDescription, hasRows: keys.has(a.textId) && keys.has(a.idDescription),
+               open: LocalizationKeys.getLinks().filter(l => l.kind === 'act' && !l.linked).length };
+    }, id);
+    expect(r.textId).toBe(id.toLowerCase() + '_key');
+    expect(r.idDescription).toBe(id.toLowerCase() + '_desc_key');
+    expect(r.hasRows).toBe(true);
+    expect(r.open).toBe(0);
+  });
+
   test('package filter shows only keys used by that package', async ({ page }) => {
     await freshEditor(page);
     await page.evaluate(() => LocalizationKeys.openManager());
@@ -96,5 +117,30 @@ test.describe('Localization Keys manager', () => {
     expect(n).toBeGreaterThan(0);
     const all = await page.evaluate(() => { LocalizationKeys.setFilter('pkg', ''); return LocalizationKeys.getEntries().length; });
     expect(all).toBeGreaterThanOrEqual(n);
+  });
+});
+
+test.describe('LocRecords.plan: Actions', () => {
+  const ACT = [
+    { id: 'Clear_Forest', textId: '', idDescription: '' },
+    { id: 'Burn_Ruins', textId: 'burn_ruins_name', idDescription: 'burn_ruins_desc' },
+  ];
+  const { links, seeds } = LocRecords.plan({ hex: [], bld: [], act: ACT, entries: [{ key: 'burn_ruins_name', en: 'x', uk: '', group: 'Actions' }], packageIds: ['postapoc'] });
+  const A = (id: string, field: string) => links.find((l: any) => l.kind === 'act' && l.id === id && l.field === field);
+
+  test('an Action has a name key and a description key, generated when empty', () => {
+    expect(A('Clear_Forest', 'textId')).toMatchObject({ key: 'clear_forest_key', how: 'generated', linked: false, package: 'postapoc' });
+    expect(A('Clear_Forest', 'idDescription')).toMatchObject({ key: 'clear_forest_desc_key', how: 'generated', linked: false });
+  });
+
+  test('own keys are kept and count as linked', () => {
+    expect(A('Burn_Ruins', 'textId')).toMatchObject({ key: 'burn_ruins_name', how: 'own', linked: true });
+    expect(A('Burn_Ruins', 'idDescription')).toMatchObject({ key: 'burn_ruins_desc', how: 'own', linked: true });
+  });
+
+  test('rows are seeded in the Actions group only for keys no entry has yet', () => {
+    const keys = seeds.filter((s: any) => s.group === 'Actions').map((s: any) => s.key).sort();
+    expect(keys).toEqual(['burn_ruins_desc', 'clear_forest_desc_key', 'clear_forest_key']);   // burn_ruins_name already has a row
+    expect(seeds.find((s: any) => s.key === 'clear_forest_key').en).toBe('Clear Forest');
   });
 });
