@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.14.fc53a6e3</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -837,6 +837,7 @@ body.mode-slots       #main { display: none; } body.mode-slots       #slots-main
 body.mode-actions     #main { display: none; } body.mode-actions     #actions-main  { display: grid; }
 body.mode-upgrades    #main { display: none; } body.mode-upgrades    #upgrades-main { display: grid; }
 body.mode-monsters    #main { display: none; } body.mode-monsters    #monsters-main { display: grid; }
+body.mode-quests      #main { display: none; } body.mode-quests      #quests-main   { display: grid; }
 body.mode-luq         #main { display: none; } body.mode-luq         #luq-main      { display: grid; }
 body.mode-common #main          { display: none; }
 body.mode-common #hexdb-main    { display: none; }
@@ -1361,6 +1362,7 @@ body.mode-common #map-io    { display: none; }
 }
 #actions-main  { display: none; }
 #monsters-main { display: none; }
+#quests-main   { display: none; }
 #luq-main      { display: none; }
 #upgrades-main { display: none; }
 #common-main   { display: none; }
@@ -1415,28 +1417,28 @@ body.mode-common #map-io    { display: none; }
 #luq-right { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 0; min-height: 0; }
 
 /* ── Monsters skeleton ───────────────────────────────────── */
-#monsters-main {
+#monsters-main, #quests-main {
   grid-row: 3; grid-column: 1;
   grid-template-columns: 260px 1fr;
   grid-template-rows: 1fr;
   background: var(--bg); overflow: hidden;
 }
-#mon-left {
+#mon-left, #qst-left {
   border-right: 1px solid var(--border);
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--panel); min-height: 0;
 }
-#mon-filters {
+#mon-filters, #qst-filters {
   padding: 8px; border-bottom: 1px solid var(--border);
   display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
 }
-#mon-search {
+#mon-search, #qst-search {
   background: var(--bg); border: 1px solid var(--border);
   color: var(--text); padding: 5px 8px; border-radius: 4px;
   font-size: 13px; width: 100%; box-sizing: border-box;
 }
-#mon-list { flex: 1; overflow-y: auto; }
-#mon-right {
+#mon-list, #qst-list { flex: 1; overflow-y: auto; }
+#mon-right, #qst-right {
   overflow-y: auto; padding: 12px;
   display: flex; flex-direction: column; gap: 0; min-height: 0;
 }
@@ -1674,6 +1676,7 @@ body.mode-common #map-io    { display: none; }
           <button class="more-item" id="tab-actions"  onclick="App.setMode('actions');App.closeMore()">ACTIONS</button>
           <button class="more-item" id="tab-upgrades" onclick="App.setMode('upgrades');App.closeMore()">UPGRADES</button>
           <button class="more-item" id="tab-monsters" onclick="App.setMode('monsters');App.closeMore()">MONSTERS</button>
+          <button class="more-item" id="tab-quests"   onclick="App.setMode('quests');App.closeMore()">QUESTS</button>
           <button class="more-item" id="tab-luq"      onclick="App.setMode('luq');App.closeMore()">LEVEL UP QUESTS</button>
           <button class="more-item" id="tab-common"  onclick="App.setMode('common');App.closeMore()">COMMON</button>
           <button class="more-item" id="tab-devtools" onclick="App.setMode('devtools');App.closeMore()">DEV TOOLS</button>
@@ -2447,6 +2450,88 @@ body.mode-common #map-io    { display: none; }
     <input id="luq-file-input" type="file" accept=".json" style="display:none">
   </div>
 
+  <div id="quests-main">
+    <!-- Left: list -->
+    <div id="qst-left">
+      <div id="qst-filters">
+        <input id="qst-search" type="text" placeholder="🔍 Search quests…" disabled>
+        <div class="hexdb-filter-row">
+          <span style="width:38px;flex-shrink:0">Type</span>
+          <select class="hexdb-select" disabled>
+            <option value="">All</option>
+            <option>Daily</option>
+            <option>Main</option>
+            <option>Chapter</option>
+          </select>
+        </div>
+      </div>
+      <div id="qst-list">
+        <div class="hexdb-list-row skel-item">daily_collect_food</div>
+        <div class="hexdb-list-row skel-item">main_build_sawmill</div>
+        <div class="hexdb-list-row skel-item">chapter1_reach_lv3</div>
+        <div class="hexdb-list-row skel-item">daily_tap_city</div>
+        <div class="hexdb-list-row skel-item">main_explore_forest</div>
+      </div>
+      <div class="hexdb-list-footer">
+        <button disabled>+ Add Quest</button>
+      </div>
+    </div>
+    <!-- Right: detail editor -->
+    <div id="qst-right">
+      <div class="skel-banner">⚠ Skeleton preview — schema not finalised. Fields shown are predicted.</div>
+      <div class="hexdb-section">
+        <div class="hexdb-section-hdr"><span>Basic</span><span class="hexdb-chevron">▼</span></div>
+        <div class="hexdb-section-body">
+          <div class="hexdb-row"><span class="hexdb-label">ID *</span>
+            <input class="hexdb-input" disabled placeholder="e.g. daily_collect_food"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Type</span>
+            <select class="hexdb-select" disabled><option>Daily</option><option>Main</option><option>Chapter</option></select></div>
+          <div class="hexdb-row"><span class="hexdb-label">Name key</span>
+            <input class="hexdb-input" disabled placeholder="localization key"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Desc key</span>
+            <input class="hexdb-input" disabled placeholder="localization key"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Icon</span>
+            <input class="hexdb-input" disabled placeholder="sprite name"></div>
+        </div>
+      </div>
+      <div class="hexdb-section">
+        <div class="hexdb-section-hdr"><span>Objective</span><span class="hexdb-chevron">▼</span></div>
+        <div class="hexdb-section-body">
+          <div class="hexdb-row"><span class="hexdb-label">Obj Type</span>
+            <select class="hexdb-select" disabled><option>Collect</option><option>Build</option><option>Tap</option><option>Explore</option><option>Defeat</option><option>Reach Level</option></select></div>
+          <div class="hexdb-row"><span class="hexdb-label">Target ID</span>
+            <input class="hexdb-input" disabled placeholder="resource / building / monster id"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Required Count</span>
+            <input class="hexdb-input" type="number" disabled value="1"></div>
+        </div>
+      </div>
+      <div class="hexdb-section">
+        <div class="hexdb-section-hdr"><span>Reward</span><span class="hexdb-chevron">▼</span></div>
+        <div class="hexdb-section-body">
+          <div class="hexdb-row"><span class="hexdb-label">Gold</span>
+            <input class="hexdb-input" type="number" disabled value="0"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Gems</span>
+            <input class="hexdb-input" type="number" disabled value="0"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Resource</span>
+            <select class="hexdb-select" disabled><option value="">(none)</option><option>Food</option><option>Lumber</option><option>Stone</option><option>Oil</option></select></div>
+          <div class="hexdb-row"><span class="hexdb-label">Resource Amt</span>
+            <input class="hexdb-input" type="number" disabled value="0"></div>
+        </div>
+      </div>
+      <div class="hexdb-section">
+        <div class="hexdb-section-hdr"><span>Condition</span><span class="hexdb-chevron">▼</span></div>
+        <div class="hexdb-section-body">
+          <div class="hexdb-row"><span class="hexdb-label">Prerequisite</span>
+            <input class="hexdb-input" disabled placeholder="quest id or blank"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Min Town Level</span>
+            <input class="hexdb-input" type="number" disabled value="1"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Time Limit (h)</span>
+            <input class="hexdb-input" type="number" disabled value="0"
+              title="0 = no limit (used for Daily quests)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="common-main" style="overflow-y:auto;padding:16px">
     <div id="common-editor"></div>
   </div>
@@ -2889,7 +2974,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.14";
-const COMMIT  = "fc53a6e3";
+const COMMIT  = "73190a2f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -18412,14 +18497,14 @@ const App = {
   },
   setMode(mode) {
     const MODES = ['map', 'hexdb', 'buildings', 'settlements', 'keys',
-                   'slots', 'actions', 'upgrades', 'monsters', 'luq', 'common', 'packages', 'devtools'];
+                   'slots', 'actions', 'upgrades', 'monsters', 'quests', 'luq', 'common', 'packages', 'devtools'];
     MODES.forEach(m => {
       document.body.classList.toggle('mode-' + m, m === mode);
       const tab = document.getElementById('tab-' + m);
       if (tab) tab.classList.toggle('active', m === mode);
     });
     const moreBtn = document.getElementById('tab-more');
-    if (moreBtn) moreBtn.classList.toggle('active', ['slots','actions','upgrades','monsters','luq','common','devtools'].includes(mode));
+    if (moreBtn) moreBtn.classList.toggle('active', ['slots','actions','upgrades','monsters','quests','luq','common','devtools'].includes(mode));
     if (mode === 'common' && typeof CommonDB !== 'undefined') CommonDB.render();
     if (mode === 'luq' && typeof QuestsDB !== 'undefined') QuestsDB.onShow();
     if (mode === 'packages' && typeof Packages !== 'undefined') Packages.renderPanel();

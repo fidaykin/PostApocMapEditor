@@ -5,9 +5,6 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
-### The empty QUESTS tab is removed (1an60e01vt5)
-- The MORE menu no longer has the placeholder **QUESTS** tab (disabled fields, Daily / Main / Chapter types, no data). **LEVEL UP QUESTS** is the only quests tab now; other kinds of quests get their own tab when they have a specification.
-
 ### Level Up Quests editor (1an60e01vt5)
 - New tab **LEVEL UP QUESTS** (MORE menu): the conditions a Settlement must meet before it can level up (decisions D-67..D-72). List with search and Type / Logic / Category filters; **Main Info** (ID, ID_Description from Keys, Type Local / Global, Logic, Category, Sprite Name, where it is used) and **Conditions** for the Maps logic: Local has Count, Radius (default 1), Available Tiles and Negative Quest Conditions; Global has Is Percent (Count, or Percent 0..1 of the revealed tiles) and a fixed Max radius. Other logics are selectable but have no condition fields yet.
 - Autosave in the browser; **Data** menu: Load / Save Upgrade Quest DB; the file is `upgrade_quests.json` in Common, merged from the server at startup like Actions and written by **Publish Common Data** (only once there is a quest). Deleting a quest warns where Special still names it.
