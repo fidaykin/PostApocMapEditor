@@ -521,6 +521,56 @@
           "spendConstant": []
         }
       ]
+    },
+    {
+      "id": "MegaCity_West",
+      "textId": "",
+      "package": "postapoc",
+      "type": "Settlement",
+      "biome": "Summer",
+      "filterCategory": "FilterSettlement",
+      "startLevel": 1,
+      "maxLevel": 5,
+      "levels": [
+        {
+          "level": 1,
+          "price": [
+            {
+              "type": "Gold",
+              "amount": 1000
+            }
+          ],
+          "changeFootprint": false,
+          "occupiedOffsets": [],
+          "changeType": "",
+          "special": [],
+          "premiumPrice": 0,
+          "tapCapacity": 0,
+          "tapRegen": 0,
+          "incomePerTap": [],
+          "incomePerTurn": [],
+          "spendConstant": []
+        },
+        {
+          "level": 2,
+          "price": [
+            {
+              "type": "Gold",
+              "amount": 1000
+            }
+          ],
+          "changeFootprint": false,
+          "occupiedOffsets": [],
+          "changeType": "",
+          "special": [],
+          "premiumPrice": 0,
+          "tapCapacity": 0,
+          "tapRegen": 0,
+          "incomePerTap": [],
+          "incomePerTurn": [],
+          "spendConstant": []
+        }
+      ]
     }
   ]
 }
