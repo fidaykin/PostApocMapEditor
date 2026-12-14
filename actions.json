@@ -167,18 +167,14 @@
       "idDescription": "",
       "type": "Actions",
       "logic": "Destroy",
-      "spriteName": "",
+      "spriteName": "Action_Destroy",
       "availableTiles": [
-        "Hills/Mountains"
+        "Ground Building"
       ],
       "price": [
         {
           "type": "Gold",
-          "amount": 10
-        },
-        {
-          "type": "Food",
-          "amount": 5
+          "amount": 100
         },
         {
           "type": "Lumber",
@@ -190,6 +186,58 @@
       "forcedTransformTo": "",
       "radius": 0,
       "radiusMax": true,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
+    },
+    {
+      "id": "NewAction_8",
+      "textId": "",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "Action_Map_Blue",
+      "availableTiles": [
+        "Water Building"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 101
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 0,
+      "radiusMax": false,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
+    },
+    {
+      "id": "NewAction_9",
+      "textId": "",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "Action_Map_Red",
+      "availableTiles": [
+        "Artefact"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 111
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 1,
+      "radiusMax": false,
       "additionalConditions": [],
       "minLevel": 0,
       "probability": 1,
