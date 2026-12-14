@@ -1,0 +1,89 @@
+// QuestsModel (quests-model.js): the Level Up Quest record, pure. ClickUp 1an60e01vt5, decisions D-67..D-72.
+import { test, expect } from '@playwright/test';
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const Q = require('../quests-model.js');
+
+test.describe('QuestsModel.normalize', () => {
+  test('a blank quest is a Local Maps quest with Count 1 and Radius 1', () => {
+    const q = Q.blank(3);
+    expect(q).toMatchObject({ id: 'NewQuest_3', type: 'Local', logic: 'Maps', category: 'Universal', count: 1, radius: 1, availableTiles: [], negativeConditions: [] });
+  });
+
+  test('Count and Radius of a Local quest are whole numbers, an empty or 0 value becomes 1', () => {
+    expect(Q.normalize({ type: 'Local', count: '25', radius: '2.4' })).toMatchObject({ count: 25, radius: 2 });
+    expect(Q.normalize({ type: 'Local', count: '', radius: 0 })).toMatchObject({ count: 1, radius: 1 });
+    expect(Q.normalize({ type: 'Local', count: 'abc' }).count).toBe(1);
+  });
+
+  test('a Global quest has no radius (always Max); Percent is 0..1 from the revealed tiles', () => {
+    const c = Q.normalize({ type: 'Global', logic: 'Maps', count: 50, radius: 3 });
+    expect(c.radius).toBeUndefined();
+    expect(c.count).toBe(50);
+    const p = Q.normalize({ type: 'Global', logic: 'Maps', isPercent: true, percent: 1.7, count: 9 });
+    expect(p.percent).toBe(1);
+    expect(p.count).toBeUndefined();
+    expect(Q.normalize({ type: 'Global', logic: 'Maps', isPercent: true, percent: -1 }).percent).toBe(0);
+  });
+
+  test('lists drop blanks and repeats (any case); the ends of an id are trimmed', () => {
+    const q = Q.normalize({ id: '  Q_1 ', availableTiles: ['Forest_1', ' ', 'forest_1', 'Plains'], negativeConditions: ['Infected', 'Infected'] });
+    expect(q.id).toBe('Q_1');
+    expect(q.availableTiles).toEqual(['Forest_1', 'Plains']);
+    expect(q.negativeConditions).toEqual(['Infected']);
+  });
+
+  test('a Logic that does not belong to the Type falls back to Maps; other logics keep no condition fields', () => {
+    expect(Q.normalize({ type: 'Local', logic: 'Income' }).logic).toBe('Maps');
+    const g = Q.normalize({ type: 'Global', logic: 'Income', count: 5, availableTiles: ['x'] });
+    expect(g.logic).toBe('Income');
+    expect(g.count).toBeUndefined();
+    expect(g.availableTiles).toBeUndefined();
+  });
+
+  test('does not change its input', () => {
+    const src = { id: ' a ', availableTiles: ['x', 'x'] };
+    Q.normalize(src);
+    expect(src).toEqual({ id: ' a ', availableTiles: ['x', 'x'] });
+  });
+});
+
+test.describe('QuestsModel rules', () => {
+  test('availableFor: Universal for any kind, the others for their own kind only', () => {
+    const q = (category: string) => Q.normalize({ category });
+    expect(Q.availableFor(q('Universal'), 'Main')).toBe(true);
+    expect(Q.availableFor(q('Main'), 'Main')).toBe(true);
+    expect(Q.availableFor(q('Main'), 'Settlement')).toBe(false);
+    expect(Q.availableFor(q('Settlements'), 'Settlement')).toBe(true);
+    expect(Q.availableFor(q('Settlements'), 'Main')).toBe(false);
+    expect(Q.availableFor(q('Mega'), 'MegaCity')).toBe(true);
+    expect(Q.availableFor(q('Mega'), 'Settlement')).toBe(false);
+  });
+
+  test('problems: empty and duplicate ids are errors; a space inside and a missing key are warnings', () => {
+    const list = [Q.normalize({ id: 'A', idDescription: 'quest_a' }), Q.normalize({ id: 'a', idDescription: 'quest_a' }),
+      Q.normalize({ id: 'B C', idDescription: 'nope' }), Q.normalize({ id: '', idDescription: '' }), Q.normalize({ id: 'D' })];
+    const p = Q.problems(list, ['quest_a']);
+    expect(p.find((x: any) => x.index === 1 && !x.warn)?.msg).toContain('already used');
+    expect(p.find((x: any) => x.index === 2 && x.msg.includes('space'))?.warn).toBe(true);
+    expect(p.find((x: any) => x.index === 2 && x.msg.includes('not in Keys'))?.warn).toBe(true);
+    expect(p.find((x: any) => x.index === 3 && x.msg.includes('empty') && !x.warn)).toBeTruthy();
+    expect(p.find((x: any) => x.index === 4 && x.msg.includes('ID_Description is empty'))?.warn).toBe(true);
+    expect(p.some((x: any) => x.index === 0)).toBe(false);
+  });
+
+  test('usedBy finds a quest in the Special of every level, whether it is a string or a list', () => {
+    const stt = [{ id: 'Main', levels: [{ level: 1, special: '' }, { level: 2, special: ['Q_1', 'Q_2'] }] },
+      { id: 'Settlement', levels: [{ level: 1, special: 'q_1' }] }];
+    expect(Q.usedBy(stt, 'Q_1')).toEqual([{ settlement: 'Main', level: 2 }, { settlement: 'Settlement', level: 1 }]);
+    expect(Q.usedBy(stt, 'Q_9')).toEqual([]);
+  });
+
+  test('the file round-trips and drops unknown junk', () => {
+    const f = Q.toFile([Q.blank(1)]);
+    expect(f.version).toBe(1);
+    expect(Q.fromFile(f)).toEqual(f.quests);
+    expect(Q.fromFile(null)).toEqual([]);
+    expect(Q.fromFile({ quests: 'x' })).toEqual([]);
+  });
+});
