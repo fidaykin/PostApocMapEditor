@@ -914,6 +914,10 @@ tr.pkg-flash td { background: #45475a; transition: background .3s; }
 #pkg-det-warn { color: #f9e2af; font-size: 12px; margin-top: 4px; }
 #pkg-det-preview-img { width: 96px; height: 96px; object-fit: cover; border-radius: 4px; display: block; margin-top: 6px; }
 .pkg-active-dot { color: #a6e3a1; font-size: 11px; }
+/* The Packages table marks the active package so the wrong one is not published by mistake (1an60dzzdv6) */
+.pkg-row-active td { background: rgba(166, 227, 161, 0.14); }
+.pkg-row-active td:first-child { box-shadow: inset 4px 0 0 #a6e3a1; }
+.pkg-row-active .pkg-active-dot { font-weight: bold; }
 .pkg-active-select { font-size: 11px; background: #1e1e2e; color: #cdd6f4; border: 1px solid #45475a; border-radius: 4px; padding: 2px 6px; max-width: 180px; }
 .pkg-filter-row { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 8px; }
 
@@ -2970,7 +2974,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.14";
-const COMMIT  = "b0eb9b24";
+const COMMIT  = "73190a2f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -15301,7 +15305,9 @@ const Packages = (() => {
       _btn('Fix packages by id prefix', 'Move tiles and buildings whose id starts with another package\u2019s prefix (for example Medieval20_) into that package', () => openRehomeDialog(), { id: 'rehome-btn' })));
 
     const tbody = _el('tbody');
-    for (const p of _registry) {
+    // The active package leads the list (1an60dzzdv6); the others keep their order
+    const rows = [..._registry].sort((a, b) => (b.id === _active) - (a.id === _active));
+    for (const p of rows) {
       const c = _counts(p.id);
       const first = p.id === _active
         ? _el('span', { class: 'pkg-active-dot', title: 'Active package: new hex tiles and buildings are tagged to it', text: '● active' })
@@ -15333,7 +15339,7 @@ const Packages = (() => {
             () => confirmDelete(p.id), { 'data-pkg-id': p.id, style: 'color:#f38ba8' })));
       }
       const actions = _el('td', {}, _el('div', { class: 'pkg-actions' }, ...actionGroups));
-      tbody.append(_el('tr', { data: { pkg: p.id } },
+      tbody.append(_el('tr', { data: { pkg: p.id }, class: p.id === _active ? 'pkg-row-active' : '' },
         _el('td', {}, first), idCell,
         _nameCell(p), _el('td', { text: p.version || '—' }),
         _el('td', { class: 'pkg-hex-count', title: 'Hex tiles tagged to this package in the editor', text: String(c.hexes) }),
@@ -18529,7 +18535,7 @@ const LocalizationKeys = (() => {
   let _entries = []; // [{key, en, uk}]
   let _filterText = '';
   let _serverKeysSet = null; // Set of keys fetched from server; non-null = compare mode active
-  let _groups = ['Tiles', 'Buildings', 'Settlements', 'Upgrades', 'Universal Keys'];
+  let _groups = ['Tiles', 'Buildings', 'Actions', 'Settlements', 'Upgrades', 'Universal Keys'];
   let _collapseState = {};
   let _addGroup = 'Universal Keys';
   let _links = [];            // LocRecords.plan(): the key that stands for every hex / building record of every loaded package
@@ -18911,7 +18917,7 @@ const LocalizationKeys = (() => {
   }
 
   function _recomputeLinks() {
-    const r = LocRecords.plan({ hex: HexDB.getAll(), bld: BldDB.getAll(), entries: _entries,
+    const r = LocRecords.plan({ hex: HexDB.getAll(), bld: BldDB.getAll(), act: ActionsDB.getAll(), entries: _entries,
       packageIds: (Packages.getAll() || []).map(p => p.id) });
     _links = r.links;
     _byKey = LocRecords.byKey(_links);
@@ -18923,7 +18929,11 @@ const LocalizationKeys = (() => {
     let added = 0;
     try {
       const r = _recomputeLinks();
-      for (const e of r.seeds) { if (!_entries.some(x => x.key === e.key)) { _entries.push(e); added++; } }
+      for (const e of r.seeds) {
+        if (_entries.some(x => x.key === e.key)) continue;
+        if (!_groups.includes(e.group)) _groups.push(e.group);   // a list saved before the group existed
+        _entries.push(e); added++;
+      }
       if (added) { _save(); _populateDatalist(); }
     } catch (err) {
       console.warn('[LocalizationKeys] sync from records skipped:', err.message);
@@ -18944,7 +18954,10 @@ const LocalizationKeys = (() => {
     if (!confirm('Write the key into the empty textId of ' + todo.length + ' record(s)?\n' + lines +
       '\n\nA package record that repaints a base record gets the base key. Changes stay in this browser until you Publish the package.')) return;
     let n = 0;
-    for (const l of todo) if ((l.kind === 'hex' ? HexDB : BldDB).setTextId(l.id, l.package, l.key)) n++;
+    for (const l of todo) {
+      const ok = l.kind === 'act' ? ActionsDB.setTextField(l.id, l.field, l.key) : (l.kind === 'hex' ? HexDB : BldDB).setTextId(l.id, l.package, l.key);
+      if (ok) n++;
+    }
     syncFromRecords();
     _renderHead(); _renderList();
     UI.toast('✅ textId filled in ' + n + ' record(s)', { detail: 'Publish the packages to send it to the server.', ms: 5000 });
@@ -19164,7 +19177,7 @@ const LocalizationKeys = (() => {
     localStorage.removeItem(LS_KEY);
     localStorage.removeItem(BASE_KEY);
     _entries = [];
-    _groups = ['Tiles', 'Buildings', 'Settlements', 'Upgrades', 'Universal Keys'];
+    _groups = ['Tiles', 'Buildings', 'Actions', 'Settlements', 'Upgrades', 'Universal Keys'];
     await pullFromServer();
   }
 
@@ -26231,6 +26244,15 @@ const ActionsDB = (() => {
   function triggerLoad() { document.getElementById('act-file-input')?.click(); }
 
   function getAll() { return _data.actions; }
+  // Sets the localization key of an Action (field textId or idDescription), only while it is empty. Used by Localization Keys > Fill empty textId.
+  function setTextField(id, field, key) {
+    if (field !== 'textId' && field !== 'idDescription') return false;
+    const rec = _data.actions.find(a => a.id === id);
+    if (!rec || String(rec[field] || '').trim()) return false;
+    rec[field] = key;
+    _autoSave();
+    return true;
+  }
   function getJson() { return JSON.stringify(_data, null, 2); }
 
   // Read-only list for Hex/Buildings editors' Source field (D-47): every action id whose
@@ -26324,7 +26346,7 @@ const ActionsDB = (() => {
     });
   }
 
-  return { init, add, deleteSelected, load, mergeFromServer, rebaseTo, save, triggerLoad, getAll, getJson, actionsTargeting, pickSprite };
+  return { init, add, deleteSelected, load, mergeFromServer, rebaseTo, save, triggerLoad, getAll, setTextField, getJson, actionsTargeting, pickSprite };
 })();
 
 window.ActionsDB = ActionsDB;
