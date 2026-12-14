@@ -2,8 +2,8 @@
 // no editor globals, loadable by the page (<script>) and by `require`.
 //
 // One record per Settlement kind (Main / Settlement / MegaCity). Levels hold the price of the NEXT level up, the footprint and
-// the type change. Art is NOT here: it lives in settlement_sprites.json (D-56). `special` is reserved for a quest id and ignored
-// by the game (D-53); `premiumPrice` is the Gem price that skips what Special asks for (1an60e01gm2), ignored by the game too.
+// the type change. Art is NOT here: it lives in settlement_sprites.json (D-56). `special` is the list of Level Up Quest ids a level needs (Main and Settlement only; D-67..D-72; an old
+// single string becomes a one-item list); `premiumPrice` is the Gem price that skips what Special asks for (1an60e01gm2), ignored by the game too.
 // 1an60e01gmd: `tapCapacity` / `tapRegen` (the tap meter and what it regains per turn) and the resource lists `incomePerTap`,
 // `incomePerTurn`, `spendConstant`; the game does not read them yet. Footprint directions are the Hex editor's (NW N NE SW S SE around the anchor tile).
 (function (root, factory) {
@@ -57,11 +57,18 @@
     return out;
   }
 
+  // Special: a list of quest ids (an old single string is read as one id; blanks and case-insensitive repeats dropped).
+  function questIds(v) {
+    const src = Array.isArray(v) ? v : v ? [v] : [], seen = new Set(), out = [];
+    for (const x of src) { const id = str(x); if (id && !seen.has(id.toLowerCase())) { seen.add(id.toLowerCase()); out.push(id); } }
+    return out;
+  }
+
   function blankLevel(n, prev) {
     return {
       level: n,
       price: prev ? cleanPrice(prev.price) : DEFAULT_PRICE(),
-      changeFootprint: false, occupiedOffsets: [], changeType: '', special: '', premiumPrice: 0,
+      changeFootprint: false, occupiedOffsets: [], changeType: '', special: [], premiumPrice: 0,
       ...economy(prev || {}),
     };
   }
@@ -91,8 +98,8 @@
         changeFootprint,
         occupiedOffsets: offsets,
         changeType: changeFootprint && type === 'Settlement' && lv.changeType === 'MegaCity' ? 'MegaCity' : '',
-        special: type === 'Main' ? str(lv.special) : '',
-        premiumPrice: type === 'Main' ? Math.min(MAX_PREMIUM, Math.max(0, int(lv.premiumPrice))) : 0,
+        special: type !== 'MegaCity' ? questIds(lv.special) : [],
+        premiumPrice: type !== 'MegaCity' ? Math.min(MAX_PREMIUM, Math.max(0, int(lv.premiumPrice))) : 0,
         ...economy(lv),
       };
     });

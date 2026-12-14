@@ -46,7 +46,7 @@ jobs:
           grep -q 'src="dev/loc-records.js?v=2"' /tmp/MapEditorPro_dev.html
           # settlements-model.js (Settlements editor record rules): published into dev/ too, same ?v= rule.
           sed -i 's|<script src="settlements-model.js|<script src="dev/settlements-model.js|' /tmp/MapEditorPro_dev.html
-          grep -q 'src="dev/settlements-model.js?v=4"' /tmp/MapEditorPro_dev.html
+          grep -q 'src="dev/settlements-model.js?v=5"' /tmp/MapEditorPro_dev.html
           # quests-model.js (Level Up Quest record rules): published into dev/ too, same ?v= rule.
           sed -i 's|<script src="quests-model.js|<script src="dev/quests-model.js|' /tmp/MapEditorPro_dev.html
           grep -q 'src="dev/quests-model.js?v=1"' /tmp/MapEditorPro_dev.html
