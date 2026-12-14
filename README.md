@@ -32,6 +32,7 @@ Application (repository root):
 | `hex-utils.js` | Pure hex-grid geometry: cube coordinates, neighbours, lines, discs, polygons, rotate and mirror, edge distances. |
 | `map-format.js` | `MapFormat`: version number and validation of the map JSON file, mirroring the loader's leniency. |
 | `loc-records.js` | `LocRecords`: which localization key stands for each hex and building record of every package (own `textId`, old convention key, base key through `skinSlot` or the id without package prefixes, else generated). Pure. Used by the Localization Keys manager (default rows, package columns, "Fill empty textId"). |
+| `quests-model.js` | `QuestsModel`: the Level Up Quest record (`upgrade_quests.json`): Local / Global type, Logic, Category, Count, Radius, Percent, Available Tiles, Negative Conditions, id and Keys checks, where a quest is used. Pure. Used by the Level Up Quests editor. |
 | `settlements-model.js` | `SettlementsModel`: the Settlements DB record (`settlements.json`): types, levels with price, footprint and type change, Max Level and delete rules, unlock info from Buildings and Actions. Pure. Used by the Settlements editor. |
 | `map-convert.js` | `MapConvert`: re-targets a map JSON to another content package (renames hex and building ids, returns a report). Pure. Used by the "Convert to package…" dialog (`ConvertMap`, Map design). |
 | `brush.js` | The `Brush` module (radius 0 to 12 hex disc), the first module split out of the HTML. |
@@ -63,7 +64,7 @@ Tooling and project files:
 | `scripts/build-guides.js` | Renders the Markdown guides to HTML. |
 | `build_atlas.py`, `compress_sprites.sh`, `migrate_*.py` | One-off sprite and data utilities. |
 
-Load order in the page: `hex-utils.js`, `gen-utils.js`, `map-format.js`, `map-convert.js`, `loc-records.js`, `settlements-model.js`, `brush.js`, `pattern-brush.js`, `zone-painter.js`, `map-jobs.js`, then the inline script. Each script tag carries a `?v=` cache-buster that must be bumped with every change to the file; `map-jobs.js`, `map-worker.js` and `MapJobs.VERSION` must agree.
+Load order in the page: `hex-utils.js`, `gen-utils.js`, `map-format.js`, `map-convert.js`, `loc-records.js`, `settlements-model.js`, `quests-model.js`, `brush.js`, `pattern-brush.js`, `zone-painter.js`, `map-jobs.js`, then the inline script. Each script tag carries a `?v=` cache-buster that must be bumped with every change to the file; `map-jobs.js`, `map-worker.js` and `MapJobs.VERSION` must agree.
 
 ## Tests
 
@@ -91,7 +92,7 @@ The agents (and CI) never deploy production. The maintainer runs `bash deploy.sh
 
 | Needed by | Files |
 |---|---|
-| Page and scripts (load order) | `MapEditorPro.html`, `hex-utils.js?v=2`, `gen-utils.js?v=5`, `map-format.js?v=2`, `map-convert.js?v=1`, `loc-records.js?v=1`, `settlements-model.js?v=1`, `brush.js?v=1`, `pattern-brush.js?v=1`, `zone-painter.js?v=21`, `map-jobs.js?v=6` |
+| Page and scripts (load order) | `MapEditorPro.html`, `hex-utils.js?v=2`, `gen-utils.js?v=5`, `map-format.js?v=2`, `map-convert.js?v=1`, `loc-records.js?v=2`, `settlements-model.js?v=5`, `quests-model.js?v=1`, `brush.js?v=1`, `pattern-brush.js?v=1`, `zone-painter.js?v=21`, `map-jobs.js?v=6` |
 | Web Worker | `map-worker.js?v=6` (created by `new Worker('map-worker.js?v=6')`; it runs `importScripts('map-jobs.js?v=6')`, so `map-jobs.js` must sit next to it) |
 | Help menu | `docs/guides/editor-guide.en.html`, `docs/guides/editor-guide.uk.html` |
 | Sprites and content | `sprites/`, `packages/` (`registry.json`, `packages/postapoc/` with `hex_database.json`, `building_database.json`, `package.json`, `sprites/`), `hex_database.json`, `building_database.json`, `upgrade_database.json`, `localization.json` |
@@ -100,7 +101,7 @@ The agents (and CI) never deploy production. The maintainer runs `bash deploy.sh
 
 Any production path other than `deploy.sh` must include every file above. The `?v=` values are the cache-busters in the tags (the numbers above are the current ones): bump a script's `?v=` with every change to it; the `map-jobs.js` and `map-worker.js` values must equal `MapJobs.VERSION`, and `.github/workflows/deploy-dev.yml` checks the same numbers with `grep -q`, so a bump touches the HTML, the worker's `importScripts`, `MapJobs.VERSION`, the workflow and the lint in `tests/perf-workers.spec.ts` together (`zone-painter.js` only has to keep some `?v=`).
 
-**Dev workflow.** A push to `dev` that touches `MapEditorPro.html` or one of `map-jobs.js`, `map-worker.js`, `hex-utils.js`, `gen-utils.js`, `map-format.js`, `map-convert.js`, `loc-records.js`, `settlements-model.js`, `brush.js`, `pattern-brush.js`, `zone-painter.js` runs `deploy-dev.yml`. It publishes only those ten files into `dev/` on `gh-pages`, rewrites the script tags and the worker URL to `dev/...`, and fails if a `?v=` tie above no longer matches. Everything else (databases, sprites, maps, docs) is read from the site root, i.e. from the last production deploy.
+**Dev workflow.** A push to `dev` that touches `MapEditorPro.html` or one of `map-jobs.js`, `map-worker.js`, `hex-utils.js`, `gen-utils.js`, `map-format.js`, `map-convert.js`, `loc-records.js`, `settlements-model.js`, `quests-model.js`, `brush.js`, `pattern-brush.js`, `zone-painter.js` runs `deploy-dev.yml`. It publishes only those files into `dev/` on `gh-pages`, rewrites the script tags and the worker URL to `dev/...`, and fails if a `?v=` tie above no longer matches. Everything else (databases, sprites, maps, docs) is read from the site root, i.e. from the last production deploy.
 
 **Help guides on dev.** The Help-menu guide links (`docs/guides/editor-guide.en.html`, `editor-guide.uk.html`) resolve against the site root (`<base href="../">`), and the dev workflow does not copy `docs/`. They 404 on `dev/` until the docs reach `gh-pages` through `deploy.sh`.
 

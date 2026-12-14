@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.10.b0eb9b24</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -838,6 +838,7 @@ body.mode-actions     #main { display: none; } body.mode-actions     #actions-ma
 body.mode-upgrades    #main { display: none; } body.mode-upgrades    #upgrades-main { display: grid; }
 body.mode-monsters    #main { display: none; } body.mode-monsters    #monsters-main { display: grid; }
 body.mode-quests      #main { display: none; } body.mode-quests      #quests-main   { display: grid; }
+body.mode-luq         #main { display: none; } body.mode-luq         #luq-main      { display: grid; }
 body.mode-common #main          { display: none; }
 body.mode-common #hexdb-main    { display: none; }
 body.mode-common #common-main   { display: block; }
@@ -913,6 +914,10 @@ tr.pkg-flash td { background: #45475a; transition: background .3s; }
 #pkg-det-warn { color: #f9e2af; font-size: 12px; margin-top: 4px; }
 #pkg-det-preview-img { width: 96px; height: 96px; object-fit: cover; border-radius: 4px; display: block; margin-top: 6px; }
 .pkg-active-dot { color: #a6e3a1; font-size: 11px; }
+/* The Packages table marks the active package so the wrong one is not published by mistake (1an60dzzdv6) */
+.pkg-row-active td { background: rgba(166, 227, 161, 0.14); }
+.pkg-row-active td:first-child { box-shadow: inset 4px 0 0 #a6e3a1; }
+.pkg-row-active .pkg-active-dot { font-weight: bold; }
 .pkg-active-select { font-size: 11px; background: #1e1e2e; color: #cdd6f4; border: 1px solid #45475a; border-radius: 4px; padding: 2px 6px; max-width: 180px; }
 .pkg-filter-row { display: flex; gap: 6px; flex-wrap: wrap; padding: 4px 0 8px; }
 
@@ -1358,6 +1363,7 @@ body.mode-common #map-io    { display: none; }
 #actions-main  { display: none; }
 #monsters-main { display: none; }
 #quests-main   { display: none; }
+#luq-main      { display: none; }
 #upgrades-main { display: none; }
 #common-main   { display: none; }
 #upgrades-main.dragover { outline: 2px dashed var(--accent); outline-offset: -4px; }
@@ -1396,6 +1402,19 @@ body.mode-common #map-io    { display: none; }
 }
 @keyframes skel-pulse { 0%,100%{opacity:.4} 50%{opacity:.2} }
 .skel-item { animation: skel-pulse 1.8s ease-in-out infinite; }
+
+/* ── Level Up Quests ─────────────────────────────────────── */
+#luq-main {
+  grid-row: 3; grid-column: 1;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: 1fr;
+  background: var(--bg); overflow: hidden;
+}
+#luq-left { border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; background: var(--panel); min-height: 0; }
+#luq-filters { padding: 8px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+#luq-search { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 13px; width: 100%; box-sizing: border-box; }
+#luq-list { flex: 1; overflow-y: auto; }
+#luq-right { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 0; min-height: 0; }
 
 /* ── Monsters skeleton ───────────────────────────────────── */
 #monsters-main, #quests-main {
@@ -1530,8 +1549,9 @@ body.mode-common #map-io    { display: none; }
 <script src="gen-utils.js?v=5"></script>
 <script src="map-format.js?v=2"></script>
 <script src="map-convert.js?v=1"></script>
-<script src="loc-records.js?v=1"></script>
-<script src="settlements-model.js?v=4"></script>
+<script src="loc-records.js?v=2"></script>
+<script src="settlements-model.js?v=5"></script>
+<script src="quests-model.js?v=1"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -1619,6 +1639,9 @@ body.mode-common #map-io    { display: none; }
         <div class="separator"></div>
         <button onclick="ActionsDB.triggerLoad()">Load Actions DB…</button>
         <button onclick="ActionsDB.save()">Save Actions DB</button>
+        <div class="separator"></div>
+        <button onclick="QuestsDB.triggerLoad()">Load Upgrade Quest DB…</button>
+        <button onclick="QuestsDB.save()">Save Upgrade Quest DB</button>
       </div>
     </div>
     <span id="sync-badge">DB: 💾 Autosave</span>
@@ -1629,7 +1652,7 @@ body.mode-common #map-io    { display: none; }
       <button class="publish-btn" id="btn-publish-all" onclick="GitHubSync.togglePublishDropdown(event)" title="Publish to GitHub">☁ Publish ▾</button>
       <div class="pub-drop" id="pub-drop">
         <button onclick="GitHubSync.publish()" title="Publish the active package: its tiles, buildings and changed sprites">☁ Publish Package Data</button>
-        <button onclick="GitHubSync.publishCommon()" title="Data shared by all packages: Actions DB, Upgrade DB, Settlements, Settlement Sprites, Common settings and localization.json">☁ Publish Common Data</button>
+        <button onclick="GitHubSync.publishCommon()" title="Data shared by all packages: Actions DB, Upgrade DB, Level Up Quests, Settlements, Settlement Sprites, Common settings and localization.json">☁ Publish Common Data</button>
         <div class="pub-drop-sep"></div>
         <button onclick="GitHubSync.publishMap()">☁ Publish Map</button>
         <div class="pub-drop-sep"></div>
@@ -1654,6 +1677,7 @@ body.mode-common #map-io    { display: none; }
           <button class="more-item" id="tab-upgrades" onclick="App.setMode('upgrades');App.closeMore()">UPGRADES</button>
           <button class="more-item" id="tab-monsters" onclick="App.setMode('monsters');App.closeMore()">MONSTERS</button>
           <button class="more-item" id="tab-quests"   onclick="App.setMode('quests');App.closeMore()">QUESTS</button>
+          <button class="more-item" id="tab-luq"      onclick="App.setMode('luq');App.closeMore()">LEVEL UP QUESTS</button>
           <button class="more-item" id="tab-common"  onclick="App.setMode('common');App.closeMore()">COMMON</button>
           <button class="more-item" id="tab-devtools" onclick="App.setMode('devtools');App.closeMore()">DEV TOOLS</button>
         </div>
@@ -2401,6 +2425,31 @@ body.mode-common #map-io    { display: none; }
     </div>
   </div>
 
+  <div id="luq-main">
+    <!-- Left: list -->
+    <div id="luq-left">
+      <div id="luq-filters">
+        <input id="luq-search" type="text" placeholder="🔍 Search by id…" autocomplete="off">
+        <div class="hexdb-filter-row"><span style="width:58px;flex-shrink:0">Type</span>
+          <select id="luq-filter-type"><option value="">All</option><option>Local</option><option>Global</option></select></div>
+        <div class="hexdb-filter-row"><span style="width:58px;flex-shrink:0">Logic</span>
+          <select id="luq-filter-logic"><option value="">All</option><option>Maps</option><option>Income</option><option>Resource Store</option><option>Upgrades</option><option>Other</option></select></div>
+        <div class="hexdb-filter-row"><span style="width:58px;flex-shrink:0">Category</span>
+          <select id="luq-filter-category"><option value="">All</option><option>Main</option><option>Universal</option><option>Settlements</option><option>Mega</option></select></div>
+      </div>
+      <div id="luq-list"></div>
+      <div class="hexdb-list-footer">
+        <span id="luq-count">0 shown / 0</span>
+        <button onclick="QuestsDB.add()">+ Add Quest</button>
+        <button onclick="QuestsDB.deleteSelected()">🗑 Delete</button>
+      </div>
+    </div>
+    <!-- Right: detail editor -->
+    <div id="luq-right"></div>
+    <datalist id="luq-id-list"></datalist>
+    <input id="luq-file-input" type="file" accept=".json" style="display:none">
+  </div>
+
   <div id="quests-main">
     <!-- Left: list -->
     <div id="qst-left">
@@ -2924,8 +2973,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.10";
-const COMMIT  = "b0eb9b24";
+const VERSION = "2026.12.14";
+const COMMIT  = "73190a2f";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10731,6 +10780,8 @@ const GitHubSync = (() => {
       ];
       // settlements.json: only once there is a Settlement to publish (an empty list would only create a useless file)
       if (SttDB.getAll().length) files.push({ path: 'settlements.json', text: SttDB.getJson() });
+      // upgrade_quests.json: likewise only once there is a quest
+      if (QuestsDB.getAll().length) files.push({ path: 'upgrade_quests.json', text: QuestsDB.getJson() });
       const enc = new TextEncoder();
       for (const f of files) {
         const have = await _readRepoBytes(f.path);
@@ -10752,6 +10803,7 @@ const GitHubSync = (() => {
           if (f.path === 'localization.json') LocalizationKeys.markPublished(f.text);
           if (f.path === 'settlements.json') { try { SttDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] settlements base not updated:', e.message); } }
           if (f.path === 'actions.json') { try { ActionsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] actions base not updated:', e.message); } }
+          if (f.path === 'upgrade_quests.json') { try { QuestsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] quests base not updated:', e.message); } }
         }
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
       }
@@ -10901,6 +10953,16 @@ const GitHubSync = (() => {
   }
 
   // settlements.json: a brand-new publish target (D-52..D-57), so 404 (not yet published) is expected and silent.
+  // upgrade_quests.json: a new publish target, so 404 (not yet published) is expected and silent.
+  async function loadQuestsFromServer() {
+    const res = await fetch(`${BASE_URL}/upgrade_quests.json?_=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`upgrade_quests.json (${res.status})`);
+    const data = await res.json();
+    if (!Array.isArray(data?.quests)) return;
+    QuestsDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload
+  }
+
   async function loadSettlementsFromServer() {
     const res = await fetch(`${BASE_URL}/settlements.json?_=${Date.now()}`);
     if (res.status === 404) return;
@@ -11035,7 +11097,7 @@ const GitHubSync = (() => {
   // ── Content Manager ──────────────────────────────────────────
   const _CM_DB_FILES = [
     'hex_database.json', 'building_database.json', 'upgrade_database.json',
-    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json', 'settlements.json',
+    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json', 'settlements.json', 'upgrade_quests.json',
   ];
 
   function _fmtSize(bytes) {
@@ -11192,7 +11254,7 @@ const GitHubSync = (() => {
     togglePublishDropdown, publishHexDbOnly, publishAllSprites, cleanGhostSprites,
     publishBuildingsDb, publishUpgradeDb, publishCommonDb, publishCommon, publish, publishLoc, publishMap,
     pushSprite, listSpriteFiles, fetchSpriteDataUrl,
-    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadSettlementsFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
+    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadQuestsFromServer, loadSettlementsFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
     openMapsPopover, closeMapsPopover, _loadMap,
     openContentManager, closeContentManager,
   };
@@ -15243,7 +15305,9 @@ const Packages = (() => {
       _btn('Fix packages by id prefix', 'Move tiles and buildings whose id starts with another package\u2019s prefix (for example Medieval20_) into that package', () => openRehomeDialog(), { id: 'rehome-btn' })));
 
     const tbody = _el('tbody');
-    for (const p of _registry) {
+    // The active package leads the list (1an60dzzdv6); the others keep their order
+    const rows = [..._registry].sort((a, b) => (b.id === _active) - (a.id === _active));
+    for (const p of rows) {
       const c = _counts(p.id);
       const first = p.id === _active
         ? _el('span', { class: 'pkg-active-dot', title: 'Active package: new hex tiles and buildings are tagged to it', text: '● active' })
@@ -15275,7 +15339,7 @@ const Packages = (() => {
             () => confirmDelete(p.id), { 'data-pkg-id': p.id, style: 'color:#f38ba8' })));
       }
       const actions = _el('td', {}, _el('div', { class: 'pkg-actions' }, ...actionGroups));
-      tbody.append(_el('tr', { data: { pkg: p.id } },
+      tbody.append(_el('tr', { data: { pkg: p.id }, class: p.id === _active ? 'pkg-row-active' : '' },
         _el('td', {}, first), idCell,
         _nameCell(p), _el('td', { text: p.version || '—' }),
         _el('td', { class: 'pkg-hex-count', title: 'Hex tiles tagged to this package in the editor', text: String(c.hexes) }),
@@ -18433,15 +18497,16 @@ const App = {
   },
   setMode(mode) {
     const MODES = ['map', 'hexdb', 'buildings', 'settlements', 'keys',
-                   'slots', 'actions', 'upgrades', 'monsters', 'quests', 'common', 'packages', 'devtools'];
+                   'slots', 'actions', 'upgrades', 'monsters', 'quests', 'luq', 'common', 'packages', 'devtools'];
     MODES.forEach(m => {
       document.body.classList.toggle('mode-' + m, m === mode);
       const tab = document.getElementById('tab-' + m);
       if (tab) tab.classList.toggle('active', m === mode);
     });
     const moreBtn = document.getElementById('tab-more');
-    if (moreBtn) moreBtn.classList.toggle('active', ['slots','actions','upgrades','monsters','quests','common','devtools'].includes(mode));
+    if (moreBtn) moreBtn.classList.toggle('active', ['slots','actions','upgrades','monsters','quests','luq','common','devtools'].includes(mode));
     if (mode === 'common' && typeof CommonDB !== 'undefined') CommonDB.render();
+    if (mode === 'luq' && typeof QuestsDB !== 'undefined') QuestsDB.onShow();
     if (mode === 'packages' && typeof Packages !== 'undefined') Packages.renderPanel();
     if (mode === 'devtools' && typeof DevTools !== 'undefined') DevTools.renderPanel();
   },
@@ -18470,7 +18535,7 @@ const LocalizationKeys = (() => {
   let _entries = []; // [{key, en, uk}]
   let _filterText = '';
   let _serverKeysSet = null; // Set of keys fetched from server; non-null = compare mode active
-  let _groups = ['Tiles', 'Buildings', 'Settlements', 'Upgrades', 'Universal Keys'];
+  let _groups = ['Tiles', 'Buildings', 'Actions', 'Settlements', 'Upgrades', 'Universal Keys'];
   let _collapseState = {};
   let _addGroup = 'Universal Keys';
   let _links = [];            // LocRecords.plan(): the key that stands for every hex / building record of every loaded package
@@ -18852,7 +18917,7 @@ const LocalizationKeys = (() => {
   }
 
   function _recomputeLinks() {
-    const r = LocRecords.plan({ hex: HexDB.getAll(), bld: BldDB.getAll(), entries: _entries,
+    const r = LocRecords.plan({ hex: HexDB.getAll(), bld: BldDB.getAll(), act: ActionsDB.getAll(), entries: _entries,
       packageIds: (Packages.getAll() || []).map(p => p.id) });
     _links = r.links;
     _byKey = LocRecords.byKey(_links);
@@ -18864,7 +18929,11 @@ const LocalizationKeys = (() => {
     let added = 0;
     try {
       const r = _recomputeLinks();
-      for (const e of r.seeds) { if (!_entries.some(x => x.key === e.key)) { _entries.push(e); added++; } }
+      for (const e of r.seeds) {
+        if (_entries.some(x => x.key === e.key)) continue;
+        if (!_groups.includes(e.group)) _groups.push(e.group);   // a list saved before the group existed
+        _entries.push(e); added++;
+      }
       if (added) { _save(); _populateDatalist(); }
     } catch (err) {
       console.warn('[LocalizationKeys] sync from records skipped:', err.message);
@@ -18885,7 +18954,10 @@ const LocalizationKeys = (() => {
     if (!confirm('Write the key into the empty textId of ' + todo.length + ' record(s)?\n' + lines +
       '\n\nA package record that repaints a base record gets the base key. Changes stay in this browser until you Publish the package.')) return;
     let n = 0;
-    for (const l of todo) if ((l.kind === 'hex' ? HexDB : BldDB).setTextId(l.id, l.package, l.key)) n++;
+    for (const l of todo) {
+      const ok = l.kind === 'act' ? ActionsDB.setTextField(l.id, l.field, l.key) : (l.kind === 'hex' ? HexDB : BldDB).setTextId(l.id, l.package, l.key);
+      if (ok) n++;
+    }
     syncFromRecords();
     _renderHead(); _renderList();
     UI.toast('✅ textId filled in ' + n + ' record(s)', { detail: 'Publish the packages to send it to the server.', ms: 5000 });
@@ -19105,7 +19177,7 @@ const LocalizationKeys = (() => {
     localStorage.removeItem(LS_KEY);
     localStorage.removeItem(BASE_KEY);
     _entries = [];
-    _groups = ['Tiles', 'Buildings', 'Settlements', 'Upgrades', 'Universal Keys'];
+    _groups = ['Tiles', 'Buildings', 'Actions', 'Settlements', 'Upgrades', 'Universal Keys'];
     await pullFromServer();
   }
 
@@ -24629,9 +24701,9 @@ const SttDB = (() => {
         ${stt.type === 'Settlement' && !first ? `<div class="hexdb-row"><span class="hexdb-label">Change Type</span>
           <select class="hexdb-select" data-lv="${i}" data-f="changeType"${lv.changeFootprint ? '' : ' disabled title="Needs Change Footprint"'}>
             <option value=""${lv.changeType === '' ? ' selected' : ''}>(no change)</option><option value="MegaCity"${lv.changeType === 'MegaCity' ? ' selected' : ''}>MegaCity</option></select></div>` : ''}
-        ${stt.type === 'Main' ? `<div class="hexdb-row"><span class="hexdb-label" title="Quest id for this level (reserved: the game ignores it for now)">Special</span>
-          <input class="hexdb-input" type="text" data-lv="${i}" data-f="special" value="${_esc(lv.special)}" placeholder="quest id (reserved)"></div>
-        <div class="hexdb-row"><span class="hexdb-label" title="Price in Gems for skipping the conditions set in Special. 0 = cannot be skipped (reserved: the game ignores it for now)">Premium Price (Gems)</span>
+        ${stt.type !== 'MegaCity' ? `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:6px" title="Level Up Quests the player must complete before this level can be raised (pick from the LEVEL UP QUESTS tab, filtered by Category). Empty = no quests.">Special</span>
+          <div class="hexdb-tags" data-tags-field="special" data-lv="${i}" style="flex:1"></div></div>
+        <div class="hexdb-row"><span class="hexdb-label" title="Price in Gems for skipping the Special quests. 0 = cannot be skipped. (The game does not read it yet.)">Premium Price (Gems)</span>
           <input class="hexdb-input" type="text" inputmode="numeric" autocomplete="off" style="width:110px" data-lv="${i}" data-f="premiumPrice" value="${lv.premiumPrice || 0}"></div>` : ''}
         ${stt.type === 'Main' ? _unlockInfo(i + 1) : ''}
         ${_economyRows(stt, i)}
@@ -24748,9 +24820,22 @@ const SttDB = (() => {
       } else if (el.dataset.f === 'premiumPrice') {
         el.addEventListener('input', () => { lv.premiumPrice = Math.min(M.MAX_PREMIUM, _wholeAmount(el.value)); _autoSave(); });
         el.addEventListener('blur', () => { el.value = lv.premiumPrice; });
-      } else if (el.dataset.f === 'special') {
-        el.addEventListener('input', () => { lv.special = el.value.trim(); _autoSave(); });
       }
+    });
+    // Special: chips of Level Up Quest ids; the pick list holds only the quests this kind of Settlement may use (Category).
+    const dl = document.getElementById('stt-quest-list') || document.body.appendChild(Object.assign(document.createElement('datalist'), { id: 'stt-quest-list' }));
+    const allowed = (typeof QuestsDB !== 'undefined' ? QuestsDB.getAll() : []).filter(q => q.id && QuestsModel.availableFor(q, stt.type)).map(q => q.id);
+    dl.innerHTML = allowed.map(id => `<option value="${_esc(id)}">`).join('');
+    right.querySelectorAll('[data-tags-field="special"]').forEach(box => {
+      const lv = stt.levels[+box.dataset.lv];
+      if (!lv) return;
+      bindTagField(box, {
+        values: () => lv.special,
+        validateAgainst: () => new Set(allowed),
+        pickFrom: { datalistId: 'stt-quest-list', modal: { title: 'Pick Level Up Quests', groups: () => allowed } },
+        trim: true,
+        onChange: vals => { lv.special = vals; _autoSave(); _renderRecord(stt); },
+      });
     });
     right.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => {
       const lv = stt.levels[+btn.dataset.lv];
@@ -26172,6 +26257,15 @@ const ActionsDB = (() => {
   function triggerLoad() { document.getElementById('act-file-input')?.click(); }
 
   function getAll() { return _data.actions; }
+  // Sets the localization key of an Action (field textId or idDescription), only while it is empty. Used by Localization Keys > Fill empty textId.
+  function setTextField(id, field, key) {
+    if (field !== 'textId' && field !== 'idDescription') return false;
+    const rec = _data.actions.find(a => a.id === id);
+    if (!rec || String(rec[field] || '').trim()) return false;
+    rec[field] = key;
+    _autoSave();
+    return true;
+  }
   function getJson() { return JSON.stringify(_data, null, 2); }
 
   // Read-only list for Hex/Buildings editors' Source field (D-47): every action id whose
@@ -26265,10 +26359,283 @@ const ActionsDB = (() => {
     });
   }
 
-  return { init, add, deleteSelected, load, mergeFromServer, rebaseTo, save, triggerLoad, getAll, getJson, actionsTargeting, pickSprite };
+  return { init, add, deleteSelected, load, mergeFromServer, rebaseTo, save, triggerLoad, getAll, setTextField, getJson, actionsTargeting, pickSprite };
 })();
 
 window.ActionsDB = ActionsDB;
+// ── Level Up Quests DB (upgrade_quests.json, Common; ClickUp 1an60e01vt5, decisions D-67..D-72) ──
+// What the player must do before a Settlement (or the Main city) can level up. The record rules live in quests-model.js (pure, unit
+// tested); this module is the editor: list, Main Info Block, Condition Info Block, autosave, merge with the server, file load/save.
+const QuestsDB = (() => {
+  const LS_KEY = 'questsdb_autosave';
+  const SYNC_KIND = 'quests', SYNC_PKG = 'common';
+  let _data = { version: 1, quests: [] };
+  let _sel = null;                       // the selected quest object
+  const _filter = { search: '', type: '', logic: '', category: '' };
+  let _tagHandles = [];
+  let _refs = { ids: [], types: [] };
+
+  const _esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const _el = id => document.getElementById(id);
+
+  function _autoSave() {
+    return StorageGuard.setItem(LS_KEY, JSON.stringify(_data), 'Level Up Quests autosave');
+  }
+
+  function _collectRefs() {
+    const hexes = typeof HexDB !== 'undefined' ? HexDB.getAll() : [];
+    const blds = typeof BldDB !== 'undefined' ? BldDB.getAll() : [];
+    _refs = {
+      ids: [...new Set([...hexes.map(h => h.id), ...blds.map(b => b.id)].filter(Boolean))],
+      types: [...new Set([...hexes.map(h => h.type), ...blds.map(b => b.type)].filter(Boolean))],
+    };
+  }
+
+  function _keyIds() { return typeof LocalizationKeys !== 'undefined' ? LocalizationKeys.getKeys() : null; }
+  function _problemsOf(q) {
+    const i = _data.quests.indexOf(q);
+    return QuestsModel.problems(_data.quests, _keyIds()).filter(p => p.index === i);
+  }
+
+  function _filtered() {
+    const s = _filter.search.toLowerCase();
+    return _data.quests.filter(q => (!s || q.id.toLowerCase().includes(s)) && (!_filter.type || q.type === _filter.type) &&
+      (!_filter.logic || q.logic === _filter.logic) && (!_filter.category || q.category === _filter.category))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  function _buildList() {
+    const list = _el('luq-list');
+    if (!list) return;
+    const shown = _filtered();
+    list.innerHTML = shown.map(q => {
+      const bad = _problemsOf(q).some(p => !p.warn);
+      return `<div class="hexdb-list-row${q === _sel ? ' selected' : ''}" data-luq-id="${_esc(q.id)}">` +
+        `<span class="luq-type" title="${_esc(q.type)}">${q.type === 'Local' ? '◎' : '🌐'}</span> ` +
+        `<span class="hexdb-list-id">${_esc(q.id) || '<i>(no id)</i>'}</span>${bad ? ' <span title="Has a problem" style="color:#f38ba8">⚠</span>' : ''}</div>`;
+    }).join('');
+    list.querySelectorAll('[data-luq-id]').forEach((row, i) => row.addEventListener('click', () => select(shown[i])));
+    const cnt = _el('luq-count');
+    if (cnt) cnt.textContent = `${shown.length} shown / ${_data.quests.length}`;
+  }
+
+  function _tags(field, title) { return `<div class="hexdb-tags" data-tags-field="${field}" title="${_esc(title)}"></div>`; }
+
+  function _optionsHTML(values, current) {
+    return values.map(v => `<option value="${_esc(v)}"${v === current ? ' selected' : ''}>${_esc(v)}</option>`).join('');
+  }
+
+  function _usedText(q) {
+    const where = QuestsModel.usedBy(typeof SttDB !== 'undefined' ? SttDB.getAll() : [], q.id);
+    return where.length ? where.map(w => `${w.settlement} level ${w.level}`).join(', ') : 'not used yet';
+  }
+
+  function _conditionHTML(q) {
+    if (q.logic !== 'Maps') {
+      return `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#888;font-size:12px">Conditions of the ${_esc(q.logic)} logic are not described yet.</span></div>`;
+    }
+    const tiles = `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Available Tiles</span>
+      <div style="flex:1">${_tags('availableTiles', 'Hex / building ids and/or types that count towards the quest.')}</div></div>`;
+    const negative = `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Negative Quest Conditions</span>
+      <div style="flex:1">${_tags('negativeConditions', 'Hex / building ids that must NOT be in the checked area. Empty = none.')}</div></div>`;
+    if (q.type === 'Local') {
+      return `<div class="hexdb-row"><span class="hexdb-label">Count</span>
+        <input class="hexdb-input" id="luq-f-count" type="number" step="1" min="1" value="${q.count}" style="width:110px"
+          title="How many of the tiles / buildings must be in the radius. Completed when the number found is at least Count."></div>
+        <div class="hexdb-row"><span class="hexdb-label">Radius</span>
+          <input class="hexdb-input" id="luq-f-radius" type="number" step="1" min="1" value="${q.radius}" style="width:110px"
+            title="Around the Settlement the quest is checked for. Default 1."></div>${tiles}${negative}`;
+    }
+    const countOrPercent = q.isPercent
+      ? `<div class="hexdb-row"><span class="hexdb-label">Percent</span>
+          <input class="hexdb-input" id="luq-f-percent" type="number" step="0.01" min="0" max="1" value="${q.percent}" style="width:110px"
+            title="Share 0..1 of the REVEALED tiles of this kind (D-71)."></div>`
+      : `<div class="hexdb-row"><span class="hexdb-label">Count</span>
+          <input class="hexdb-input" id="luq-f-count" type="number" step="1" min="1" value="${q.count}" style="width:110px"
+            title="How many of the tiles / buildings must be on the revealed map."></div>`;
+    return `<div class="hexdb-row"><span class="hexdb-label">Is Percent</span>
+        <input type="checkbox" id="luq-f-isPercent"${q.isPercent ? ' checked' : ''} title="Off: Count is available. On: Percent is available."></div>
+      ${countOrPercent}
+      <div class="hexdb-row"><span class="hexdb-label">Radius</span>
+        <input class="hexdb-input" value="Max" disabled style="width:110px" title="A Global quest always looks at the whole revealed map."></div>${tiles}${negative}`;
+  }
+
+  function _renderRecord(q) {
+    const right = _el('luq-right');
+    if (!right) return;
+    if (!q) { right.innerHTML = _emptyRight(); return; }
+    const probs = _problemsOf(q);
+    const probHTML = probs.map(p => `<div class="luq-problem" style="color:${p.warn ? '#f9a825' : '#f38ba8'};font-size:12px">${p.warn ? '⚠' : '✖'} ${_esc(p.msg)}</div>`).join('');
+    right.innerHTML = `
+      <div class="hexdb-section"><div class="hexdb-section-hdr" data-sec="luq-main">▼ MAIN INFO</div>
+        <div class="hexdb-section-body" data-sec="luq-main">
+          <div class="hexdb-row"><span class="hexdb-label">ID</span>
+            <input class="hexdb-input" id="luq-f-id" value="${_esc(q.id)}" style="flex:1;min-width:0"></div>
+          <div class="hexdb-row"><span class="hexdb-label"></span><div id="luq-problems">${probHTML}</div></div>
+          <div class="hexdb-row"><span class="hexdb-label">ID_Description</span>
+            <input class="hexdb-input" id="luq-f-idDescription" value="${_esc(q.idDescription)}" list="loc-keys-datalist" style="flex:1;min-width:0"
+              placeholder="Keys id of the text the player sees" title="The text shown in the Settlement Upgrade window; the key comes from Keys (D-72)."></div>
+          <div class="hexdb-row"><span class="hexdb-label">Type</span>
+            <select class="hexdb-select" id="luq-f-type">${_optionsHTML(QuestsModel.TYPES, q.type)}</select></div>
+          <div class="hexdb-row"><span class="hexdb-label">Logic</span>
+            <select class="hexdb-select" id="luq-f-logic">${_optionsHTML(QuestsModel.LOGICS[q.type], q.logic)}</select></div>
+          <div class="hexdb-row"><span class="hexdb-label">Category</span>
+            <select class="hexdb-select" id="luq-f-category" title="Who can pick this quest in Settlements → Levels → Special.">${_optionsHTML(QuestsModel.CATEGORIES, q.category)}</select></div>
+          <div class="hexdb-row"><span class="hexdb-label">Sprite Name</span>
+            <input class="hexdb-input" id="luq-f-spriteName" value="${_esc(q.spriteName)}" placeholder="icon file name (PNG), should match the ID" style="flex:1;min-width:0"></div>
+          <div class="hexdb-row"><span class="hexdb-label">Available for</span><span id="luq-used" style="font-size:12px;color:#aaa">${_esc(_usedText(q))}</span></div>
+        </div></div>
+      <div class="hexdb-section"><div class="hexdb-section-hdr" data-sec="luq-cond">▼ CONDITIONS</div>
+        <div class="hexdb-section-body" id="luq-cond" data-sec="luq-cond">${_conditionHTML(q)}</div></div>`;
+    _wireRecord(q);
+  }
+
+  function _emptyRight() {
+    return `<div class="hexdb-empty"><div>No quests yet</div><div>or use <button class="hexdb-empty-btn" onclick="QuestsDB.add()">+ Add Level Up Quest</button></div></div>`;
+  }
+
+  function _replace(q, patch) {
+    // normalize rebuilds the record by Type / Logic (a Global quest has no radius ...): keep the object identity so _sel still points at it
+    const next = QuestsModel.normalize({ ...q, ...patch });
+    for (const k of Object.keys(q)) delete q[k];
+    Object.assign(q, next);
+  }
+
+  function _wireRecord(q) {
+    const right = _el('luq-right');
+    right.querySelectorAll('.hexdb-section-hdr').forEach(h => h.addEventListener('click', () => {
+      h.parentElement.classList.toggle('collapsed');
+      h.textContent = (h.parentElement.classList.contains('collapsed') ? '▶ ' : '▼ ') + h.textContent.slice(2);
+    }));
+    const refresh = (rebuild) => { _autoSave(); if (rebuild) _renderRecord(q); else _updateProblems(q); _buildList(); };
+    const bind = (id, fn) => { const e = _el(id); if (e) { e.addEventListener('change', fn); } return e; };
+    const idEl = _el('luq-f-id');
+    idEl.addEventListener('input', () => { q.id = idEl.value; refresh(false); });
+    idEl.addEventListener('change', () => { q.id = idEl.value.trim(); idEl.value = q.id; refresh(false); });
+    const desc = _el('luq-f-idDescription');
+    desc.addEventListener('input', () => { q.idDescription = desc.value.trim(); refresh(false); });
+    bind('luq-f-type', e => { _replace(q, { type: e.target.value }); refresh(true); });
+    bind('luq-f-logic', e => { _replace(q, { logic: e.target.value }); refresh(true); });
+    bind('luq-f-category', e => { q.category = e.target.value; refresh(false); });
+    bind('luq-f-spriteName', e => { q.spriteName = e.target.value.trim(); refresh(false); });
+    for (const f of ['count', 'radius', 'percent']) {
+      bind('luq-f-' + f, e => { _replace(q, { [f]: f === 'percent' ? parseFloat(e.target.value) : e.target.value }); refresh(true); });
+    }
+    bind('luq-f-isPercent', e => { _replace(q, { isPercent: e.target.checked }); refresh(true); });
+    _tagHandles.forEach(h => h.destroy());
+    _tagHandles = ['availableTiles', 'negativeConditions'].map(field => {
+      const el = right.querySelector(`[data-tags-field="${field}"]`);
+      if (!el) return null;
+      return bindTagField(el, {
+        trim: true,
+        values: () => Array.isArray(q[field]) ? q[field] : [],
+        onChange: next => { q[field] = next; _autoSave(); _renderRecord(q); },
+        validateAgainst: () => new Set(field === 'availableTiles' ? [..._refs.ids, ..._refs.types] : _refs.ids),
+        pickFrom: field === 'availableTiles'
+          ? { datalistId: 'luq-id-list', modal: { title: 'Pick tile / building ids and types', groups: () => [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
+          : { datalistId: 'luq-id-list', modal: { title: 'Pick tile / building ids', groups: () => _refs.ids } },
+      });
+    }).filter(Boolean);
+    const dl = _el('luq-id-list');
+    if (dl) dl.innerHTML = [..._refs.types, ..._refs.ids].map(v => `<option value="${_esc(v)}">`).join('');
+  }
+
+  function _updateProblems(q) {
+    const box = _el('luq-problems');
+    if (box) box.innerHTML = _problemsOf(q).map(p => `<div class="luq-problem" style="color:${p.warn ? '#f9a825' : '#f38ba8'};font-size:12px">${p.warn ? '⚠' : '✖'} ${_esc(p.msg)}</div>`).join('');
+  }
+
+  function select(q) { _sel = q || null; _buildList(); _renderRecord(_sel); }
+
+  function add() {
+    let n = _data.quests.length + 1;
+    while (_data.quests.some(q => q.id.toLowerCase() === ('NewQuest_' + n).toLowerCase())) n++;
+    const q = QuestsModel.blank(n);
+    _data.quests.push(q);
+    _autoSave();
+    select(q);
+    _el('luq-f-id')?.select();
+  }
+
+  function deleteSelected() {
+    if (!_sel) return UI.toast('Select a quest to delete');
+    const where = QuestsModel.usedBy(typeof SttDB !== 'undefined' ? SttDB.getAll() : [], _sel.id);
+    const msg = `Delete quest "${_sel.id}"?` + (where.length ? `\n\nIt is used in Special of: ${where.map(w => `${w.settlement} level ${w.level}`).join(', ')}. Those levels would name a quest that does not exist.` : '');
+    if (!confirm(msg)) return;
+    _data.quests = _data.quests.filter(q => q !== _sel);
+    _autoSave();
+    select(null);
+  }
+
+  // ── Data: file, server, publish ───────────────────────────
+  function getAll() { return _data.quests; }
+  function getJson() { return JSON.stringify(QuestsModel.toFile(_data.quests), null, 2); }
+
+  function load(text) {
+    try {
+      const quests = QuestsModel.fromFile(JSON.parse(text));
+      _data = { version: 1, quests };
+      SyncMerge.clearBase(SYNC_KIND);        // a wholesale replace: the old merge base no longer describes the local copy
+      _autoSave();
+      select(null);
+      UI.toast(`Loaded ${quests.length} quest(s)`);
+    } catch (e) { UI.toast('Error loading Level Up Quests DB: ' + e.message); }
+  }
+
+  function _syncBase() { const b = SyncMerge.loadBase(SYNC_KIND)[SYNC_PKG]; return Array.isArray(b) ? b : null; }
+  function _serverQuests(data) { return QuestsModel.fromFile(data); }
+
+  // The published file is MERGED into the local list (like Actions): a quest edited, added or deleted here is kept; one never touched takes the server's.
+  function mergeFromServer(data) {
+    const incoming = _serverQuests(data);
+    const res = SyncMerge.merge3(_data.quests, incoming, _syncBase());
+    _data = { version: 1, quests: res.merged.map(QuestsModel.normalize) };
+    if (_autoSave()) SyncMerge.saveBase(SYNC_KIND, SYNC_PKG, incoming);
+    if (_sel) _sel = _data.quests.find(q => q.id === _sel.id) || null;
+    _buildList();
+    _renderRecord(_sel);
+    if (res.kept) UI.toast(`Level Up Quests: kept ${res.kept} local edit(s) not yet published`, { ms: 6000 });
+    return { conflicts: res.conflicts, fromServer: res.fromServer, kept: res.kept, dropped: res.dropped };
+  }
+  function rebaseTo(data) { return SyncMerge.saveBase(SYNC_KIND, SYNC_PKG, _serverQuests(data)); }
+
+  function save() {
+    const blob = new Blob([getJson()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'upgrade_quests.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+    UI.toast('Saved upgrade_quests.json');
+  }
+  function triggerLoad() { _el('luq-file-input')?.click(); }
+
+  function init() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (parsed && Array.isArray(parsed.quests)) _data = { version: 1, quests: parsed.quests.map(QuestsModel.normalize) };
+    } catch (e) { /* a corrupt autosave starts an empty list */ }
+    _collectRefs();
+    _el('luq-search')?.addEventListener('input', e => { _filter.search = e.target.value; _buildList(); });
+    for (const [id, key] of [['luq-filter-type', 'type'], ['luq-filter-logic', 'logic'], ['luq-filter-category', 'category']]) {
+      _el(id)?.addEventListener('change', e => { _filter[key] = e.target.value; _buildList(); });
+    }
+    _el('luq-file-input')?.addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => load(r.result); r.readAsText(f); e.target.value = '';
+    });
+    _buildList();
+    _renderRecord(null);
+  }
+
+  // The tab was opened: the Hex / Building ids may have changed since startup.
+  function onShow() { _collectRefs(); _buildList(); _renderRecord(_sel); }
+
+  return { init, onShow, add, deleteSelected, select, getAll, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
+})();
+
+window.QuestsDB = QuestsDB;
+
 // ── Dev / QA utilities ─────────────────────────────────────
 const Dev = (() => {
   const CAT_ORDER = {
@@ -27230,6 +27597,7 @@ window.addEventListener('load', async () => {
   SttDB.init();
   UpgDB.init();
   ActionsDB.init();
+  QuestsDB.init();
   SettlementSpritesDB.init();
   // Background sync with gh-pages. The localStorage copy is loaded first (instant); the server
   // version is MERGED into it: local edits are kept, untouched entries take server updates.
@@ -27252,6 +27620,7 @@ window.addEventListener('load', async () => {
     try { await GitHubSync.loadCommonSettingsFromServer(); } catch(e) { console.warn('[init] common_settings.json fetch failed:', e.message); }
     try { await GitHubSync.loadActionsDbFromServer();  } catch(e) { console.warn('[init] actions.json fetch failed:', e.message); }
     try { await GitHubSync.loadSettlementsFromServer(); } catch(e) { console.warn('[init] settlements.json fetch failed:', e.message); }
+    try { await GitHubSync.loadQuestsFromServer(); } catch(e) { console.warn('[init] upgrade_quests.json fetch failed:', e.message); }
     // Load building sprites into Terrain so tiles migrated from HexDB render on canvas
     // Bridge: sprites/hex/  Road: sprites/terrain/roads/  all others: sprites/buildings/
     const _allBlds = BldDB.getAll();

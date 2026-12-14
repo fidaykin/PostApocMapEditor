@@ -1,0 +1,164 @@
+import { test, expect, Page } from '@playwright/test';
+import { openEditor, reloadEditor, FakeGitHub, quiesceAfterDialog } from './helpers';
+
+// Level Up Quests editor (ClickUp 1an60e01vt5, D-67..D-72): list, Main Info, Conditions (Local / Global · Maps), file, merge with the
+// server, Publish Common Data. The record rules themselves are unit tested in quests-model.spec.ts.
+
+const rec = (id: string, extra: Record<string, unknown> = {}) => ({
+  id, idDescription: 'quest_' + id.toLowerCase(), type: 'Local', logic: 'Maps', category: 'Universal', spriteName: '',
+  count: 5, radius: 2, availableTiles: ['Forests'], negativeConditions: [], ...extra,
+});
+const file = (...quests: any[]) => ({ version: 1, quests });
+const all = (page: Page) => page.evaluate(() => QuestsDB.getAll());
+
+async function open(page: Page, gh?: FakeGitHub) {
+  await openEditor(page, gh ? { gh, pat: true } : {});
+  await page.evaluate(() => App.setMode('luq'));
+}
+async function loadAndSelect(page: Page, ...quests: any[]) {
+  await page.evaluate((f) => QuestsDB.load(JSON.stringify(f)), file(...quests));
+  await page.locator('#luq-list .hexdb-list-row', { hasText: quests[0].id }).first().click();
+}
+
+test.describe('Level Up Quests editor', () => {
+  test('the tab is in the MORE menu and opens an empty list', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#tab-luq')).toHaveText('LEVEL UP QUESTS');
+    await expect(page.locator('#luq-main')).toBeVisible();
+    await expect(page.locator('#luq-count')).toHaveText('0 shown / 0');
+  });
+
+  test('+ Add Quest makes NewQuest_N: Local, Maps, Count 1, Radius 1', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { QuestsDB.add(); QuestsDB.add(); });
+    expect((await all(page)).map((q: any) => q.id)).toEqual(['NewQuest_1', 'NewQuest_2']);
+    expect((await all(page))[1]).toMatchObject({ type: 'Local', logic: 'Maps', category: 'Universal', count: 1, radius: 1 });
+    await expect(page.locator('#luq-f-id')).toHaveValue('NewQuest_2');
+  });
+
+  test('Local shows Count and Radius; Global shows Is Percent and a locked Max radius', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_1'));
+    await expect(page.locator('#luq-f-count')).toHaveValue('5');
+    await expect(page.locator('#luq-f-radius')).toHaveValue('2');
+    await page.selectOption('#luq-f-type', 'Global');
+    await expect(page.locator('#luq-f-isPercent')).toBeVisible();
+    await expect(page.locator('#luq-f-radius')).toHaveCount(0);
+    await expect(page.locator('#luq-cond input[disabled]')).toHaveValue('Max');
+    await page.locator('#luq-f-isPercent').check();
+    await expect(page.locator('#luq-f-percent')).toBeVisible();
+    await expect(page.locator('#luq-f-count')).toHaveCount(0);
+    expect((await all(page))[0]).toMatchObject({ type: 'Global', isPercent: true, percent: 1 });
+  });
+
+  test('Count and Radius clean what is typed: whole numbers, empty becomes 1', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_1'));
+    await page.fill('#luq-f-count', '25.7');
+    await page.locator('#luq-f-count').blur();
+    await page.fill('#luq-f-radius', '');
+    await page.locator('#luq-f-radius').blur();
+    expect((await all(page))[0]).toMatchObject({ count: 26, radius: 1 });
+  });
+
+  test('the Logic list follows the Type; a logic without condition fields says so', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_1', { type: 'Global' }));
+    await expect(page.locator('#luq-f-logic option')).toHaveText(['Maps', 'Income', 'Resource Store', 'Upgrades', 'Other']);
+    await page.selectOption('#luq-f-logic', 'Income');
+    await expect(page.locator('body')).toContainText('not described yet');
+    expect((await all(page))[0].logic).toBe('Income');
+  });
+
+  test('a duplicate id and a missing key are flagged next to the ID', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_1'), rec('Q_2', { idDescription: '' }));
+    await page.locator('#luq-list .hexdb-list-row', { hasText: 'Q_2' }).click();
+    await expect(page.locator('#luq-problems')).toContainText('ID_Description is empty');
+    await page.fill('#luq-f-id', 'q_1');
+    await expect(page.locator('#luq-problems')).toContainText('already used');
+  });
+
+  test('Delete warns where the quest is used in Special', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_1'));
+    await page.evaluate(() => {
+      SttDB.load(JSON.stringify({ version: 1, settlements: [{ id: 'M1', type: 'Main', package: 'postapoc', startLevel: 1, maxLevel: 2,
+        levels: [{ level: 1, price: [{ type: 'Gold', amount: 1 }], special: 'Q_1' }, { level: 2, price: [] }] }] }));
+      (window as any).__confirmMsg = '';
+      window.confirm = (m?: string) => { (window as any).__confirmMsg = m; return false; };
+    });
+    await page.evaluate(() => QuestsDB.deleteSelected());
+    expect(await page.evaluate(() => (window as any).__confirmMsg)).toContain('M1 level 1');
+    expect((await all(page)).length).toBe(1);
+  });
+
+  test('the list filters by Type, Logic and Category and by id', async ({ page }) => {
+    await open(page);
+    await page.evaluate((f) => QuestsDB.load(JSON.stringify(f)), file(rec('A_Local'), rec('B_Global', { type: 'Global', category: 'Main' }), rec('C_Global', { type: 'Global', logic: 'Income' })));
+    await expect(page.locator('#luq-count')).toHaveText('3 shown / 3');
+    await page.selectOption('#luq-filter-type', 'Global');
+    await expect(page.locator('#luq-count')).toHaveText('2 shown / 3');
+    await page.selectOption('#luq-filter-logic', 'Maps');
+    await expect(page.locator('#luq-count')).toHaveText('1 shown / 3');
+    await page.selectOption('#luq-filter-type', '');
+    await page.selectOption('#luq-filter-logic', '');
+    await page.selectOption('#luq-filter-category', 'Main');
+    await expect(page.locator('#luq-list .hexdb-list-row')).toHaveText([/B_Global/]);
+    await page.selectOption('#luq-filter-category', '');
+    await page.fill('#luq-search', 'a_loc');
+    await expect(page.locator('#luq-list .hexdb-list-row')).toHaveText([/A_Local/]);
+  });
+
+  test('the list survives a reload (autosave)', async ({ page }) => {
+    await open(page);
+    await page.evaluate((f) => QuestsDB.load(JSON.stringify(f)), file(rec('Q_1')));
+    await reloadEditor(page);
+    expect((await all(page)).map((q: any) => q.id)).toEqual(['Q_1']);
+  });
+});
+
+test.describe('Level Up Quests: server', () => {
+  test('the published file is merged in and a local edit is kept', async ({ page }) => {
+    await open(page);
+    await page.evaluate((f) => QuestsDB.load(JSON.stringify(f)), file(rec('Q_1'), rec('Q_2')));
+    await page.evaluate((f) => QuestsDB.rebaseTo(f), file(rec('Q_1'), rec('Q_2')));
+    await page.evaluate(() => { QuestsDB.getAll()[0].count = 9; });   // a local edit of Q_1
+    const r = await page.evaluate((f) => QuestsDB.mergeFromServer(f), file(rec('Q_1', { count: 7 }), rec('Q_2', { count: 3 }), rec('Q_3')));
+    expect(r).toMatchObject({ kept: 1, fromServer: 2 });
+    const byId = Object.fromEntries((await all(page)).map((q: any) => [q.id, q]));
+    expect(byId.Q_1.count).toBe(9);      // kept
+    expect(byId.Q_2.count).toBe(3);      // untouched here: the server's
+    expect(byId.Q_3).toBeTruthy();       // new on the server
+  });
+
+  test('Publish Common Data writes upgrade_quests.json once there is a quest, and a later server change is merged on reload', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate((f) => QuestsDB.load(JSON.stringify(f)), file(rec('Q_1')));
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await expect.poll(() => gh.putPaths()).toContain('upgrade_quests.json');
+    await quiesceAfterDialog(page);
+    expect(gh.json('upgrade_quests.json')).toMatchObject({ version: 1, quests: [{ id: 'Q_1', count: 5 }] });
+    gh.setJson('upgrade_quests.json', file(rec('Q_1', { count: 8 })));
+    await reloadEditor(page);
+    await expect.poll(async () => (await all(page))[0]?.count).toBe(8);   // someone else's later change is applied
+  });
+
+  test('with no quest the Publish Common Data dialog does not offer upgrade_quests.json', async ({ page }) => {
+    const gh = new FakeGitHub();
+    await open(page, gh);
+    await page.evaluate(() => { void GitHubSync.publishCommon(); });
+    await expect(page.locator('body')).not.toContainText('upgrade_quests.json: changed');
+  });
+
+  test('Save writes upgrade_quests.json (a file round trip)', async ({ page }) => {
+    await open(page);
+    await page.evaluate((f) => QuestsDB.load(JSON.stringify(f)), file(rec('Q_1', { type: 'Global', count: 3 })));
+    const text = await page.evaluate(() => QuestsDB.getJson());
+    await page.evaluate((t) => QuestsDB.load(t), text);
+    expect((await all(page))[0]).toMatchObject({ id: 'Q_1', type: 'Global', count: 3 });
+    expect((await all(page))[0].radius).toBeUndefined();
+  });
+});

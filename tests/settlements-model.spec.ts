@@ -9,7 +9,7 @@ test.describe('blank records', () => {
     const s = M.blankSettlement('Settlement');
     expect(s).toMatchObject({ id: '', type: 'Settlement', package: 'postapoc', startLevel: 1, maxLevel: 1, filterCategory: 'FilterSettlement' });
     expect(s.levels).toHaveLength(1);
-    expect(s.levels[0]).toMatchObject({ level: 1, price: [{ type: 'Gold', amount: 1000 }], changeFootprint: false, occupiedOffsets: [], changeType: '', special: '' });
+    expect(s.levels[0]).toMatchObject({ level: 1, price: [{ type: 'Gold', amount: 1000 }], changeFootprint: false, occupiedOffsets: [], changeType: '', special: [] });
   });
 
   test('the filter follows the type', () => {
@@ -62,7 +62,7 @@ test.describe('normalize', () => {
   test('keeps only known fields, clamps numbers, drops empty resources and repeated ones', () => {
     const n = M.normalize({
       id: ' Town ', textId: ' k ', type: 'Nonsense', startLevel: -3, maxLevel: 2.4, spriteName: 'old', buildCostGold: 5,
-      levels: [{ level: 9, price: [{ type: 'Gold', amount: -5 }, { type: 'Gold', amount: 9 }, { type: 'Stone', amount: 2.7 }], occupiedOffsets: ['N', 'X', 'N'], changeFootprint: 1, changeType: 'MegaCity', special: ' q1 ' }],
+      levels: [{ level: 9, price: [{ type: 'Gold', amount: -5 }, { type: 'Gold', amount: 9 }, { type: 'Stone', amount: 2.7 }], occupiedOffsets: ['N', 'X', 'N'], changeFootprint: 1, changeType: 'MegaCity', special: [' q1 ', 'Q1', ''] }],
     });
     expect(n.id).toBe('Town');
     expect(n.textId).toBe('k');
@@ -83,14 +83,20 @@ test.describe('normalize', () => {
     expect(n.levels[1]).toMatchObject({ changeFootprint: true, occupiedOffsets: ['S'], changeType: 'MegaCity' });
   });
 
-  test('Change Type needs Change Footprint, and only a Settlement can change type; Special is for Main only', () => {
+  test('Change Type needs Change Footprint, and only a Settlement can change type; Special is for Main and Settlement', () => {
     const a = M.normalize({ id: 'A', type: 'Settlement', maxLevel: 2, levels: [{}, { changeFootprint: false, changeType: 'MegaCity', special: 'q' }] });
     expect(a.levels[1].changeType).toBe('');
-    expect(a.levels[1].special).toBe('');
+    expect(a.levels[1].special).toEqual(['q']);
     const b = M.normalize({ id: 'B', type: 'MegaCity', maxLevel: 2, levels: [{}, { changeFootprint: true, changeType: 'Settlement' }] });
     expect(b.levels[1].changeType).toBe('');
     const c = M.normalize({ id: 'C', type: 'Main', maxLevel: 2, levels: [{}, { special: 'q7' }] });
-    expect(c.levels[1].special).toBe('q7');
+    expect(c.levels[1].special).toEqual(['q7']);   // an old single string becomes a one-item list
+    const d = M.normalize({ id: 'D', type: 'Settlement', maxLevel: 2, levels: [{}, { special: ['a', 'A', ' b '], premiumPrice: 30 }] });
+    expect(d.levels[1].special).toEqual(['a', 'b']);   // Settlement keeps quests and the skip price
+    expect(d.levels[1].premiumPrice).toBe(30);
+    const e = M.normalize({ id: 'E', type: 'MegaCity', maxLevel: 2, levels: [{}, { special: ['a'], premiumPrice: 30 }] });
+    expect(e.levels[1].special).toEqual([]);
+    expect(e.levels[1].premiumPrice).toBe(0);
   });
 
   test('a level without changeFootprint stores no offsets', () => {
