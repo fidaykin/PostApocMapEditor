@@ -2,15 +2,17 @@
   "version": 1,
   "quests": [
     {
-      "id": "NewQuest_1",
-      "idDescription": "some_quest1_id",
+      "id": "SettlementsQuest_1",
+      "idDescription": "plain_1_key",
       "type": "Local",
       "logic": "Maps",
-      "category": "Main",
+      "category": "Universal",
       "spriteName": "",
-      "availableTiles": [],
+      "availableTiles": [
+        "Plains"
+      ],
       "negativeConditions": [],
-      "count": 1,
+      "count": 4,
       "radius": 1
     },
     {
@@ -39,6 +41,20 @@
       ],
       "negativeConditions": [],
       "count": 5,
+      "radius": 2
+    },
+    {
+      "id": "SettlementsQuest_2",
+      "idDescription": "",
+      "type": "Local",
+      "logic": "Maps",
+      "category": "Universal",
+      "spriteName": "",
+      "availableTiles": [
+        "Forests"
+      ],
+      "negativeConditions": [],
+      "count": 6,
       "radius": 2
     }
   ]
