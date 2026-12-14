@@ -160,6 +160,40 @@
       "minLevel": 0,
       "probability": 1,
       "time": 0
+    },
+    {
+      "id": "NewAction_7",
+      "textId": "btn_yes",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "Destroy",
+      "spriteName": "",
+      "availableTiles": [
+        "Hills/Mountains"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10
+        },
+        {
+          "type": "Food",
+          "amount": 5
+        },
+        {
+          "type": "Lumber",
+          "amount": 500
+        }
+      ],
+      "premiumPrice": 19,
+      "forcedTransformToMode": "Parents",
+      "forcedTransformTo": "",
+      "radius": 0,
+      "radiusMax": true,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
