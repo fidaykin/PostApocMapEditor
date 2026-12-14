@@ -92,7 +92,7 @@ The agents (and CI) never deploy production. The maintainer runs `bash deploy.sh
 
 | Needed by | Files |
 |---|---|
-| Page and scripts (load order) | `MapEditorPro.html`, `hex-utils.js?v=2`, `gen-utils.js?v=5`, `map-format.js?v=2`, `map-convert.js?v=1`, `loc-records.js?v=2`, `settlements-model.js?v=4`, `quests-model.js?v=1`, `brush.js?v=1`, `pattern-brush.js?v=1`, `zone-painter.js?v=21`, `map-jobs.js?v=6` |
+| Page and scripts (load order) | `MapEditorPro.html`, `hex-utils.js?v=2`, `gen-utils.js?v=5`, `map-format.js?v=2`, `map-convert.js?v=1`, `loc-records.js?v=2`, `settlements-model.js?v=5`, `quests-model.js?v=1`, `brush.js?v=1`, `pattern-brush.js?v=1`, `zone-painter.js?v=21`, `map-jobs.js?v=6` |
 | Web Worker | `map-worker.js?v=6` (created by `new Worker('map-worker.js?v=6')`; it runs `importScripts('map-jobs.js?v=6')`, so `map-jobs.js` must sit next to it) |
 | Help menu | `docs/guides/editor-guide.en.html`, `docs/guides/editor-guide.uk.html` |
 | Sprites and content | `sprites/`, `packages/` (`registry.json`, `packages/postapoc/` with `hex_database.json`, `building_database.json`, `package.json`, `sprites/`), `hex_database.json`, `building_database.json`, `upgrade_database.json`, `localization.json` |

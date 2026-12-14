@@ -139,14 +139,36 @@ test.describe('Settlements editor: footprint, type change, special', () => {
     expect((await cur(page, 'S1')).levels[1].changeType).toBe('');
   });
 
-  test('Special (reserved quest id) exists for the Main Settlement only', async ({ page }) => {
+  test('Special holds Level Up Quest ids for Main and Settlement; only quests of the right Category are offered; MegaCity has none', async ({ page }) => {
     await open(page);
+    await page.evaluate(() => QuestsDB.load(JSON.stringify({ version: 1, quests: [
+      { id: 'Q_All', idDescription: 'a', type: 'Local', logic: 'Maps', category: 'Universal' },
+      { id: 'Q_Main', idDescription: 'b', type: 'Local', logic: 'Maps', category: 'Main' },
+      { id: 'Q_Stt', idDescription: 'c', type: 'Local', logic: 'Maps', category: 'Settlements' },
+      { id: 'Q_Mega', idDescription: 'd', type: 'Local', logic: 'Maps', category: 'Mega' }] })));
     await loadAndSelect(page, rec('M1', 'Main', { maxLevel: 2, levels: [{ price: [] }, { price: [] }] }));
-    await page.locator('input[data-f="special"][data-lv="1"]').fill('quest_7');
-    expect((await cur(page, 'M1')).levels[1].special).toBe('quest_7');
+    const offered = () => page.evaluate(() => [...document.querySelectorAll('#stt-quest-list option')].map(o => (o as HTMLOptionElement).value));
+    expect(await offered()).toEqual(['Q_All', 'Q_Main']);
+    const input = page.locator('[data-tags-field="special"][data-lv="1"] input.hexdb-tag-input');
+    await input.fill('Q_Main'); await input.press('Enter');
+    await page.locator('[data-tags-field="special"][data-lv="1"] input.hexdb-tag-input').fill('Q_All');
+    await page.locator('[data-tags-field="special"][data-lv="1"] input.hexdb-tag-input').press('Enter');
+    expect((await cur(page, 'M1')).levels[1].special).toEqual(['Q_Main', 'Q_All']);
     await page.locator('#stt-f-type').selectOption('Settlement');
-    await expect(page.locator('input[data-f="special"]')).toHaveCount(0);
-    expect((await cur(page, 'M1')).levels[1].special).toBe('');
+    expect(await offered()).toEqual(['Q_All', 'Q_Stt']);
+    expect((await cur(page, 'M1')).levels[1].special).toEqual(['Q_Main', 'Q_All']);   // kept; the unknown-for-this-kind one is shown as invalid
+    await expect(page.locator('[data-tags-field="special"][data-lv="1"] .idfield-invalid')).toHaveCount(1);
+    await page.locator('[data-tags-field="special"][data-lv="1"] .hexdb-tag-remove[data-value="Q_Main"]').click();
+    expect((await cur(page, 'M1')).levels[1].special).toEqual(['Q_All']);
+    await page.locator('#stt-f-type').selectOption('MegaCity');
+    await expect(page.locator('[data-tags-field="special"]')).toHaveCount(0);
+    expect((await cur(page, 'M1')).levels[1].special).toEqual([]);
+  });
+
+  test('an old settlements.json with Special as a single string is read as a one-quest list', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('M1', 'Main', { maxLevel: 2, levels: [{ price: [] }, { price: [], special: 'Q_Old' }] }));
+    expect((await cur(page, 'M1')).levels[1].special).toEqual(['Q_Old']);
   });
 
   test('a level lists the Buildings and Actions whose Min Level equals it (information only)', async ({ page }) => {
@@ -201,16 +223,17 @@ test.describe('Settlements editor: Premium Price', () => {
     expect(await page.evaluate(() => SettlementsModel.toFile(SttDB.getAll()).settlements[0].levels[1].premiumPrice)).toBe(75);
   });
 
-  test('other types have no Premium Price, and switching the type clears it', async ({ page }) => {
+  test('MegaCity has no Premium Price (a Settlement does, D-69), and switching to MegaCity clears it', async ({ page }) => {
     await open(page);
     await loadAndSelect(page, main);
     await field(page).fill('30');
     await field(page).blur();
-    for (const type of ['Settlement', 'MegaCity']) {
-      await page.locator('#stt-f-type').selectOption(type);
-      await expect(page.locator('input[data-f="premiumPrice"]')).toHaveCount(0);
-      expect((await cur(page, 'M1')).levels[1].premiumPrice).toBe(0);
-    }
+    await page.locator('#stt-f-type').selectOption('Settlement');
+    await expect(page.locator('input[data-f="premiumPrice"]').first()).toBeVisible();
+    expect((await cur(page, 'M1')).levels[1].premiumPrice).toBe(30);
+    await page.locator('#stt-f-type').selectOption('MegaCity');
+    await expect(page.locator('input[data-f="premiumPrice"]')).toHaveCount(0);
+    expect((await cur(page, 'M1')).levels[1].premiumPrice).toBe(0);
   });
 
   test('Add Level does not copy the Premium Price of the previous level', async ({ page }) => {

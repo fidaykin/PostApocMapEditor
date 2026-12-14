@@ -83,7 +83,6 @@ test.describe('Level Up Quests editor', () => {
     await open(page);
     await loadAndSelect(page, rec('Q_1'));
     await page.evaluate(() => {
-      // Special is kept for Main only until Settlements Levels take quests for every kind (E2)
       SttDB.load(JSON.stringify({ version: 1, settlements: [{ id: 'M1', type: 'Main', package: 'postapoc', startLevel: 1, maxLevel: 2,
         levels: [{ level: 1, price: [{ type: 'Gold', amount: 1 }], special: 'Q_1' }, { level: 2, price: [] }] }] }));
       (window as any).__confirmMsg = '';
