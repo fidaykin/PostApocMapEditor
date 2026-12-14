@@ -8,6 +8,9 @@ Format: `## [version] — [date]`
 ### Packages tab: the active package stands out (1an60dzzdv6)
 - The row of the active package has a green tint and a green edge, and the active package leads the table (the others keep their order). Changing the active package moves both. It was easy to publish the wrong package when only a small "active" label told them apart.
 
+### Localization Keys: Actions (1an60dzzrdb)
+- The Keys manager now has an **Actions** group. Every Action has two keys, the name (`textId`) and the description (`idDescription`); a missing one reads as `<id>_key` / `<id>_desc_key`, gets a row with a readable EN text, and **Fill empty textId** writes it into the Action. Actions are common data, so they stand in the POSTAPOC column. A keys list saved before this gets the group added on the next sync.
+
 ### Publish Common Data: a visible confirmation (1an60dzyx9t)
 - The success message ("Published: settlements.json, ...") stayed on screen for 2 seconds and was easy to miss. It now stays 9 seconds and says GitHub Pages can take a few minutes to serve the new files. When every shared file already matches the server, a message says "nothing to publish" instead of closing silently.
 - The green **Publish Common Data** button above the Settlement Sprites is the same action as Publish → Publish Common Data (it writes every shared file, not only the sprites); its tooltip now says so.
