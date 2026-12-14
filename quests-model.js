@@ -1,0 +1,100 @@
+// quests-model.js - the Level Up Quest record (upgrade_quests.json, ClickUp 1an60e01vt5; decisions D-67..D-72). Pure: no DOM, no editor
+// globals, loadable by the page (<script>) and by `require`.
+//
+// A Settlement Level Up Quest is a condition the player must meet before a Settlement (or the Main city) can go up a level. Levels name
+// their quests in the Special field of Settlements -> Levels. Quests are common data (Base/Common), not per package.
+//   type      Local (around ONE settlement, in a radius) | Global (the whole revealed map or the economy)
+//   logic     what is checked: Maps (tiles and buildings), Income, Resource Store, Upgrades, Other. Only Maps has condition fields so far.
+//   category  who can pick it in Special: Main | Universal | Settlements | Mega
+//   count     Local: tiles/buildings needed in the radius. Global without isPercent: tiles/buildings needed on the revealed map.
+//   percent   Global with isPercent: share 0..1 of the REVEALED tiles of the named kind (D-71)
+//   radius    Local: >= 1 (default 1). Global: always Max, not stored.
+//   availableTiles       hex ids / hex types / building ids / building types that count
+//   negativeConditions   hex ids / building ids that must NOT be in the checked area (empty = none)
+//   idDescription        Keys id of the text shown to the player (D-72)
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.QuestsModel = api;
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const TYPES = ['Local', 'Global'];
+  const LOGICS = { Local: ['Maps', 'Other'], Global: ['Maps', 'Income', 'Resource Store', 'Upgrades', 'Other'] };
+  const CATEGORIES = ['Main', 'Universal', 'Settlements', 'Mega'];
+  const MAX_INT = 2147483647;
+
+  const str = v => String(v == null ? '' : v).trim();
+  const int = (v, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : def; };
+  const whole = (v, def) => Math.min(MAX_INT, Math.max(1, int(v, def)));   // a count or radius is never below 1: empty or 0 becomes the default
+
+  function cleanList(list) {
+    const out = [];
+    for (const v of Array.isArray(list) ? list : []) { const s = str(v); if (s && !out.some(x => x.toLowerCase() === s.toLowerCase())) out.push(s); }
+    return out;
+  }
+
+  function typeOf(v) { return TYPES.find(t => t.toLowerCase() === str(v).toLowerCase()) || 'Local'; }
+
+  function blank(n) {
+    return normalize({ id: 'NewQuest_' + (n || 1), idDescription: '', type: 'Local', logic: 'Maps', category: 'Universal', spriteName: '',
+      count: 1, radius: 1, availableTiles: [], negativeConditions: [], isPercent: false, percent: 1 });
+  }
+
+  // The record as stored: every field present and in range. Never mutates its input.
+  function normalize(q) {
+    q = q || {};
+    const type = typeOf(q.type);
+    const logic = LOGICS[type].find(l => l.toLowerCase() === str(q.logic).toLowerCase()) || 'Maps';
+    const category = CATEGORIES.find(c => c.toLowerCase() === str(q.category).toLowerCase()) || 'Universal';
+    const out = { id: str(q.id), idDescription: str(q.idDescription), type, logic, category, spriteName: str(q.spriteName) };
+    if (logic === 'Maps') {
+      out.availableTiles = cleanList(q.availableTiles);
+      out.negativeConditions = cleanList(q.negativeConditions);
+      if (type === 'Local') { out.count = whole(q.count, 1); out.radius = whole(q.radius, 1); }
+      else {
+        out.isPercent = q.isPercent === true;
+        if (out.isPercent) { const p = Number(q.percent); out.percent = Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 1; }
+        else out.count = whole(q.count, 1);
+      }
+    }
+    return out;
+  }
+
+  // Who can pick a quest for a Settlement kind: Universal for any; Main only for Main; Settlements for Settlement; Mega for MegaCity.
+  function availableFor(q, kind) {
+    return q.category === 'Universal' || (q.category === 'Main' && kind === 'Main') ||
+      (q.category === 'Settlements' && kind === 'Settlement') || (q.category === 'Mega' && kind === 'MegaCity');
+  }
+
+  // An id with a space in the middle is only warned about; the ends are trimmed by normalize (as in the other editors).
+  function problems(list, keyIds) {
+    const out = [], seen = new Map(), keys = keyIds ? new Set(keyIds) : null;
+    (list || []).forEach((q, i) => {
+      if (!q.id) out.push({ index: i, id: q.id, msg: 'Quest id is empty.' });
+      else {
+        if (/\s/.test(q.id)) out.push({ index: i, id: q.id, msg: `Id "${q.id}" has a space inside.`, warn: true });
+        const k = q.id.toLowerCase();
+        if (seen.has(k)) out.push({ index: i, id: q.id, msg: `Id "${q.id}" is already used by another quest.` });
+        seen.set(k, i);
+      }
+      if (!q.idDescription) out.push({ index: i, id: q.id, msg: 'ID_Description is empty: the player would see no text.', warn: true });
+      else if (keys && !keys.has(q.idDescription)) out.push({ index: i, id: q.id, msg: `ID_Description "${q.idDescription}" is not in Keys.`, warn: true });
+    });
+    return out;
+  }
+
+  // Where a quest is used: [{ settlement, level }] from the Special field of every level (a string or a list of ids).
+  function usedBy(settlements, questId) {
+    const out = [], want = str(questId).toLowerCase();
+    for (const s of settlements || []) for (const lv of s.levels || []) {
+      const ids = Array.isArray(lv.special) ? lv.special : str(lv.special) ? [lv.special] : [];
+      if (ids.some(x => str(x).toLowerCase() === want)) out.push({ settlement: s.id, level: lv.level });
+    }
+    return out;
+  }
+
+  function toFile(list) { return { version: 1, quests: (list || []).map(normalize) }; }
+  function fromFile(data) { return Array.isArray(data && data.quests) ? data.quests.map(normalize) : []; }
+
+  return { TYPES, LOGICS, CATEGORIES, blank, normalize, availableFor, problems, usedBy, toFile, fromFile };
+}));

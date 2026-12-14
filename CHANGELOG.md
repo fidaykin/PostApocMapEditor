@@ -5,6 +5,12 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Level Up Quests editor (1an60e01vt5)
+- New tab **LEVEL UP QUESTS** (MORE menu): the conditions a Settlement must meet before it can level up (decisions D-67..D-72). List with search and Type / Logic / Category filters; **Main Info** (ID, ID_Description from Keys, Type Local / Global, Logic, Category, Sprite Name, where it is used) and **Conditions** for the Maps logic: Local has Count, Radius (default 1), Available Tiles and Negative Quest Conditions; Global has Is Percent (Count, or Percent 0..1 of the revealed tiles) and a fixed Max radius. Other logics are selectable but have no condition fields yet.
+- Autosave in the browser; **Data** menu: Load / Save Upgrade Quest DB; the file is `upgrade_quests.json` in Common, merged from the server at startup like Actions and written by **Publish Common Data** (only once there is a quest). Deleting a quest warns where Special still names it.
+- `quests-model.js` holds the record rules (pure, unit tested). `deploy-dev.yml` publishes it into `dev/`; its `?v=` check for `loc-records.js` (now 2) and `settlements-model.js` (4) matches the page again.
+- Settlements → Levels → Special does not pick quests yet (next step).
+
 ### Packages tab: the active package stands out (1an60dzzdv6)
 - The row of the active package has a green tint and a green edge, and the active package leads the table (the others keep their order). Changing the active package moves both. It was easy to publish the wrong package when only a small "active" label told them apart.
 
