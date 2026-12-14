@@ -242,6 +242,32 @@
       "minLevel": 0,
       "probability": 1,
       "time": 0
+    },
+    {
+      "id": "NewAction_10",
+      "textId": "",
+      "idDescription": "",
+      "type": "Actions",
+      "logic": "ForcedTransformTo",
+      "spriteName": "Action_Fish",
+      "availableTiles": [
+        "Water"
+      ],
+      "price": [
+        {
+          "type": "Gold",
+          "amount": 10
+        }
+      ],
+      "premiumPrice": 0,
+      "forcedTransformToMode": "HexID",
+      "forcedTransformTo": "SHs_Decameroon_Fish_1",
+      "radius": 0,
+      "radiusMax": false,
+      "additionalConditions": [],
+      "minLevel": 0,
+      "probability": 1,
+      "time": 0
     }
   ]
 }
