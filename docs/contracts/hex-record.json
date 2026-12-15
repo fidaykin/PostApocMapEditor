@@ -1,0 +1,263 @@
+{
+ "contract": "hex-record",
+ "version": 1,
+ "about": "One entry per field of a hex record in hex_database.json. game=read: RuntimeDatabaseSync.HexRecord must declare it. game=ignored: the game must NOT declare it (declare it, change this file, and write the code that uses it). editor=blank: a new record from the editor has it; other: set by other editor UI; legacy: only old files. This file is copied byte for byte in both repos: edit it in IdleCityBuilder/docs/contracts and copy it to PostApocMapEditor/docs/contracts.",
+ "fields": [
+  {
+   "name": "id",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "textId",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "type",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "spriteName",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "roadAllowed",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "allowedRoads",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "baseCostTaps",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "canDestroy",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "destroyTransformTo",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "destroyIncomeEnabled",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "destroyIncome",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "canBuild",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "buildRequiresRoad",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "buildAvailableTiles",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "buildMinLevel",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "buildPrice",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "buildPremiumPrice",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "tapIncomeEnabled",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "destroyable",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "incomeTransformTo",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "incomeCapacity",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "incomeGetPerTap",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "incomePerTurn",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "bonusDrop",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "bonusTrigger",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "bonuses",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "actionBonusDrops",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "edgeFaces",
+   "game": "read",
+   "editor": "blank"
+  },
+  {
+   "name": "skinSlot",
+   "game": "read",
+   "editor": "other"
+  },
+  {
+   "name": "isLayered",
+   "game": "read",
+   "editor": "other"
+  },
+  {
+   "name": "baseTerrainId",
+   "game": "read",
+   "editor": "other"
+  },
+  {
+   "name": "occupiedOffsets",
+   "game": "read",
+   "editor": "other"
+  },
+  {
+   "name": "waterFaces",
+   "game": "read",
+   "editor": "legacy",
+   "note": "old name of edgeFaces, still read from old databases"
+  },
+  {
+   "name": "biome",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "filterCategory",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "category",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "terrainTypeId",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "fallback",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "descriptionIdleId",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "descriptionBuildId",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "destroySource",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "canStored",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "incomeConstant",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "spendConstant",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "booster",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "effects",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The game does not read this field yet: it is editor-only data until a feature uses it."
+  },
+  {
+   "name": "buildPlacementRule",
+   "game": "ignored",
+   "editor": "blank",
+   "note": "The Build section saves it but nothing in the game checks a placement rule yet (HexBuildService ignores it)."
+  },
+  {
+   "name": "package",
+   "game": "ignored",
+   "editor": "other",
+   "note": "Written only for a non-default package; the game takes the package from the file head, not from each record."
+  }
+ ]
+}

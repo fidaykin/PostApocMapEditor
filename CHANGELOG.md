@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Hex record contract
+- `docs/contracts/hex-record.json` lists every field of a Hex DB record and whether the game reads it (copy of the file in the game repo). `HexDB.blankRecord()` is exposed for the test `tests/hex-record-contract.spec.ts`: a field the editor writes that the contract does not list now fails CI.
+
 ### Level Up Quests editor (1an60e01vt5)
 - New tab **LEVEL UP QUESTS** (MORE menu): the conditions a Settlement must meet before it can level up (decisions D-67..D-72). List with search and Type / Logic / Category filters; **Main Info** (ID, ID_Description from Keys, Type Local / Global, Logic, Category, Sprite Name, where it is used) and **Conditions** for the Maps logic: Local has Count, Radius (default 1), Available Tiles and Negative Quest Conditions; Global has Is Percent (Count, or Percent 0..1 of the revealed tiles) and a fixed Max radius. Other logics are selectable but have no condition fields yet.
 - Autosave in the browser; **Data** menu: Load / Save Upgrade Quest DB; the file is `upgrade_quests.json` in Common, merged from the server at startup like Actions and written by **Publish Common Data** (only once there is a quest). Deleting a quest warns where Special still names it.
