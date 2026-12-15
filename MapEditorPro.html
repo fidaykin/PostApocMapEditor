@@ -873,7 +873,9 @@ body.mode-packages #map-io { display: none; }
 body:not(.mode-packages) #pkg-panel { display: none; }
 body.mode-packages #pkg-panel { display: block; }
 
-#pkg-panel { padding: 16px; max-width: 860px; }
+#pkg-panel { padding: 16px; }
+#pkg-panel .pkg-help, #pkg-panel .pkg-notice { max-width: 960px; margin-left: auto; margin-right: auto; text-align: justify; }
+#pkg-panel > h3, #pkg-panel > h2 { text-align: center; }
 #pkg-panel table { border-collapse: collapse; width: 100%; font-size: 13px; }
 #pkg-panel th, #pkg-panel td { padding: 8px 12px; border-bottom: 1px solid #313244; text-align: left; }
 #pkg-panel th { color: #888; font-weight: normal; font-size: 11px; text-transform: uppercase; }
@@ -2976,7 +2978,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.15";
-const COMMIT  = "b0e2208a";
+const COMMIT  = "e3971dcd";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
