@@ -31,7 +31,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -56,7 +56,8 @@
         "SW",
         "S",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Settlements_1",
@@ -87,7 +88,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -104,7 +105,8 @@
       "booster": "",
       "effects": "",
       "package": "decameroon",
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Forest_1",
@@ -133,7 +135,9 @@
       ],
       "canBuild": true,
       "buildRequiresRoad": false,
-      "buildAvailableTiles": [],
+      "buildAvailableTiles": [
+        "Plains"
+      ],
       "buildMinLevel": 1,
       "buildPrice": [
         {
@@ -145,7 +149,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -168,7 +172,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": "Decameroon_Plain_1"
+      "baseTerrainId": "Decameroon_Plain_1",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Plain_1",
@@ -185,7 +190,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -199,7 +204,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -217,7 +222,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Plain_2",
@@ -234,7 +240,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -248,7 +254,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -266,7 +272,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Forest_2",
@@ -295,7 +302,9 @@
       ],
       "canBuild": true,
       "buildRequiresRoad": false,
-      "buildAvailableTiles": [],
+      "buildAvailableTiles": [
+        "Plains"
+      ],
       "buildMinLevel": 11,
       "buildPrice": [
         {
@@ -307,7 +316,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -330,7 +339,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": "Decameroon_Plain_1"
+      "baseTerrainId": "Decameroon_Plain_1",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Forest_3",
@@ -359,7 +369,9 @@
       ],
       "canBuild": true,
       "buildRequiresRoad": false,
-      "buildAvailableTiles": [],
+      "buildAvailableTiles": [
+        "Plains"
+      ],
       "buildMinLevel": 31,
       "buildPrice": [
         {
@@ -371,7 +383,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -394,7 +406,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": "Decameroon_Plain_1"
+      "baseTerrainId": "Decameroon_Plain_1",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Hills_1",
@@ -411,7 +424,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -425,7 +438,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -443,7 +456,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Mountain_1",
@@ -479,7 +493,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -497,7 +511,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Rubble_1",
@@ -528,7 +543,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -541,7 +556,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Rubble_2",
@@ -572,7 +588,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -585,7 +601,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Rubble_3",
@@ -616,7 +633,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -629,7 +646,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_GoldVein_1",
@@ -646,7 +664,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -660,7 +678,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -678,7 +696,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Grain_1",
@@ -700,7 +719,7 @@
       "canStored": false,
       "destroyIncomeEnabled": false,
       "destroyIncome": [],
-      "canBuild": true,
+      "canBuild": false,
       "buildRequiresRoad": false,
       "buildAvailableTiles": [],
       "buildMinLevel": 5,
@@ -709,7 +728,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -727,7 +746,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Herbs_1",
@@ -749,7 +769,7 @@
       "canStored": false,
       "destroyIncomeEnabled": false,
       "destroyIncome": [],
-      "canBuild": true,
+      "canBuild": false,
       "buildRequiresRoad": false,
       "buildAvailableTiles": [],
       "buildMinLevel": 10,
@@ -758,7 +778,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -776,7 +796,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Desert_1",
@@ -807,7 +828,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -825,7 +846,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Barren_1",
@@ -856,7 +878,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -874,7 +896,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Mountain_2",
@@ -910,55 +933,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
-      "incomeCapacity": 3,
-      "incomeGetPerTap": [],
-      "incomePerTurn": [
-        {
-          "type": "Gold",
-          "amount": 1
-        }
-      ],
-      "incomeConstant": [],
-      "spendConstant": [],
-      "bonusDrop": false,
-      "bonusTrigger": "Destroy",
-      "bonuses": [],
-      "booster": "",
-      "effects": "",
-      "package": "decameroon",
-      "edgeFaces": []
-    },
-    {
-      "id": "Decameroon_Water_1",
-      "textId": "",
-      "type": "Water",
-      "biome": "Decameron",
-      "filterCategory": "FilterWater",
-      "spriteName": "Medieval_Water_1",
-      "category": "💧 WATER / RIVER",
-      "terrainTypeId": -1,
-      "fallback": false,
-      "roadAllowed": false,
-      "descriptionIdleId": "",
-      "descriptionBuildId": "",
-      "baseCostTaps": 10,
-      "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
-      "destroySource": [],
-      "canStored": false,
-      "destroyIncomeEnabled": false,
-      "destroyIncome": [],
-      "canBuild": false,
-      "buildRequiresRoad": false,
-      "buildAvailableTiles": [],
-      "buildMinLevel": 1,
-      "buildPrice": [],
-      "buildPremiumPrice": 0,
-      "buildPlacementRule": "",
-      "tapIncomeEnabled": false,
-      "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -976,7 +951,57 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "actionBonusDrops": []
+    },
+    {
+      "id": "Decameroon_Water_1",
+      "textId": "",
+      "type": "Water",
+      "biome": "Decameron",
+      "filterCategory": "FilterWater",
+      "spriteName": "Medieval_Water_1",
+      "category": "💧 WATER / RIVER",
+      "terrainTypeId": -1,
+      "fallback": false,
+      "roadAllowed": false,
+      "descriptionIdleId": "",
+      "descriptionBuildId": "",
+      "baseCostTaps": 10,
+      "canDestroy": false,
+      "destroyTransformTo": "Plain_1",
+      "destroySource": [],
+      "canStored": false,
+      "destroyIncomeEnabled": false,
+      "destroyIncome": [],
+      "canBuild": false,
+      "buildRequiresRoad": false,
+      "buildAvailableTiles": [],
+      "buildMinLevel": 1,
+      "buildPrice": [],
+      "buildPremiumPrice": 0,
+      "buildPlacementRule": "",
+      "tapIncomeEnabled": false,
+      "destroyable": false,
+      "incomeTransformTo": "Plain_1",
+      "incomeCapacity": 3,
+      "incomeGetPerTap": [],
+      "incomePerTurn": [
+        {
+          "type": "Gold",
+          "amount": 1
+        }
+      ],
+      "incomeConstant": [],
+      "spendConstant": [],
+      "bonusDrop": false,
+      "bonusTrigger": "Destroy",
+      "bonuses": [],
+      "booster": "",
+      "effects": "",
+      "package": "decameroon",
+      "edgeFaces": [],
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_DirtyWater_1",
@@ -1016,7 +1041,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1029,7 +1054,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_SilverVein_1",
@@ -1046,7 +1072,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1060,7 +1086,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1078,7 +1104,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_GemField_1",
@@ -1095,7 +1122,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 6,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1109,7 +1136,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1127,7 +1154,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_DestroyedBuilding_1",
@@ -1185,7 +1213,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_WaterStones_1",
@@ -1221,7 +1250,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1235,7 +1264,8 @@
       "package": "decameroon",
       "edgeFaces": [],
       "isLayered": true,
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_BrokenShip_1",
@@ -1279,7 +1309,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1293,7 +1323,8 @@
       "package": "decameroon",
       "edgeFaces": [],
       "isLayered": true,
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Fish_1",
@@ -1324,7 +1355,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1343,7 +1374,8 @@
       "package": "decameroon",
       "edgeFaces": [],
       "isLayered": true,
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lake_1",
@@ -1360,7 +1392,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1374,7 +1406,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1394,7 +1426,8 @@
       "edgeFaces": [
         "SW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lake_2",
@@ -1411,7 +1444,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1425,7 +1458,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1445,7 +1478,8 @@
       "edgeFaces": [
         "NW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lake_3",
@@ -1462,7 +1496,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1476,7 +1510,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1496,7 +1530,8 @@
       "edgeFaces": [
         "N"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lake_4",
@@ -1513,7 +1548,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1527,7 +1562,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1547,7 +1582,8 @@
       "edgeFaces": [
         "NE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lake_5",
@@ -1564,7 +1600,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1578,7 +1614,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1598,7 +1634,8 @@
       "edgeFaces": [
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lake_6",
@@ -1615,7 +1652,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1629,7 +1666,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1649,7 +1686,8 @@
       "edgeFaces": [
         "S"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lake_7",
@@ -1666,7 +1704,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1680,7 +1718,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1698,7 +1736,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lava_Plain_1",
@@ -1729,7 +1768,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1741,7 +1780,8 @@
       "booster": "",
       "effects": "",
       "package": "decameroon",
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Lava_Rift_1",
@@ -1772,7 +1812,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1784,7 +1824,8 @@
       "booster": "",
       "effects": "",
       "package": "decameroon",
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Swamp_1",
@@ -1815,7 +1856,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1828,7 +1869,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": "Decameroon_Plain_1"
+      "baseTerrainId": "Decameroon_Plain_1",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_RockySwamp_1",
@@ -1859,7 +1901,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1872,7 +1914,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": "Decameroon_Plain_1"
+      "baseTerrainId": "Decameroon_Plain_1",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_D_2",
@@ -1889,7 +1932,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1903,7 +1946,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1924,7 +1967,8 @@
         "SW",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_D_3",
@@ -1941,7 +1985,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1955,7 +1999,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1977,7 +2021,8 @@
         "NE",
         "S"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_D_4",
@@ -1994,7 +2039,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2008,7 +2053,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2029,7 +2074,8 @@
         "N",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_D_L_EE_2",
@@ -2046,7 +2092,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2060,7 +2106,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2082,7 +2128,8 @@
         "SW",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_D_L_RE_2",
@@ -2099,7 +2146,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2113,7 +2160,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2135,7 +2182,8 @@
         "SE",
         "NE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_L_1",
@@ -2152,7 +2200,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2166,7 +2214,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2187,7 +2235,8 @@
         "N",
         "S"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_L_4",
@@ -2204,7 +2253,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2218,7 +2267,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2239,7 +2288,8 @@
         "S",
         "NW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_L_5",
@@ -2256,7 +2306,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2270,7 +2320,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2291,7 +2341,8 @@
         "NW",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_L_D_E_1",
@@ -2308,7 +2359,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2322,7 +2373,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2343,7 +2394,8 @@
         "N",
         "S"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_L_L_E_5",
@@ -2360,7 +2412,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2374,7 +2426,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2395,7 +2447,8 @@
         "NW",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_L_R_E_5",
@@ -2412,7 +2465,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2426,7 +2479,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2447,7 +2500,8 @@
         "NW",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_L_U_E_1",
@@ -2464,7 +2518,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2478,7 +2532,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2499,7 +2553,8 @@
         "N",
         "S"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_R_1",
@@ -2516,7 +2571,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2530,7 +2585,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2551,7 +2606,8 @@
         "N",
         "S"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_R_4",
@@ -2568,7 +2624,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2582,7 +2638,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2603,7 +2659,8 @@
         "S",
         "NE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_R_5",
@@ -2620,7 +2677,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2634,7 +2691,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2655,7 +2712,8 @@
         "NE",
         "SW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_U_2",
@@ -2672,7 +2730,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2686,7 +2744,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2707,7 +2765,8 @@
         "NE",
         "NW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_U_3",
@@ -2724,7 +2783,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2738,7 +2797,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2760,7 +2819,8 @@
         "SW",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_U_4",
@@ -2777,7 +2837,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2791,7 +2851,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2812,7 +2872,8 @@
         "N",
         "SW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_U_D_E_4",
@@ -2829,7 +2890,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2843,7 +2904,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2864,7 +2925,8 @@
         "N",
         "SW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_U_L_EE_2",
@@ -2881,7 +2943,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2895,7 +2957,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2917,7 +2979,8 @@
         "NW",
         "NE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_U_R_EE_2",
@@ -2934,7 +2997,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2948,7 +3011,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -2970,7 +3033,8 @@
         "NE",
         "SE"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_River_U_U_E_4",
@@ -2987,7 +3051,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -3001,7 +3065,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3022,7 +3086,8 @@
         "N",
         "SW"
       ],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Rift_1",
@@ -3058,7 +3123,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3075,7 +3140,8 @@
       "booster": "",
       "effects": "",
       "package": "decameroon",
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Grain_2",
@@ -3097,7 +3163,7 @@
       "canStored": false,
       "destroyIncomeEnabled": false,
       "destroyIncome": [],
-      "canBuild": true,
+      "canBuild": false,
       "buildRequiresRoad": false,
       "buildAvailableTiles": [],
       "buildMinLevel": 5,
@@ -3106,7 +3172,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3124,7 +3190,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": ""
+      "baseTerrainId": "",
+      "actionBonusDrops": []
     },
     {
       "id": "Decameroon_Forest_4",
@@ -3153,7 +3220,9 @@
       ],
       "canBuild": true,
       "buildRequiresRoad": false,
-      "buildAvailableTiles": [],
+      "buildAvailableTiles": [
+        "Plains"
+      ],
       "buildMinLevel": 31,
       "buildPrice": [
         {
@@ -3198,7 +3267,8 @@
       "effects": "",
       "package": "decameroon",
       "edgeFaces": [],
-      "baseTerrainId": "Decameroon_Plain_1"
+      "baseTerrainId": "Decameroon_Plain_1",
+      "actionBonusDrops": []
     }
   ]
 }
