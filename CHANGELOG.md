@@ -5,6 +5,19 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Publish: progress while it prepares
+- Between pressing **Publish** and the next dialog the progress bar now says what the editor is doing (road settings, comparing with the server, changes made by others, reading the server version, checking sprites n of N), instead of nothing happening for a long time.
+- The sprite check before the options dialog asks the server for several sprites at a time (it asked one after another), so it is much quicker on a big package.
+
+### Packages: when each package was last published
+- The Packages table has a **Published** column: the date and time (your local time) of the last publish, from `generatedAt` of the package's `manifest.json` on the server. Hover for the exact UTC time. A package that is not on the server yet says "not published"; one without a manifest shows a dash.
+
+### Level Up Quests: Copy / Paste (1an60e0288b)
+- **Copy** and **Paste** buttons under the quest list (next to + Add Quest and Delete), the same as in Buildings and Settlements: Paste adds a copy of the selected quest as `ID_copy` (`ID_copy_copy` if that is taken) and selects it.
+
+### Level Up Quests: ID_Description preview (1an60e0284r)
+- Under **ID_Description** (Main Info) the editor shows the English text of the key from Keys (✓ and the text), or "Key not found" for an unknown key: the same preview as Actions > Text ID. Spaces typed in front of (or after) the key are cut off when you leave the field (1an60e0284h).
+
 ### Level Up Quests: two warnings (1an60e01vt5)
 - A Maps quest with empty **Available Tiles** (and a Count or Percent above 0) now warns that it can never be completed: the game counts nothing, so the quest would block the level up for good.
 - A quest that no Settlement level lists in **Special** now warns "Not used" (shown once Settlements are loaded).

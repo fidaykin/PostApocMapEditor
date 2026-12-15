@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.15.9e19beb6</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2441,6 +2441,8 @@ body.mode-common #map-io    { display: none; }
       <div class="hexdb-list-footer">
         <span id="luq-count">0 shown / 0</span>
         <button onclick="QuestsDB.add()">+ Add Quest</button>
+        <button onclick="QuestsDB.copy()">Copy</button>
+        <button onclick="QuestsDB.paste()">Paste</button>
         <button onclick="QuestsDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -2974,7 +2976,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.15";
-const COMMIT  = "9e19beb6";
+const COMMIT  = "b0e2208a";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -15266,6 +15268,36 @@ const Packages = (() => {
     }
   }
 
+  // When each package was last published: generatedAt of its manifest.json on the server (written by every Publish).
+  const _PUBLISHED_BASE = 'https://fidaykin.github.io/PostApocMapEditor';
+  const _publishedCache = new Map();
+  const _PUBLISHED_TTL_MS = 10000;
+  function formatPublished(iso) {
+    const d = new Date(iso);
+    if (!iso || isNaN(d)) return null;
+    const p2 = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+  async function _fillPublished() {
+    for (const el of [...document.querySelectorAll('#pkg-panel [data-published]')]) {
+      const id = el.dataset.published;
+      let iso;
+      const cached = _publishedCache.get(id);
+      if (cached && Date.now() - cached.at < _PUBLISHED_TTL_MS) iso = cached.iso;
+      else {
+        try {
+          const r = await fetch(`${_PUBLISHED_BASE}/packages/${id}/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+          iso = r.ok ? (await r.json()).generatedAt || '' : '';
+          if (iso) _publishedCache.set(id, { iso, at: Date.now() });   // an empty answer is asked again next time
+        } catch (e) { iso = ''; }
+      }
+      if (!el.isConnected) continue;
+      const txt = formatPublished(iso);
+      el.textContent = txt || '—';
+      el.title = txt ? `Last publish: ${iso} (UTC), shown in your local time. From the manifest.json on the server.` : 'The server has no manifest with a publish time for this package';
+    }
+  }
+
   function renderPanel() {
     const el = document.getElementById('pkg-panel');
     if (!el) return;
@@ -15342,12 +15374,14 @@ const Packages = (() => {
       tbody.append(_el('tr', { data: { pkg: p.id }, class: p.id === _active ? 'pkg-row-active' : '' },
         _el('td', {}, first), idCell,
         _nameCell(p), _el('td', { text: p.version || '—' }),
+        _el('td', p.localOnly ? { class: 'pkg-published', title: 'Not on the server yet', text: 'not published' }
+                              : { class: 'pkg-published', data: { published: p.id }, text: '…' }),
         _el('td', { class: 'pkg-hex-count', title: 'Hex tiles tagged to this package in the editor', text: String(c.hexes) }),
         _el('td', { class: 'pkg-bld-count', title: 'Buildings tagged to this package in the editor', text: String(c.blds) }),
         actions));
     }
     kids.push(_el('table', {},
-      _el('thead', {}, _el('tr', {}, ...['', 'ID', 'Name', 'Version', 'Hex', 'Bldg', 'Actions'].map(h => _el('th', { text: h })))),
+      _el('thead', {}, _el('tr', {}, ...['', 'ID', 'Name', 'Version', 'Published', 'Hex', 'Bldg', 'Actions'].map(h => _el('th', { text: h })))),
       tbody));
 
     const trash = listTrash();
@@ -15364,6 +15398,7 @@ const Packages = (() => {
     el.replaceChildren(...kids);
     _fillPreviews();
     _fillAtlasBadges();
+    _fillPublished();
   }
   function renderBadges() {
     const isPostapoc = (_active === 'postapoc');
@@ -16512,12 +16547,17 @@ const Packages = (() => {
   async function openPublishConfirm(id) {
     if (isDefault(id)) {
       // postapoc: the existing base publish functions (they also write the root copies old game builds read)
+      UI.progress(10, 'Checking the road settings on the server…');
       const roads = await _roadStateText(id);
-      if (roads === null) return;
+      if (roads === null) { UI.progressDone(''); return; }
       let d;
+      UI.progress(30, 'Comparing the base package with the server…');
       try { d = await diffAgainstServer(id); }
-      catch(e) { return UI.toast('⚠ Could not compare the base package with the server', { detail: e.message, ms: 6000 }); }
-      if (!(await _confirmOverServerChanges(id, 'postapoc')).go) return;
+      catch(e) { UI.progressDone(''); return UI.toast('⚠ Could not compare the base package with the server', { detail: e.message, ms: 6000 }); }
+      UI.progress(80, 'Checking for changes made by others…');
+      const guardBase = await _confirmOverServerChanges(id, 'postapoc');
+      UI.progressDone('');
+      if (!guardBase.go) return;
       const ok = await UI.confirm('Publish base package',
         'This is the base package: every player and old game build reads it. Publish hex_database.json, building_database.json and the changed sprites?',
         `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish base package');
@@ -16538,16 +16578,20 @@ const Packages = (() => {
     }
     const entry = getEntry(id);
     const name  = entry?.name || id;
+    UI.progress(10, 'Checking the road settings on the server…');
     const roads = await _roadStateText(id);
-    if (roads === null) return;
+    if (roads === null) { UI.progressDone(''); return; }
     let d;
+    UI.progress(30, 'Comparing the package with the server…');
     try { d = await diffAgainstServer(id); }
-    catch(e) { return UI.toast(`⚠ Could not compare "${name}" with the server`, { detail: e.message, ms: 6000 }); }
+    catch(e) { UI.progressDone(''); return UI.toast(`⚠ Could not compare "${name}" with the server`, { detail: e.message, ms: 6000 }); }
+    UI.progress(80, 'Checking for changes made by others…');
     const nothing = ![d.hex, d.bld].some(x => x.added.length || x.changed.length || x.removed.length || x.unkeyedLocal.length || x.unkeyedServer.length)
       && !d.sprites.added.length && !d.sprites.changed.length;
     const head = d.firstPublish ? 'First publish of this package.' : `Server version: ${d.version}.`;
     // Records another editor changed on the server since this browser last synced: Publish would overwrite them.
     const guard = d.firstPublish ? { go: true, newer: null } : await _confirmOverServerChanges(id, name);
+    UI.progressDone('');
     if (!guard.go) return;
     const newer = guard.newer;
     const ok = await UI.confirm('Publish Package',
@@ -16589,7 +16633,7 @@ const Packages = (() => {
 
   // Sprites the package's entries reference that exist nowhere publish could take them from: not in the
   // package's or the shared local store, and not on the server (package folder or the postapoc pool).
-  async function findMissingSprites(id) {
+  async function findMissingSprites(id, onProgress) {
     const refs = await _packageSpriteRefs(id);
     const ownersOf = _foreignSpriteOwners(id);
     let have = new Set(), haveForeign = new Set();
@@ -16600,20 +16644,30 @@ const Packages = (() => {
       for (const o of owners) for (const e of await SpriteStore.loadForPackage(o)) haveForeign.add(o + '\u0000' + e.name);
     } catch(e) { console.warn('[Packages] local sprite store unavailable:', e && e.message); }
     const exists = async url => { try { return (await fetch(url, { method: 'HEAD' })).ok; } catch(e) { return false; } };
-    const missing = [];
-    for (const [name, category] of refs) {
-      if (have.has(name)) continue;
+    // Sprites with no local copy are looked up on the server: several at a time (one request after another took minutes for a big
+    // package), reporting how far it is so the editor does not look frozen.
+    const todo = [...refs].filter(([name]) => !have.has(name));
+    const missingFlags = new Array(todo.length).fill(false);
+    let next = 0, done = 0;
+    const check = async ([name, category]) => {
       const seg = `${category}/${encodeURIComponent(name)}.png`;
-      if (await exists(`${BASE_URL}/packages/${encodeURIComponent(id)}/sprites/${seg}?_=${Date.now()}`)) continue;
-      if (await exists(`${BASE_URL}/packages/postapoc/sprites/${seg}?_=${Date.now()}`)) continue;
+      if (await exists(`${BASE_URL}/packages/${encodeURIComponent(id)}/sprites/${seg}?_=${Date.now()}`)) return false;
+      if (await exists(`${BASE_URL}/packages/postapoc/sprites/${seg}?_=${Date.now()}`)) return false;
       const owners = ownersOf(name, category);
-      if (owners.some(o => haveForeign.has(o + '\u0000' + name))) continue;
-      let found = false;
-      for (const o of owners) if (await exists(`${BASE_URL}/packages/${encodeURIComponent(o)}/sprites/${seg}?_=${Date.now()}`)) { found = true; break; }
-      if (found) continue;
-      missing.push({ name, category });
-    }
-    return missing;
+      if (owners.some(o => haveForeign.has(o + '\u0000' + name))) return false;
+      for (const o of owners) if (await exists(`${BASE_URL}/packages/${encodeURIComponent(o)}/sprites/${seg}?_=${Date.now()}`)) return false;
+      return true;
+    };
+    const worker = async () => {
+      while (next < todo.length) {
+        const i = next++;
+        missingFlags[i] = await check(todo[i]);
+        done++;
+        if (onProgress) { try { onProgress(done, todo.length); } catch (e) {} }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(8, todo.length) }, worker));
+    return todo.filter((_, i) => missingFlags[i]).map(([name, category]) => ({ name, category }));
   }
 
   function _publishRefusal() {
@@ -16630,11 +16684,14 @@ const Packages = (() => {
     const name = entry.name || id;
     let base, missing;
     let readError = null;
+    UI.progress(5, 'Reading the version on the server…');
     try {
       const f = await _fetchPackageJson(id);
       base = f && f.json && f.json.version ? f.json.version : (entry.version || '1.0.0');
-      missing = await findMissingSprites(id);
+      UI.progress(15, 'Checking the sprites on the server…');
+      missing = await findMissingSprites(id, (d, t) => UI.progress(15 + Math.round(80 * d / t), `Checking the sprites on the server… ${d} of ${t}`));
     } catch(e) { readError = e.message || String(e); missing = []; }
+    UI.progressDone('');
     const c = _counts(id);
     const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
     const root = T('div', null, { id: 'pub-dialog' });
@@ -17824,7 +17881,7 @@ const Packages = (() => {
   }
 
   return { init, purgeOrphans: _purgeOrphanEntries, getActive, setActive, getAll, getEntry, isDefault, idPrefix, packageForId, movePackageByPrefix, adoptPastedRecord, rehomePlan, openRehomeDialog,
-           renderPanel, renderBadges, renderActiveDropdowns, renderFilterChips, openSkinSlots, skinSlotProblems, applySkinSuggestions,
+           renderPanel, formatPublished, renderBadges, renderActiveDropdowns, renderFilterChips, openSkinSlots, skinSlotProblems, applySkinSuggestions,
            isPkgVisible, togglePkgFilter,
            spriteSrc, openReskinPicker, reskinTargetId, reskinSourcePackages, ensureReskinDependency, aliasSourceSprite, normalizeSpriteFile, checkSpriteName, sanitizeSpriteName, isSafeSpriteName, migrateFlatSprites, openTerrainUpload, openNewModal, closeNewModal, _autoSlugId, createPackage,
            openPublishConfirm, openAtlases, openPublishDialog, pullFromServer, nextVersion, findMissingSprites, diffAgainstServer, serverNewer, publishPackage, publishPackageSprites, _publishedHashes, confirmDelete, deletePackage, usage, listTrash, restoreDeleted, discardDeleted,
@@ -26373,6 +26430,7 @@ const QuestsDB = (() => {
   let _sel = null;                       // the selected quest object
   const _filter = { search: '', type: '', logic: '', category: '' };
   let _tagHandles = [];
+  let _descHandle = null;
   let _refs = { ids: [], types: [] };
 
   const _esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -26514,6 +26572,9 @@ const QuestsDB = (() => {
     idEl.addEventListener('change', () => { q.id = idEl.value.trim(); idEl.value = q.id; refresh(false); });
     const desc = _el('luq-f-idDescription');
     desc.addEventListener('input', () => { q.idDescription = desc.value.trim(); refresh(false); });
+    // The text the key has in Keys (EN) under the field, the same preview as Actions > Text ID (1an60e0284r)
+    if (_descHandle) _descHandle.destroy();
+    _descHandle = bindIdField(desc, { trim: true, validate: keysDbValidate(() => desc.value) });
     bind('luq-f-type', e => { _replace(q, { type: e.target.value }); refresh(true); });
     bind('luq-f-logic', e => { _replace(q, { logic: e.target.value }); refresh(true); });
     bind('luq-f-category', e => { q.category = e.target.value; refresh(false); });
@@ -26565,6 +26626,25 @@ const QuestsDB = (() => {
     _data.quests = _data.quests.filter(q => q !== _sel);
     _autoSave();
     select(null);
+  }
+
+  // Copy / Paste of the selected quest, the same as Buildings and Settlements (1an60e0288b): Paste adds a copy with the id + "_copy"
+  let _clipboard = null;
+  function copy() {
+    if (!_sel) return UI.toast('Select a quest to copy');
+    _clipboard = structuredClone(_sel);
+    UI.toast('Copied ' + (_clipboard.id || '(no id)'));
+  }
+  function paste() {
+    if (!_clipboard) return UI.toast('Nothing to paste');
+    const clone = structuredClone(_clipboard);
+    let id = (clone.id || 'NewQuest') + '_copy';
+    while (_data.quests.some(q => q.id.toLowerCase() === id.toLowerCase())) id += '_copy';
+    clone.id = id;
+    const q = QuestsModel.normalize(clone);
+    _data.quests.push(q);
+    _autoSave();
+    select(q);
   }
 
   // ── Data: file, server, publish ───────────────────────────
@@ -26631,7 +26711,7 @@ const QuestsDB = (() => {
   // The tab was opened: the Hex / Building ids may have changed since startup.
   function onShow() { _collectRefs(); _buildList(); _renderRecord(_sel); }
 
-  return { init, onShow, add, deleteSelected, select, getAll, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
+  return { init, onShow, add, deleteSelected, copy, paste, select, getAll, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
 })();
 
 window.QuestsDB = QuestsDB;
