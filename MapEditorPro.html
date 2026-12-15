@@ -2974,7 +2974,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.15";
-const COMMIT  = "2ab04849";
+const COMMIT  = "ec7f6fe0";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -26373,6 +26373,7 @@ const QuestsDB = (() => {
   let _sel = null;                       // the selected quest object
   const _filter = { search: '', type: '', logic: '', category: '' };
   let _tagHandles = [];
+  let _descHandle = null;
   let _refs = { ids: [], types: [] };
 
   const _esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -26514,6 +26515,9 @@ const QuestsDB = (() => {
     idEl.addEventListener('change', () => { q.id = idEl.value.trim(); idEl.value = q.id; refresh(false); });
     const desc = _el('luq-f-idDescription');
     desc.addEventListener('input', () => { q.idDescription = desc.value.trim(); refresh(false); });
+    // The text the key has in Keys (EN) under the field, the same preview as Actions > Text ID (1an60e0284r)
+    if (_descHandle) _descHandle.destroy();
+    _descHandle = bindIdField(desc, { trim: true, validate: keysDbValidate(() => desc.value) });
     bind('luq-f-type', e => { _replace(q, { type: e.target.value }); refresh(true); });
     bind('luq-f-logic', e => { _replace(q, { logic: e.target.value }); refresh(true); });
     bind('luq-f-category', e => { q.category = e.target.value; refresh(false); });
