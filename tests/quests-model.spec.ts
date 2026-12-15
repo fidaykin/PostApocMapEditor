@@ -101,6 +101,14 @@ test.describe('QuestsModel rules', () => {
     expect(Q.usedBy(stt, 'Q_9')).toEqual([]);
   });
 
+  test('Unlocked Tiles and Locked Tiles are fixed entries that survive normalize in their lists', () => {
+    expect(Q.UNLOCKED_TILES).toBe('Unlocked Tiles');
+    expect(Q.LOCKED_TILES).toBe('Locked Tiles');
+    const q = Q.normalize({ id: 'Q', availableTiles: ['Unlocked Tiles'], negativeConditions: ['Locked Tiles', 'locked tiles'], count: 3, radius: 2 });
+    expect(q.availableTiles).toEqual(['Unlocked Tiles']);
+    expect(q.negativeConditions).toEqual(['Locked Tiles']);   // the duplicate in another case is dropped, as for any id
+  });
+
   test('the file round-trips and drops unknown junk', () => {
     const f = Q.toFile([Q.blank(1)]);
     expect(f.version).toBe(1);
