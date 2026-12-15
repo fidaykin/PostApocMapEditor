@@ -5,6 +5,11 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Level Up Quests: Unlocked Tiles and Locked Tiles (1an60e028b4, 1an60e028bw)
+- **Available Tiles** has a new fixed entry **Unlocked Tiles** at the top of the picker: the game counts the revealed (unlocked) tiles inside the radius.
+- **Negative Quest Conditions** has a new fixed entry **Locked Tiles** at the top of its picker: the quest stays open while any tile inside the radius is still under fog.
+- Both are accepted as tags (no "not found" flag) and stored in the quest file as the text `Unlocked Tiles` / `Locked Tiles`. The game side is a separate Unity change.
+
 ### Packages: the table uses the full screen width
 - The Content Packages panel is no longer capped at 860 px, so the action buttons sit in fewer rows on a wide screen.
 - The title, the description and the notices above the table are centered and justified (up to 960 px wide), so they do not stick to the left edge on a wide screen.

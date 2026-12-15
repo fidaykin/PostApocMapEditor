@@ -11,6 +11,7 @@
 //   radius    Local: >= 1 (default 1). Global: always Max, not stored.
 //   availableTiles       hex ids / hex types / building ids / building types that count
 //   negativeConditions   hex ids / building ids that must NOT be in the checked area (empty = none)
+//                        availableTiles may also hold "Unlocked Tiles" (every revealed tile counts); negativeConditions "Locked Tiles" (no tile under fog)
 //   idDescription        Keys id of the text shown to the player (D-72)
 (function (root, factory) {
   const api = factory();
@@ -22,6 +23,9 @@
   const LOGICS = { Local: ['Maps', 'Other'], Global: ['Maps', 'Income', 'Resource Store', 'Upgrades', 'Other'] };
   const CATEGORIES = ['Main', 'Universal', 'Settlements', 'Mega'];
   const MAX_INT = 2147483647;
+  // Fixed entries (not ids) for the lists below: the state of the tiles in the radius. The game counts the revealed tiles for
+  // Unlocked (Available Tiles) and keeps the quest open while a tile is still under fog for Locked (Negative Conditions).
+  const UNLOCKED_TILES = 'Unlocked Tiles', LOCKED_TILES = 'Locked Tiles';
 
   const str = v => String(v == null ? '' : v).trim();
   const int = (v, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : def; };
@@ -104,5 +108,5 @@
   function toFile(list) { return { version: 1, quests: (list || []).map(normalize) }; }
   function fromFile(data) { return Array.isArray(data && data.quests) ? data.quests.map(normalize) : []; }
 
-  return { TYPES, LOGICS, CATEGORIES, blank, normalize, availableFor, problems, usedBy, toFile, fromFile };
+  return { TYPES, LOGICS, CATEGORIES, UNLOCKED_TILES, LOCKED_TILES, blank, normalize, availableFor, problems, usedBy, toFile, fromFile };
 }));

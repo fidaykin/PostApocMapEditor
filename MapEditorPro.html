@@ -2451,6 +2451,7 @@ body.mode-common #map-io    { display: none; }
     <!-- Right: detail editor -->
     <div id="luq-right"></div>
     <datalist id="luq-id-list"></datalist>
+    <datalist id="luq-neg-id-list"></datalist>
     <input id="luq-file-input" type="file" accept=".json" style="display:none">
   </div>
 
@@ -26495,9 +26496,9 @@ const QuestsDB = (() => {
       return `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#888;font-size:12px">Conditions of the ${_esc(q.logic)} logic are not described yet.</span></div>`;
     }
     const tiles = `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Available Tiles</span>
-      <div style="flex:1">${_tags('availableTiles', 'Hex / building ids and/or types that count towards the quest.')}</div></div>`;
+      <div style="flex:1">${_tags('availableTiles', 'Hex / building ids and/or types that count towards the quest. "Unlocked Tiles" (top of the list) counts every revealed tile in the radius.')}</div></div>`;
     const negative = `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Negative Quest Conditions</span>
-      <div style="flex:1">${_tags('negativeConditions', 'Hex / building ids that must NOT be in the checked area. Empty = none.')}</div></div>`;
+      <div style="flex:1">${_tags('negativeConditions', 'Hex / building ids that must NOT be in the checked area. Empty = none. "Locked Tiles" (top of the list): no tile in the radius may still be under fog.')}</div></div>`;
     if (q.type === 'Local') {
       return `<div class="hexdb-row"><span class="hexdb-label">Count</span>
         <input class="hexdb-input" id="luq-f-count" type="number" step="1" min="1" value="${q.count}" style="width:110px"
@@ -26593,14 +26594,16 @@ const QuestsDB = (() => {
         trim: true,
         values: () => Array.isArray(q[field]) ? q[field] : [],
         onChange: next => { q[field] = next; _autoSave(); _renderRecord(q); },
-        validateAgainst: () => new Set(field === 'availableTiles' ? [..._refs.ids, ..._refs.types] : _refs.ids),
+        validateAgainst: () => new Set(field === 'availableTiles' ? [QuestsModel.UNLOCKED_TILES, ..._refs.ids, ..._refs.types] : [QuestsModel.LOCKED_TILES, ..._refs.ids]),
         pickFrom: field === 'availableTiles'
-          ? { datalistId: 'luq-id-list', modal: { title: 'Pick tile / building ids and types', groups: () => [['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
-          : { datalistId: 'luq-id-list', modal: { title: 'Pick tile / building ids', groups: () => _refs.ids } },
+          ? { datalistId: 'luq-id-list', modal: { title: 'Pick tile / building ids and types', groups: () => [['Type', [QuestsModel.UNLOCKED_TILES]], ['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
+          : { datalistId: 'luq-neg-id-list', modal: { title: 'Pick tile / building ids', groups: () => [['Type', [QuestsModel.LOCKED_TILES]], ['Tiles/Buildings', _refs.ids]] } },
       });
     }).filter(Boolean);
     const dl = _el('luq-id-list');
-    if (dl) dl.innerHTML = [..._refs.types, ..._refs.ids].map(v => `<option value="${_esc(v)}">`).join('');
+    if (dl) dl.innerHTML = [QuestsModel.UNLOCKED_TILES, ..._refs.types, ..._refs.ids].map(v => `<option value="${_esc(v)}">`).join('');
+    const ndl = _el('luq-neg-id-list');
+    if (ndl) ndl.innerHTML = [QuestsModel.LOCKED_TILES, ..._refs.ids].map(v => `<option value="${_esc(v)}">`).join('');
   }
 
   function _updateProblems(q) {

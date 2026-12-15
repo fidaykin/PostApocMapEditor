@@ -137,6 +137,26 @@ test.describe('Level Up Quests editor', () => {
     await expect(box).not.toContainText('Not used');
   });
 
+  test('Unlocked Tiles tops the Available Tiles picker and Locked Tiles the Negative Conditions one; both are accepted as tags', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_U', { availableTiles: [], negativeConditions: [] }));
+    const lists = await page.evaluate(() => ({
+      avail: [...document.querySelectorAll('#luq-id-list option')].map(o => (o as HTMLOptionElement).value),
+      neg: [...document.querySelectorAll('#luq-neg-id-list option')].map(o => (o as HTMLOptionElement).value),
+    }));
+    expect(lists.avail[0]).toBe('Unlocked Tiles');
+    expect(lists.neg[0]).toBe('Locked Tiles');
+    const availInput = page.locator('.hexdb-tag-input[data-tags-field="availableTiles"]');
+    await availInput.fill('Unlocked Tiles');
+    await availInput.press('Enter');
+    const negInput = page.locator('.hexdb-tag-input[data-tags-field="negativeConditions"]');
+    await negInput.fill('Locked Tiles');
+    await negInput.press('Enter');
+    expect(await all(page)).toMatchObject([{ availableTiles: ['Unlocked Tiles'], negativeConditions: ['Locked Tiles'] }]);
+    const invalid = await page.evaluate(() => document.querySelectorAll('#luq-right .hexdb-tag.idfield-invalid').length);
+    expect(invalid).toBe(0);
+  });
+
   test('Delete warns where the quest is used in Special', async ({ page }) => {
     await open(page);
     await loadAndSelect(page, rec('Q_1'));
