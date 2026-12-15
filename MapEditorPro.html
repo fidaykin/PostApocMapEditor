@@ -2441,6 +2441,8 @@ body.mode-common #map-io    { display: none; }
       <div class="hexdb-list-footer">
         <span id="luq-count">0 shown / 0</span>
         <button onclick="QuestsDB.add()">+ Add Quest</button>
+        <button onclick="QuestsDB.copy()">Copy</button>
+        <button onclick="QuestsDB.paste()">Paste</button>
         <button onclick="QuestsDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -2974,7 +2976,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.15";
-const COMMIT  = "0d6116c0";
+const COMMIT  = "d4985601";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -26571,6 +26573,25 @@ const QuestsDB = (() => {
     select(null);
   }
 
+  // Copy / Paste of the selected quest, the same as Buildings and Settlements (1an60e0288b): Paste adds a copy with the id + "_copy"
+  let _clipboard = null;
+  function copy() {
+    if (!_sel) return UI.toast('Select a quest to copy');
+    _clipboard = structuredClone(_sel);
+    UI.toast('Copied ' + (_clipboard.id || '(no id)'));
+  }
+  function paste() {
+    if (!_clipboard) return UI.toast('Nothing to paste');
+    const clone = structuredClone(_clipboard);
+    let id = (clone.id || 'NewQuest') + '_copy';
+    while (_data.quests.some(q => q.id.toLowerCase() === id.toLowerCase())) id += '_copy';
+    clone.id = id;
+    const q = QuestsModel.normalize(clone);
+    _data.quests.push(q);
+    _autoSave();
+    select(q);
+  }
+
   // ── Data: file, server, publish ───────────────────────────
   function getAll() { return _data.quests; }
   function getJson() { return JSON.stringify(QuestsModel.toFile(_data.quests), null, 2); }
@@ -26635,7 +26656,7 @@ const QuestsDB = (() => {
   // The tab was opened: the Hex / Building ids may have changed since startup.
   function onShow() { _collectRefs(); _buildList(); _renderRecord(_sel); }
 
-  return { init, onShow, add, deleteSelected, select, getAll, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
+  return { init, onShow, add, deleteSelected, copy, paste, select, getAll, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
 })();
 
 window.QuestsDB = QuestsDB;
