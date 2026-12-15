@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Publish: progress while it prepares
+- Between pressing **Publish** and the next dialog the progress bar now says what the editor is doing (road settings, comparing with the server, changes made by others, reading the server version, checking sprites n of N), instead of nothing happening for a long time.
+- The sprite check before the options dialog asks the server for several sprites at a time (it asked one after another), so it is much quicker on a big package.
+
 ### Level Up Quests: Copy / Paste (1an60e0288b)
 - **Copy** and **Paste** buttons under the quest list (next to + Add Quest and Delete), the same as in Buildings and Settlements: Paste adds a copy of the selected quest as `ID_copy` (`ID_copy_copy` if that is taken) and selects it.
 
