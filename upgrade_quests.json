@@ -36,11 +36,11 @@
       "logic": "Maps",
       "category": "Main",
       "spriteName": "",
-      "availableTiles": [
-        "Forests"
+      "availableTiles": [],
+      "negativeConditions": [
+        "Locked Tiles"
       ],
-      "negativeConditions": [],
-      "count": 5,
+      "count": 1,
       "radius": 2
     },
     {
@@ -56,6 +56,20 @@
       "negativeConditions": [],
       "count": 6,
       "radius": 2
+    },
+    {
+      "id": "SettlementsQuest_2_copy",
+      "idDescription": "brokenplain_1_key",
+      "type": "Local",
+      "logic": "Maps",
+      "category": "Universal",
+      "spriteName": "",
+      "availableTiles": [],
+      "negativeConditions": [
+        "Plain_1"
+      ],
+      "count": 1,
+      "radius": 1
     }
   ]
 }
