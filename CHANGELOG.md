@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Level Up Quests: Copy / Paste (1an60e0288b)
+- **Copy** and **Paste** buttons under the quest list (next to + Add Quest and Delete), the same as in Buildings and Settlements: Paste adds a copy of the selected quest as `ID_copy` (`ID_copy_copy` if that is taken) and selects it.
+
 ### Level Up Quests: two warnings (1an60e01vt5)
 - A Maps quest with empty **Available Tiles** (and a Count or Percent above 0) now warns that it can never be completed: the game counts nothing, so the quest would block the level up for good.
 - A quest that no Settlement level lists in **Special** now warns "Not used" (shown once Settlements are loaded).
