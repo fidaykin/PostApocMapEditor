@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Packages: the table uses the full screen width
+- The Content Packages panel is no longer capped at 860 px, so the action buttons sit in fewer rows on a wide screen.
+- The title, the description and the notices above the table are centered and justified (up to 960 px wide), so they do not stick to the left edge on a wide screen.
+
 ### Publish: progress while it prepares
 - Between pressing **Publish** and the next dialog the progress bar now says what the editor is doing (road settings, comparing with the server, changes made by others, reading the server version, checking sprites n of N), instead of nothing happening for a long time.
 - The sprite check before the options dialog asks the server for several sprites at a time (it asked one after another), so it is much quicker on a big package.
