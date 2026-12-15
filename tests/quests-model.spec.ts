@@ -61,7 +61,7 @@ test.describe('QuestsModel rules', () => {
   });
 
   test('problems: empty and duplicate ids are errors; a space inside and a missing key are warnings', () => {
-    const list = [Q.normalize({ id: 'A', idDescription: 'quest_a' }), Q.normalize({ id: 'a', idDescription: 'quest_a' }),
+    const list = [Q.normalize({ id: 'A', idDescription: 'quest_a', availableTiles: ['Forests'] }), Q.normalize({ id: 'a', idDescription: 'quest_a' }),
       Q.normalize({ id: 'B C', idDescription: 'nope' }), Q.normalize({ id: '', idDescription: '' }), Q.normalize({ id: 'D' })];
     const p = Q.problems(list, ['quest_a']);
     expect(p.find((x: any) => x.index === 1 && !x.warn)?.msg).toContain('already used');
@@ -70,6 +70,28 @@ test.describe('QuestsModel rules', () => {
     expect(p.find((x: any) => x.index === 3 && x.msg.includes('empty') && !x.warn)).toBeTruthy();
     expect(p.find((x: any) => x.index === 4 && x.msg.includes('ID_Description is empty'))?.warn).toBe(true);
     expect(p.some((x: any) => x.index === 0)).toBe(false);
+  });
+
+  test('a Maps quest with no Available Tiles warns that it can never be completed (Local count, Global count or percent)', () => {
+    const w = (q: any) => Q.problems([Q.normalize({ id: 'X', idDescription: 'k', ...q })], ['k']).filter((x: any) => x.msg.includes('Available Tiles is empty'));
+    expect(w({ type: 'Local', logic: 'Maps', count: 3 })).toHaveLength(1);
+    expect(w({ type: 'Local', logic: 'Maps', count: 3 })[0].warn).toBe(true);
+    expect(w({ type: 'Global', logic: 'Maps', isPercent: true, percent: 0.5 })).toHaveLength(1);
+    expect(w({ type: 'Global', logic: 'Maps', count: 2 })).toHaveLength(1);
+    expect(w({ type: 'Local', logic: 'Maps', count: 3, availableTiles: ['Forests'] })).toHaveLength(0);
+    expect(w({ type: 'Global', logic: 'Income' })).toHaveLength(0);   // other logics are not described yet
+  });
+
+  test('a quest no Settlement level lists in Special gets a "Not used" warning, once Settlements exist', () => {
+    const q = Q.normalize({ id: 'Q_1', idDescription: 'k', availableTiles: ['Forests'] });
+    const unused = (stt: any) => Q.problems([q], ['k'], stt).filter((x: any) => x.msg.startsWith('Not used'));
+    expect(unused(undefined)).toHaveLength(0);                 // Settlements not known: no judgement
+    expect(unused([])).toHaveLength(0);                        // none loaded yet
+    const rec = (special: any) => [{ id: 'Main', levels: [{ level: 1, special: [] }, { level: 2, special }] }];
+    expect(unused(rec([]))).toHaveLength(1);
+    expect(unused(rec(['other']))).toHaveLength(1);
+    expect(unused(rec(['q_1']))).toHaveLength(0);              // any case
+    expect(unused(rec('Q_1'))).toHaveLength(0);                // an old single string
   });
 
   test('usedBy finds a quest in the Special of every level, whether it is a string or a list', () => {

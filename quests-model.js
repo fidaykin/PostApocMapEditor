@@ -67,8 +67,10 @@
   }
 
   // An id with a space in the middle is only warned about; the ends are trimmed by normalize (as in the other editors).
-  function problems(list, keyIds) {
+  // `settlements` (optional): the Settlements records; with some, a quest no level lists in Special gets a warning.
+  function problems(list, keyIds, settlements) {
     const out = [], seen = new Map(), keys = keyIds ? new Set(keyIds) : null;
+    const checkUse = Array.isArray(settlements) && settlements.length > 0;
     (list || []).forEach((q, i) => {
       if (!q.id) out.push({ index: i, id: q.id, msg: 'Quest id is empty.' });
       else {
@@ -79,6 +81,12 @@
       }
       if (!q.idDescription) out.push({ index: i, id: q.id, msg: 'ID_Description is empty: the player would see no text.', warn: true });
       else if (keys && !keys.has(q.idDescription)) out.push({ index: i, id: q.id, msg: `ID_Description "${q.idDescription}" is not in Keys.`, warn: true });
+      // A Maps quest that counts nothing: the game finds 0 of 0 named tiles, so it can never be completed and would block the level up for good.
+      const needsTiles = q.logic === 'Maps' && (q.isPercent ? q.percent > 0 : q.count > 0);
+      if (needsTiles && !(q.availableTiles || []).length)
+        out.push({ index: i, id: q.id, msg: 'Available Tiles is empty: nothing can be counted, so this quest can never be completed.', warn: true });
+      if (checkUse && q.id && !usedBy(settlements, q.id).length)
+        out.push({ index: i, id: q.id, msg: 'Not used: no Settlement level lists this quest in Special.', warn: true });
     });
     return out;
   }

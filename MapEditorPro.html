@@ -1551,7 +1551,7 @@ body.mode-common #map-io    { display: none; }
 <script src="map-convert.js?v=1"></script>
 <script src="loc-records.js?v=2"></script>
 <script src="settlements-model.js?v=5"></script>
-<script src="quests-model.js?v=1"></script>
+<script src="quests-model.js?v=2"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -2974,7 +2974,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.15";
-const COMMIT  = "96052cfa";
+const COMMIT  = "2ab04849";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -26394,7 +26394,7 @@ const QuestsDB = (() => {
   function _keyIds() { return typeof LocalizationKeys !== 'undefined' ? LocalizationKeys.getKeys() : null; }
   function _problemsOf(q) {
     const i = _data.quests.indexOf(q);
-    return QuestsModel.problems(_data.quests, _keyIds()).filter(p => p.index === i);
+    return QuestsModel.problems(_data.quests, _keyIds(), typeof SttDB !== 'undefined' ? SttDB.getAll() : null).filter(p => p.index === i);
   }
 
   function _filtered() {

@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Level Up Quests: two warnings (1an60e01vt5)
+- A Maps quest with empty **Available Tiles** (and a Count or Percent above 0) now warns that it can never be completed: the game counts nothing, so the quest would block the level up for good.
+- A quest that no Settlement level lists in **Special** now warns "Not used" (shown once Settlements are loaded).
+
 ### Hex record contract
 - `docs/contracts/hex-record.json` lists every field of a Hex DB record and whether the game reads it (copy of the file in the game repo). `HexDB.blankRecord()` is exposed for the test `tests/hex-record-contract.spec.ts`: a field the editor writes that the contract does not list now fails CI.
 
