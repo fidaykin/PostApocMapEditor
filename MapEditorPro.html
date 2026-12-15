@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.14.860d0014</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1551,7 +1551,7 @@ body.mode-common #map-io    { display: none; }
 <script src="map-convert.js?v=1"></script>
 <script src="loc-records.js?v=2"></script>
 <script src="settlements-model.js?v=5"></script>
-<script src="quests-model.js?v=1"></script>
+<script src="quests-model.js?v=2"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -2973,8 +2973,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.14";
-const COMMIT  = "860d0014";
+const VERSION = "2026.12.15";
+const COMMIT  = "2ab04849";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -22445,7 +22445,7 @@ const HexDB = (() => {
     if (n > 0) _autoSave();
     return n;
   }
-  return { getCommonGoldPerTap, init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
+  return { getCommonGoldPerTap, blankRecord: _blank, init, add, addReskin, promptReskin, _updateReskinButtonVisibility, deleteSelected, copy, paste, rehomeByPrefix, setSkinSlot, setTextId, migrateToBuilding, load, loadFromObject, mergeFromServer, serverChangesSince, rebaseTo, adoptForeign, addEntries, snapshotEntries, restoreEntries, snapshotPackage, restorePackage, migrateCopy, removeByPackage, getData, save, triggerLoad, getAll, hasTile, getRev, getRoles, reportMissingRoles, pickSprite, setCommonGoldPerTap, countLocKey, renameLocKey, setAllowedRoads, getAllowedRoads, refreshDerived, fixRoadDuplicates, exportFor, setRoadsMode, openRoadsMatrix, backfillRoads, backfillPreview, openBackfill, snapshotRoads, restoreRoads, applyRoadChanges, getRoadDefaults, setRoadDefaults, defaultRoadsFor, applyTypeDefaults, openRoadDefaults };
 })();
 
 window.HexDB = HexDB;
@@ -26394,7 +26394,7 @@ const QuestsDB = (() => {
   function _keyIds() { return typeof LocalizationKeys !== 'undefined' ? LocalizationKeys.getKeys() : null; }
   function _problemsOf(q) {
     const i = _data.quests.indexOf(q);
-    return QuestsModel.problems(_data.quests, _keyIds()).filter(p => p.index === i);
+    return QuestsModel.problems(_data.quests, _keyIds(), typeof SttDB !== 'undefined' ? SttDB.getAll() : null).filter(p => p.index === i);
   }
 
   function _filtered() {

@@ -79,6 +79,21 @@ test.describe('Level Up Quests editor', () => {
     await expect(page.locator('#luq-problems')).toContainText('already used');
   });
 
+  test('the problems box warns about empty Available Tiles and about a quest no level uses, and both go away when fixed', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_W', { availableTiles: [] }));
+    await page.evaluate(() => SttDB.load(JSON.stringify({ version: 1, settlements: [{ id: 'M1', type: 'Main', package: 'postapoc', startLevel: 1, maxLevel: 2,
+      levels: [{ level: 1, price: [{ type: 'Gold', amount: 1 }] }, { level: 2, price: [] }] }] })));
+    await page.locator('#luq-list .hexdb-list-row', { hasText: 'Q_W' }).first().click();   // re-render with the settlements known
+    const box = page.locator('#luq-problems');
+    await expect(box).toContainText('Available Tiles is empty');
+    await expect(box).toContainText('Not used: no Settlement level lists this quest in Special');
+    await page.evaluate(() => { const q = QuestsDB.getAll()[0]; q.availableTiles = ['Forests']; const s = SttDB.getAll()[0]; s.levels[0].special = ['Q_W']; });
+    await page.locator('#luq-list .hexdb-list-row', { hasText: 'Q_W' }).first().click();
+    await expect(box).not.toContainText('Available Tiles is empty');
+    await expect(box).not.toContainText('Not used');
+  });
+
   test('Delete warns where the quest is used in Special', async ({ page }) => {
     await open(page);
     await loadAndSelect(page, rec('Q_1'));

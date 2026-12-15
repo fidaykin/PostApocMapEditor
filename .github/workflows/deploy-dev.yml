@@ -49,7 +49,7 @@ jobs:
           grep -q 'src="dev/settlements-model.js?v=5"' /tmp/MapEditorPro_dev.html
           # quests-model.js (Level Up Quest record rules): published into dev/ too, same ?v= rule.
           sed -i 's|<script src="quests-model.js|<script src="dev/quests-model.js|' /tmp/MapEditorPro_dev.html
-          grep -q 'src="dev/quests-model.js?v=1"' /tmp/MapEditorPro_dev.html
+          grep -q 'src="dev/quests-model.js?v=2"' /tmp/MapEditorPro_dev.html
           # brush.js (Brush module, extracted from the HTML): published into dev/ too; its ?v= is bumped with every change to the file.
           sed -i 's|<script src="brush.js|<script src="dev/brush.js|' /tmp/MapEditorPro_dev.html
           grep -q 'src="dev/brush.js?v=1"' /tmp/MapEditorPro_dev.html
