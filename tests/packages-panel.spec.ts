@@ -96,3 +96,26 @@ test('the active package row is highlighted and leads the table, and both follow
   const bg = await page.locator('tr.pkg-row-active td').first().evaluate(e => getComputedStyle(e).backgroundColor);
   expect(bg).not.toBe('rgba(0, 0, 0, 0)');
 });
+
+test('Packages table: a Published column shows the publish time of the manifest in local time; a package without a manifest shows a dash', async ({ page }) => {
+  const gh = await openTab(page, {
+    registry: [
+      { id: 'timed', name: 'Timed', isDefault: false, version: '1.0.3', manifestUrl: 'packages/timed/manifest.json', totalBytes: 1, minAppVersion: '0.0.0', schemaVersion: 1 },
+      { id: 'nomanifest', name: 'No Manifest', isDefault: false, version: '1.0.0', manifestUrl: 'packages/nomanifest/manifest.json', totalBytes: 1, minAppVersion: '0.0.0', schemaVersion: 1 },
+    ],
+  });
+  gh.setJson('packages/timed/manifest.json', { schemaVersion: 1, id: 'timed', version: '1.0.3', minAppVersion: '0.0.0',
+    generatedAt: '2026-12-15T14:55:30.000Z', totalBytes: 1, dependencies: [], files: [] });
+  await page.evaluate(() => Packages.renderPanel());
+  await expect(page.locator('#pkg-panel th', { hasText: 'Published' })).toBeVisible();
+  const expected = await page.evaluate(() => Packages.formatPublished('2026-12-15T14:55:30.000Z'));
+  expect(expected).toMatch(/^2026-12-1[56] \d\d:\d\d$/);
+  await expect(page.locator('#pkg-panel tr[data-pkg="timed"] .pkg-published')).toHaveText(expected as string);
+  await expect(page.locator('#pkg-panel tr[data-pkg="timed"] .pkg-published')).toHaveAttribute('title', /2026-12-15T14:55:30.000Z/);
+  await expect(page.locator('#pkg-panel tr[data-pkg="nomanifest"] .pkg-published')).toHaveText('—');
+});
+
+test('formatPublished: empty or invalid input gives null', async ({ page }) => {
+  await openTab(page);
+  expect(await page.evaluate(() => [Packages.formatPublished(''), Packages.formatPublished('nope'), Packages.formatPublished(undefined as any)])).toEqual([null, null, null]);
+});
