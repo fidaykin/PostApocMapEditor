@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Packages: when each package was last published
+- The Packages table has a **Published** column: the date and time (your local time) of the last publish, from `generatedAt` of the package's `manifest.json` on the server. Hover for the exact UTC time. A package that is not on the server yet says "not published"; one without a manifest shows a dash.
+
 ### Level Up Quests: Copy / Paste (1an60e0288b)
 - **Copy** and **Paste** buttons under the quest list (next to + Add Quest and Delete), the same as in Buildings and Settlements: Paste adds a copy of the selected quest as `ID_copy` (`ID_copy_copy` if that is taken) and selects it.
 
