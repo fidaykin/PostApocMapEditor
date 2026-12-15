@@ -2976,7 +2976,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.15";
-const COMMIT  = "ca286cd7";
+const COMMIT  = "b0e2208a";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -15268,6 +15268,36 @@ const Packages = (() => {
     }
   }
 
+  // When each package was last published: generatedAt of its manifest.json on the server (written by every Publish).
+  const _PUBLISHED_BASE = 'https://fidaykin.github.io/PostApocMapEditor';
+  const _publishedCache = new Map();
+  const _PUBLISHED_TTL_MS = 10000;
+  function formatPublished(iso) {
+    const d = new Date(iso);
+    if (!iso || isNaN(d)) return null;
+    const p2 = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  }
+  async function _fillPublished() {
+    for (const el of [...document.querySelectorAll('#pkg-panel [data-published]')]) {
+      const id = el.dataset.published;
+      let iso;
+      const cached = _publishedCache.get(id);
+      if (cached && Date.now() - cached.at < _PUBLISHED_TTL_MS) iso = cached.iso;
+      else {
+        try {
+          const r = await fetch(`${_PUBLISHED_BASE}/packages/${id}/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+          iso = r.ok ? (await r.json()).generatedAt || '' : '';
+          if (iso) _publishedCache.set(id, { iso, at: Date.now() });   // an empty answer is asked again next time
+        } catch (e) { iso = ''; }
+      }
+      if (!el.isConnected) continue;
+      const txt = formatPublished(iso);
+      el.textContent = txt || '—';
+      el.title = txt ? `Last publish: ${iso} (UTC), shown in your local time. From the manifest.json on the server.` : 'The server has no manifest with a publish time for this package';
+    }
+  }
+
   function renderPanel() {
     const el = document.getElementById('pkg-panel');
     if (!el) return;
@@ -15344,12 +15374,14 @@ const Packages = (() => {
       tbody.append(_el('tr', { data: { pkg: p.id }, class: p.id === _active ? 'pkg-row-active' : '' },
         _el('td', {}, first), idCell,
         _nameCell(p), _el('td', { text: p.version || '—' }),
+        _el('td', p.localOnly ? { class: 'pkg-published', title: 'Not on the server yet', text: 'not published' }
+                              : { class: 'pkg-published', data: { published: p.id }, text: '…' }),
         _el('td', { class: 'pkg-hex-count', title: 'Hex tiles tagged to this package in the editor', text: String(c.hexes) }),
         _el('td', { class: 'pkg-bld-count', title: 'Buildings tagged to this package in the editor', text: String(c.blds) }),
         actions));
     }
     kids.push(_el('table', {},
-      _el('thead', {}, _el('tr', {}, ...['', 'ID', 'Name', 'Version', 'Hex', 'Bldg', 'Actions'].map(h => _el('th', { text: h })))),
+      _el('thead', {}, _el('tr', {}, ...['', 'ID', 'Name', 'Version', 'Published', 'Hex', 'Bldg', 'Actions'].map(h => _el('th', { text: h })))),
       tbody));
 
     const trash = listTrash();
@@ -15366,6 +15398,7 @@ const Packages = (() => {
     el.replaceChildren(...kids);
     _fillPreviews();
     _fillAtlasBadges();
+    _fillPublished();
   }
   function renderBadges() {
     const isPostapoc = (_active === 'postapoc');
@@ -17848,7 +17881,7 @@ const Packages = (() => {
   }
 
   return { init, purgeOrphans: _purgeOrphanEntries, getActive, setActive, getAll, getEntry, isDefault, idPrefix, packageForId, movePackageByPrefix, adoptPastedRecord, rehomePlan, openRehomeDialog,
-           renderPanel, renderBadges, renderActiveDropdowns, renderFilterChips, openSkinSlots, skinSlotProblems, applySkinSuggestions,
+           renderPanel, formatPublished, renderBadges, renderActiveDropdowns, renderFilterChips, openSkinSlots, skinSlotProblems, applySkinSuggestions,
            isPkgVisible, togglePkgFilter,
            spriteSrc, openReskinPicker, reskinTargetId, reskinSourcePackages, ensureReskinDependency, aliasSourceSprite, normalizeSpriteFile, checkSpriteName, sanitizeSpriteName, isSafeSpriteName, migrateFlatSprites, openTerrainUpload, openNewModal, closeNewModal, _autoSlugId, createPackage,
            openPublishConfirm, openAtlases, openPublishDialog, pullFromServer, nextVersion, findMissingSprites, diffAgainstServer, serverNewer, publishPackage, publishPackageSprites, _publishedHashes, confirmDelete, deletePackage, usage, listTrash, restoreDeleted, discardDeleted,
