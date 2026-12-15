@@ -13,7 +13,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -27,7 +27,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -44,7 +44,8 @@
       "category": "🌾 PLAINS",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Plain_2",
@@ -57,7 +58,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -71,7 +72,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -88,7 +89,8 @@
       "category": "🌾 PLAINS",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "BrokenPlain_1",
@@ -131,7 +133,8 @@
       "category": "🌾 PLAINS",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Forest_1",
@@ -170,7 +173,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -197,7 +200,8 @@
       "category": "🌲 FOREST",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Forest_2",
@@ -236,7 +240,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -263,7 +267,8 @@
       "category": "🌲 FOREST",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Forest_3",
@@ -302,7 +307,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -329,7 +334,8 @@
       "category": "🌲 FOREST",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Forest_4_Test",
@@ -397,7 +403,8 @@
       "roadAllowed": false,
       "category": "🌲 FOREST",
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Forest_5_Test",
@@ -474,7 +481,8 @@
       "roadAllowed": false,
       "category": "🌲 FOREST",
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Hills_1",
@@ -487,7 +495,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -506,7 +514,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -521,7 +529,8 @@
       "category": "⛰️ ROCKY/MOUNTAIN",
       "terrainTypeId": 18,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Mountain_1",
@@ -534,7 +543,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -553,7 +562,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -568,7 +577,8 @@
       "category": "⛰️ ROCKY/MOUNTAIN",
       "terrainTypeId": 19,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Rubble_1",
@@ -581,7 +591,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -595,7 +605,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -611,7 +621,8 @@
       "category": "🏚️ RUBBLE/WASTELAND",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Rubble_2",
@@ -624,7 +635,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -638,7 +649,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -654,7 +665,8 @@
       "category": "🏚️ RUBBLE/WASTELAND",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Rubble_3",
@@ -667,7 +679,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -681,7 +693,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -697,7 +709,8 @@
       "category": "🏚️ RUBBLE/WASTELAND",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Water_1",
@@ -710,7 +723,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -724,7 +737,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -738,7 +751,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Water_Dirty_1",
@@ -774,7 +788,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -788,7 +802,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "GoldVein_1",
@@ -801,7 +816,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 6,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -815,7 +830,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -830,7 +845,8 @@
       "category": "💎 RESOURCES",
       "terrainTypeId": 20,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Rift_1",
@@ -843,7 +859,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 195,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -862,7 +878,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -877,7 +893,8 @@
       "category": "🌋 VOLCANIC/RIFT",
       "terrainTypeId": 28,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "GemField_1",
@@ -890,7 +907,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 6,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -904,7 +921,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -918,7 +935,8 @@
       "roadAllowed": false,
       "category": "💎 RESOURCES",
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Desert_1",
@@ -945,7 +963,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -961,7 +979,8 @@
       "category": "🏜️ BARREN/DESERT",
       "terrainTypeId": 23,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Barren_1",
@@ -974,7 +993,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 11,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -988,7 +1007,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1004,7 +1023,8 @@
       "category": "🏜️ BARREN/DESERT",
       "terrainTypeId": 22,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Oil_1",
@@ -1017,7 +1037,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 110,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -1036,7 +1056,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1056,7 +1076,8 @@
       "category": "💎 RESOURCES",
       "terrainTypeId": 21,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Swamp_1",
@@ -1083,7 +1104,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1099,7 +1120,8 @@
       "category": "🟫 SWAMP",
       "terrainTypeId": 24,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "RockySwamp_1",
@@ -1142,7 +1164,8 @@
       "category": "🟫 SWAMP",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "BrokenPlane_1",
@@ -1155,7 +1178,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 23,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -1178,7 +1201,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1203,7 +1226,8 @@
       "category": "",
       "terrainTypeId": 14,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "BrokenRails_1",
@@ -1216,7 +1240,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 7,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -1239,7 +1263,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1254,7 +1278,8 @@
       "roadAllowed": false,
       "category": "",
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "DestroyedBuilding_1",
@@ -1286,7 +1311,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1306,7 +1331,8 @@
       "roadAllowed": false,
       "category": "🌾 PLAINS",
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Water_Rock_1",
@@ -1338,7 +1364,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1352,7 +1378,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Lava_Plain_1",
@@ -1365,7 +1392,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 150,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1379,7 +1406,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1396,7 +1423,8 @@
       "category": "🌋 VOLCANIC/RIFT",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Lava_Rift_1",
@@ -1409,7 +1437,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 250,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1423,7 +1451,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1440,7 +1468,8 @@
       "category": "🌋 VOLCANIC/RIFT",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Fish_1",
@@ -1481,7 +1510,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1495,7 +1524,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Water_Ship_Test_1",
@@ -1531,7 +1561,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1550,7 +1580,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Water_SmallShipyard_Test_1",
@@ -1586,7 +1617,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -1609,7 +1640,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Water_BrokenBoat_1",
@@ -1655,7 +1687,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Water_OilSpill_1",
@@ -1701,7 +1734,8 @@
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "River_L_1",
@@ -1714,7 +1748,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1728,7 +1762,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1744,7 +1778,8 @@
       "edgeFaces": [
         "N",
         "S"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_R_1",
@@ -1757,7 +1792,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1771,7 +1806,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1787,7 +1822,8 @@
       "edgeFaces": [
         "N",
         "S"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_D_2",
@@ -1800,7 +1836,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1814,7 +1850,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1830,7 +1866,8 @@
       "edgeFaces": [
         "SW",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_U_2",
@@ -1843,7 +1880,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1857,7 +1894,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1873,7 +1910,8 @@
       "edgeFaces": [
         "NW",
         "NE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_D_3",
@@ -1886,7 +1924,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1900,7 +1938,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1917,7 +1955,8 @@
         "S",
         "NW",
         "NE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_U_3",
@@ -1930,7 +1969,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1944,7 +1983,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -1961,7 +2000,8 @@
         "N",
         "SW",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_R_4",
@@ -1974,7 +2014,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -1988,7 +2028,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2004,7 +2044,8 @@
       "edgeFaces": [
         "NE",
         "S"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_L_4",
@@ -2017,7 +2058,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2031,7 +2072,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2047,7 +2088,8 @@
       "edgeFaces": [
         "NW",
         "S"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_U_4",
@@ -2060,7 +2102,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2074,7 +2116,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2090,7 +2132,8 @@
       "edgeFaces": [
         "N",
         "SW"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_D_4",
@@ -2103,7 +2146,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2117,7 +2160,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2133,7 +2176,8 @@
       "edgeFaces": [
         "N",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_R_5",
@@ -2146,7 +2190,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2160,7 +2204,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2176,7 +2220,8 @@
       "edgeFaces": [
         "NE",
         "SW"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_L_5",
@@ -2189,7 +2234,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2203,7 +2248,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2219,7 +2264,8 @@
       "edgeFaces": [
         "NW",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Lake_1",
@@ -2232,7 +2278,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2246,7 +2292,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2261,7 +2307,8 @@
       "category": "💧 WATER / RIVER",
       "edgeFaces": [
         "SW"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Lake_2",
@@ -2274,7 +2321,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2288,7 +2335,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2303,7 +2350,8 @@
       "category": "💧 WATER / RIVER",
       "edgeFaces": [
         "NW"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Lake_3",
@@ -2316,7 +2364,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2330,7 +2378,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2345,7 +2393,8 @@
       "category": "💧 WATER / RIVER",
       "edgeFaces": [
         "NE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Lake_4",
@@ -2358,7 +2407,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2372,7 +2421,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2387,7 +2436,8 @@
       "category": "💧 WATER / RIVER",
       "edgeFaces": [
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Lake_5",
@@ -2400,7 +2450,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2414,7 +2464,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2429,7 +2479,8 @@
       "category": "💧 WATER / RIVER",
       "edgeFaces": [
         "N"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Lake_6",
@@ -2442,7 +2493,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2456,7 +2507,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2471,7 +2522,8 @@
       "category": "💧 WATER / RIVER",
       "edgeFaces": [
         "S"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Lake_7",
@@ -2484,7 +2536,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 15,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2498,7 +2550,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2511,7 +2563,8 @@
       "effects": "",
       "roadAllowed": false,
       "category": "💧 WATER / RIVER",
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "River_D_L_EE_2",
@@ -2524,7 +2577,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2538,7 +2591,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2555,7 +2608,8 @@
         "NW",
         "SW",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_D_R_EE_2",
@@ -2568,7 +2622,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2582,7 +2636,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2599,7 +2653,8 @@
         "NE",
         "SE",
         "SW"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_L_D_E_1",
@@ -2612,7 +2667,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2626,7 +2681,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2642,7 +2697,8 @@
       "edgeFaces": [
         "N",
         "S"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_L_U_E_1",
@@ -2655,7 +2711,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2669,7 +2725,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2685,7 +2741,8 @@
       "edgeFaces": [
         "N",
         "S"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_U_L_EE_2",
@@ -2698,7 +2755,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2712,7 +2769,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2729,7 +2786,8 @@
         "NW",
         "SW",
         "NE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_U_R_EE_2",
@@ -2742,7 +2800,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2756,7 +2814,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2773,7 +2831,8 @@
         "NW",
         "NE",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_U_D_E_4",
@@ -2786,7 +2845,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2800,7 +2859,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2816,7 +2875,8 @@
       "edgeFaces": [
         "N",
         "SW"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_U_U_E_4",
@@ -2829,7 +2889,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2843,7 +2903,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2859,7 +2919,8 @@
       "edgeFaces": [
         "N",
         "SW"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_L_L_E_5",
@@ -2872,7 +2933,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2886,7 +2947,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2902,7 +2963,8 @@
       "edgeFaces": [
         "NW",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "River_L_R_E_5",
@@ -2915,7 +2977,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2929,7 +2991,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2945,7 +3007,8 @@
       "edgeFaces": [
         "NW",
         "SE"
-      ]
+      ],
+      "actionBonusDrops": []
     },
     {
       "id": "Plain_TEST_Cat_1",
@@ -2958,7 +3021,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -2972,7 +3035,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -2989,7 +3052,8 @@
       "category": "🌾 PLAINS",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Plain_TEST_Chicken_1",
@@ -3002,7 +3066,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -3016,7 +3080,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -3033,7 +3097,8 @@
       "category": "🌾 PLAINS",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Altar_TEST_Chicken_1",
@@ -3046,7 +3111,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -3069,7 +3134,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3088,7 +3153,8 @@
       "roadAllowed": false,
       "category": "🌲 FOREST",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Monster_TEST_Chicken_Small_1",
@@ -3124,7 +3190,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3143,7 +3209,8 @@
       "roadAllowed": false,
       "category": "🌲 FOREST",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Monster_TEST_Chicken_Big_2",
@@ -3179,7 +3246,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3198,7 +3265,8 @@
       "roadAllowed": false,
       "category": "🌲 FOREST",
       "isLayered": true,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Settlements_TEST_Big_1",
@@ -3243,7 +3311,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3271,7 +3339,8 @@
         "S",
         "SW"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Forest_Kaiju_1",
@@ -3310,7 +3379,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3337,7 +3406,8 @@
       "category": "🌲 FOREST",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Plain_Kaiju_1",
@@ -3350,7 +3420,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 3,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -3364,7 +3434,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -3381,7 +3451,8 @@
       "category": "🌾 PLAINS",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Forest_Kaiju_2",
@@ -3420,7 +3491,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3447,7 +3518,8 @@
       "category": "🌲 FOREST",
       "fallback": false,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Mountain_Kaiju_1",
@@ -3479,7 +3551,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -3494,7 +3566,8 @@
       "category": "⛰️ ROCKY/MOUNTAIN",
       "terrainTypeId": 19,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Mountain_Kaiju_2",
@@ -3526,7 +3599,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -3541,7 +3614,8 @@
       "category": "⛰️ ROCKY/MOUNTAIN",
       "terrainTypeId": 19,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "GoldVein_Kaiju_1",
@@ -3554,7 +3628,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 6,
       "canDestroy": false,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": false,
@@ -3568,7 +3642,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -3583,7 +3657,8 @@
       "category": "💎 RESOURCES",
       "terrainTypeId": 20,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Settlement_Kaiju_1",
@@ -3610,7 +3685,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3638,7 +3713,8 @@
         "S",
         "SW"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Crustal_Kaiju_Alive_1",
@@ -3710,7 +3786,8 @@
         "S",
         "SE"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Crustal_Kaiju_Defeat_1",
@@ -3769,7 +3846,8 @@
         "S",
         "SE"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Crustal_Kaiju_Die_1",
@@ -3796,7 +3874,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": true,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [
         {
@@ -3824,7 +3902,8 @@
         "S",
         "SE"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Crustal_Kaiju_Sceleton_V_1",
@@ -3851,7 +3930,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3883,7 +3962,8 @@
         "S",
         "SE"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Crustal_Kaiju_Sceleton_V_2",
@@ -3910,7 +3990,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -3942,7 +4022,8 @@
         "S",
         "SE"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Crustal_Kaiju_Sceleton_V_3",
@@ -3969,7 +4050,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": true,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 0,
       "incomeGetPerTap": [],
       "incomePerTurn": [
@@ -4001,7 +4082,8 @@
         "S",
         "SE"
       ],
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     },
     {
       "id": "Mountain_2",
@@ -4014,7 +4096,7 @@
       "descriptionBuildId": "",
       "baseCostTaps": 10,
       "canDestroy": true,
-      "destroyTransformTo": "Plains_1",
+      "destroyTransformTo": "Plain_1",
       "destroySource": [],
       "canStored": false,
       "destroyIncomeEnabled": true,
@@ -4033,7 +4115,7 @@
       "buildPlacementRule": "",
       "tapIncomeEnabled": false,
       "destroyable": false,
-      "incomeTransformTo": "Plains_1",
+      "incomeTransformTo": "Plain_1",
       "incomeCapacity": 3,
       "incomeGetPerTap": [],
       "incomePerTurn": [],
@@ -4048,11 +4130,12 @@
       "category": "⛰️ ROCKY/MOUNTAIN",
       "terrainTypeId": 19,
       "isLayered": false,
-      "edgeFaces": []
+      "edgeFaces": [],
+      "actionBonusDrops": []
     }
   ],
   "dbVersion": 5,
   "common": {
-    "goldPerTap": 10
+    "goldPerTap": 100
   }
 }
