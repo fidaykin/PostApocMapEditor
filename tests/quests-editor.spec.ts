@@ -62,6 +62,16 @@ test.describe('Level Up Quests editor', () => {
     await expect(page.locator('#luq-f-idDescription + .idfield-hint')).toHaveText('');
   });
 
+  test('ID_Description: spaces in front (and after) are cut off the field and the record (1an60e0284h)', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_1'));
+    const f = page.locator('#luq-f-idDescription');
+    await f.fill('   quest_new  ');
+    await f.blur();
+    await expect(f).toHaveValue('quest_new');
+    expect((await all(page))[0].idDescription).toBe('quest_new');
+  });
+
   test('Count and Radius clean what is typed: whole numbers, empty becomes 1', async ({ page }) => {
     await open(page);
     await loadAndSelect(page, rec('Q_1'));
