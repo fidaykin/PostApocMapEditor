@@ -2976,7 +2976,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.15";
-const COMMIT  = "ca286cd7";
+const COMMIT  = "b0e2208a";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -16547,12 +16547,17 @@ const Packages = (() => {
   async function openPublishConfirm(id) {
     if (isDefault(id)) {
       // postapoc: the existing base publish functions (they also write the root copies old game builds read)
+      UI.progress(10, 'Checking the road settings on the server…');
       const roads = await _roadStateText(id);
-      if (roads === null) return;
+      if (roads === null) { UI.progressDone(''); return; }
       let d;
+      UI.progress(30, 'Comparing the base package with the server…');
       try { d = await diffAgainstServer(id); }
-      catch(e) { return UI.toast('⚠ Could not compare the base package with the server', { detail: e.message, ms: 6000 }); }
-      if (!(await _confirmOverServerChanges(id, 'postapoc')).go) return;
+      catch(e) { UI.progressDone(''); return UI.toast('⚠ Could not compare the base package with the server', { detail: e.message, ms: 6000 }); }
+      UI.progress(80, 'Checking for changes made by others…');
+      const guardBase = await _confirmOverServerChanges(id, 'postapoc');
+      UI.progressDone('');
+      if (!guardBase.go) return;
       const ok = await UI.confirm('Publish base package',
         'This is the base package: every player and old game build reads it. Publish hex_database.json, building_database.json and the changed sprites?',
         `${roads}\n\n${_formatDiff(d)}${_roadWarningsText(id)}`, 'Publish base package');
@@ -16573,16 +16578,20 @@ const Packages = (() => {
     }
     const entry = getEntry(id);
     const name  = entry?.name || id;
+    UI.progress(10, 'Checking the road settings on the server…');
     const roads = await _roadStateText(id);
-    if (roads === null) return;
+    if (roads === null) { UI.progressDone(''); return; }
     let d;
+    UI.progress(30, 'Comparing the package with the server…');
     try { d = await diffAgainstServer(id); }
-    catch(e) { return UI.toast(`⚠ Could not compare "${name}" with the server`, { detail: e.message, ms: 6000 }); }
+    catch(e) { UI.progressDone(''); return UI.toast(`⚠ Could not compare "${name}" with the server`, { detail: e.message, ms: 6000 }); }
+    UI.progress(80, 'Checking for changes made by others…');
     const nothing = ![d.hex, d.bld].some(x => x.added.length || x.changed.length || x.removed.length || x.unkeyedLocal.length || x.unkeyedServer.length)
       && !d.sprites.added.length && !d.sprites.changed.length;
     const head = d.firstPublish ? 'First publish of this package.' : `Server version: ${d.version}.`;
     // Records another editor changed on the server since this browser last synced: Publish would overwrite them.
     const guard = d.firstPublish ? { go: true, newer: null } : await _confirmOverServerChanges(id, name);
+    UI.progressDone('');
     if (!guard.go) return;
     const newer = guard.newer;
     const ok = await UI.confirm('Publish Package',
@@ -16624,7 +16633,7 @@ const Packages = (() => {
 
   // Sprites the package's entries reference that exist nowhere publish could take them from: not in the
   // package's or the shared local store, and not on the server (package folder or the postapoc pool).
-  async function findMissingSprites(id) {
+  async function findMissingSprites(id, onProgress) {
     const refs = await _packageSpriteRefs(id);
     const ownersOf = _foreignSpriteOwners(id);
     let have = new Set(), haveForeign = new Set();
@@ -16635,20 +16644,30 @@ const Packages = (() => {
       for (const o of owners) for (const e of await SpriteStore.loadForPackage(o)) haveForeign.add(o + '\u0000' + e.name);
     } catch(e) { console.warn('[Packages] local sprite store unavailable:', e && e.message); }
     const exists = async url => { try { return (await fetch(url, { method: 'HEAD' })).ok; } catch(e) { return false; } };
-    const missing = [];
-    for (const [name, category] of refs) {
-      if (have.has(name)) continue;
+    // Sprites with no local copy are looked up on the server: several at a time (one request after another took minutes for a big
+    // package), reporting how far it is so the editor does not look frozen.
+    const todo = [...refs].filter(([name]) => !have.has(name));
+    const missingFlags = new Array(todo.length).fill(false);
+    let next = 0, done = 0;
+    const check = async ([name, category]) => {
       const seg = `${category}/${encodeURIComponent(name)}.png`;
-      if (await exists(`${BASE_URL}/packages/${encodeURIComponent(id)}/sprites/${seg}?_=${Date.now()}`)) continue;
-      if (await exists(`${BASE_URL}/packages/postapoc/sprites/${seg}?_=${Date.now()}`)) continue;
+      if (await exists(`${BASE_URL}/packages/${encodeURIComponent(id)}/sprites/${seg}?_=${Date.now()}`)) return false;
+      if (await exists(`${BASE_URL}/packages/postapoc/sprites/${seg}?_=${Date.now()}`)) return false;
       const owners = ownersOf(name, category);
-      if (owners.some(o => haveForeign.has(o + '\u0000' + name))) continue;
-      let found = false;
-      for (const o of owners) if (await exists(`${BASE_URL}/packages/${encodeURIComponent(o)}/sprites/${seg}?_=${Date.now()}`)) { found = true; break; }
-      if (found) continue;
-      missing.push({ name, category });
-    }
-    return missing;
+      if (owners.some(o => haveForeign.has(o + '\u0000' + name))) return false;
+      for (const o of owners) if (await exists(`${BASE_URL}/packages/${encodeURIComponent(o)}/sprites/${seg}?_=${Date.now()}`)) return false;
+      return true;
+    };
+    const worker = async () => {
+      while (next < todo.length) {
+        const i = next++;
+        missingFlags[i] = await check(todo[i]);
+        done++;
+        if (onProgress) { try { onProgress(done, todo.length); } catch (e) {} }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(8, todo.length) }, worker));
+    return todo.filter((_, i) => missingFlags[i]).map(([name, category]) => ({ name, category }));
   }
 
   function _publishRefusal() {
@@ -16665,11 +16684,14 @@ const Packages = (() => {
     const name = entry.name || id;
     let base, missing;
     let readError = null;
+    UI.progress(5, 'Reading the version on the server…');
     try {
       const f = await _fetchPackageJson(id);
       base = f && f.json && f.json.version ? f.json.version : (entry.version || '1.0.0');
-      missing = await findMissingSprites(id);
+      UI.progress(15, 'Checking the sprites on the server…');
+      missing = await findMissingSprites(id, (d, t) => UI.progress(15 + Math.round(80 * d / t), `Checking the sprites on the server… ${d} of ${t}`));
     } catch(e) { readError = e.message || String(e); missing = []; }
+    UI.progressDone('');
     const c = _counts(id);
     const T = (tag, text, props) => { const e = document.createElement(tag); if (text != null) e.textContent = text; Object.assign(e, props || {}); return e; };
     const root = T('div', null, { id: 'pub-dialog' });

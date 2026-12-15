@@ -5,6 +5,10 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Publish: progress while it prepares
+- Between pressing **Publish** and the next dialog the progress bar now says what the editor is doing (road settings, comparing with the server, changes made by others, reading the server version, checking sprites n of N), instead of nothing happening for a long time.
+- The sprite check before the options dialog asks the server for several sprites at a time (it asked one after another), so it is much quicker on a big package.
+
 ### Packages: when each package was last published
 - The Packages table has a **Published** column: the date and time (your local time) of the last publish, from `generatedAt` of the package's `manifest.json` on the server. Hover for the exact UTC time. A package that is not on the server yet says "not published"; one without a manifest shows a dash.
 

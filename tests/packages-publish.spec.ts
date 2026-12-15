@@ -44,6 +44,23 @@ test('findMissingSprites: package store and server pools count as present; hosti
   expect(missing.every((m: any) => m.category === 'hex')).toBe(true);
 });
 
+test('findMissingSprites reports its progress up to done/total and gives the same answer', async ({ page }) => {
+  const gh = new FakeGitHub();
+  await setup(page, gh);
+  await page.evaluate(() => HexDB.addEntries([{ id: 'Pp_X', type: 'Plains', package: 'pp', spriteName: 'only_missing_1' }, { id: 'Pp_Y', type: 'Plains', package: 'pp', spriteName: 'only_missing_2' }]));
+  const r = await page.evaluate(async () => {
+    const calls: number[][] = [];
+    const missing = await Packages.findMissingSprites('pp', (d: number, t: number) => calls.push([d, t]));
+    return { missing: missing.map((m: any) => m.name).sort(), calls };
+  });
+  expect(r.missing).toEqual(expect.arrayContaining(['only_missing_1', 'only_missing_2']));
+  expect(r.calls.length).toBeGreaterThan(0);
+  const total = r.calls[0][1];
+  expect(r.calls.every(c => c[1] === total)).toBe(true);
+  expect(r.calls[r.calls.length - 1]).toEqual([total, total]);
+  expect(r.calls.map(c => c[0])).toEqual([...r.calls.map(c => c[0])].sort((a, b) => a - b));
+});
+
 test('the diff stays step one; the options dialog then lists missing sprites and Cancel writes nothing', async ({ page }) => {
   const gh = new FakeGitHub();
   await setup(page, gh);
