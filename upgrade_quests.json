@@ -72,6 +72,20 @@
       ],
       "count": 1,
       "radius": 1
+    },
+    {
+      "id": "MainQuest_1_Negative",
+      "idDescription": "settlementsquest_3_desc_key",
+      "type": "Local",
+      "logic": "Maps",
+      "category": "Main",
+      "spriteName": "",
+      "availableTiles": [],
+      "negativeConditions": [
+        "Locked Tiles"
+      ],
+      "count": 1,
+      "radius": 1
     }
   ]
 }
