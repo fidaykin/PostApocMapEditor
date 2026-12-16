@@ -5,6 +5,11 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Buildings and Actions: Quick tool field (1an60e030h9)
+- New **Quick tool** select in the Buildings form (under Is Road) and the Actions form: **Off** (the game's quick tool never remembers it), **On** (remembered, a tap repeats it), **On + highlight** (also tints green the hexes where a tap would build it).
+- Default when nothing is chosen: roads and bridges **On + highlight**, every other building and action **On**. The value is stored (`quickTool`: `Off` | `On` | `Highlight`) only when it differs from the default, so older data and untouched records stay as they are. Ticking Is Road or choosing the Bridge category moves the default with it.
+- The game reads it with Unity PR "feat(quick-tool): setting from the editor"; without the field it behaves as before.
+
 ### Level Up Quests: roads and bridges in Available Tiles (1an60e02ymg)
 - The **Available Tiles** picker has new fixed entries **Roads** and **Bridges** (every road / every bridge) and **Road_1** and **Bridge_1** (that tile id only), for Local and Global quests. The game side is a separate Unity change.
 

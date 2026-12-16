@@ -2977,7 +2977,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.16";
-const COMMIT  = "8d9e512a";
+const COMMIT  = "adccf300";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -22508,6 +22508,30 @@ const HexDB = (() => {
 
 window.HexDB = HexDB;
 // ── BldDB Module ───────────────────────────────────────────
+// The "Quick tool" field of a building / action record (ClickUp 1an60e030h9): how the record takes part in the game's quick tool, the
+// button that repeats the last build with one tap. Off: never remembered. On: remembered. Highlight: remembered, and the hexes where
+// a tap would build it show green. Stored only when it differs from the default (roads and bridges Highlight, the rest On), so older
+// data and records left alone stay as they are.
+const QuickToolField = (() => {
+  const OPTIONS = [['Off', 'Off'], ['On', 'On'], ['Highlight', 'On + highlight']];
+  const defaultFor = roadOrBridge => roadOrBridge ? 'Highlight' : 'On';
+  const effective = (stored, roadOrBridge) => OPTIONS.some(o => o[0] === stored) ? stored : defaultFor(roadOrBridge);
+  function rowHTML(id, stored, roadOrBridge) {
+    const cur = effective(stored, roadOrBridge);
+    const tip = 'Quick tool: Off = never remembered by the quick tool. On = remembered, a tap repeats it. On + highlight = also tints green the hexes where a tap would build it. Default: roads and bridges On + highlight, everything else On.';
+    return `<div class="hexdb-row"><span class="hexdb-label">Quick tool <span class="hexdb-info" title="${tip}">ⓘ</span></span>
+      <select class="hexdb-select" id="${id}" data-def="${defaultFor(roadOrBridge)}">${OPTIONS.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div>`;
+  }
+  // Writes the chosen value into the record, or removes the field when it is the default the select was drawn with (so ticking
+  // Is Road, which changes the default, does not store the old default as a choice).
+  function read(rec, el) {
+    if (!el) return;
+    if (el.value === el.dataset.def) delete rec.quickTool; else rec.quickTool = el.value;
+  }
+  return { OPTIONS, defaultFor, effective, rowHTML, read };
+})();
+window.QuickToolField = QuickToolField;
+
 const BldDB = (() => {
   const SECTION_DEFAULTS = { main: false, footprint: false, destroy: true, build: true, income: false, settings: true, special: true };
 
@@ -22999,6 +23023,7 @@ const BldDB = (() => {
           </select></div>
         <div class="hexdb-row"><span class="hexdb-label">Is Road <span class="hexdb-info" title="When true: placing this building sets HasRoad=true on the tile. The game auto-tiles the road sprite via 6-bit bitmask (SE·NE·N·NW·SW·S). No per-direction variants needed — one entry per road type is enough.">ⓘ</span></span>
           <input id="bld-f-isRoad" type="checkbox"${bld.isRoad ? ' checked' : ''}></div>
+        ${QuickToolField.rowHTML('bld-f-quickTool', bld.quickTool, _isRoadLike(bld))}
         ${_roadsMsgHTML(bld)}
         <div class="hexdb-row"><span class="hexdb-label">Biome <span class="hexdb-info" title="Season/biome context">ⓘ</span></span>
           <select class="hexdb-select" id="bld-f-biome">${BiomeManager.optionsFor(bld.biome).map(b =>
@@ -23732,6 +23757,7 @@ const BldDB = (() => {
     bld.biome            = iv('bld-f-biome');
     bld.filter       = iv('bld-f-filter');
     bld.spriteName      = iv('bld-f-spriteName');
+    QuickToolField.read(bld, g('bld-f-quickTool'));
     bld.underTerrainId  = iv('bld-f-underTerrainId');
     { const sk = iv('bld-f-skinSlot').trim(); if (sk) bld.skinSlot = sk; else delete bld.skinSlot; }
     bld.baseCostTaps = Math.min(100000, Math.max(0, nv('bld-f-baseCostTaps')));
@@ -26048,6 +26074,7 @@ const ActionsDB = (() => {
             <div class="hexdb-row"><span class="hexdb-label">Min Level</span>
               <input class="hexdb-input" id="act-f-minLevel" type="number" step="1" min="0" max="1000" value="${a.minLevel}" style="width:90px"
                 title="0 = no gate. Else the Main Settlement must reach this level for the action to appear (temporary MVP table, D-47 task 4, pending Settlements Editor spec)."></div>
+            ${QuickToolField.rowHTML('act-f-quickTool', a.quickTool, false)}
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Additional Actions Conditions</span>
               <div style="flex:1">${_tagsHTML('additionalConditions',
                 'Hex/Building IDs forbidden inside the radius for this action to apply.')}</div></div>
@@ -26111,6 +26138,7 @@ const ActionsDB = (() => {
         if (a.radiusMax) radiusEl.value = '';
       }
       a.minLevel           = _cleanInt(g('act-f-minLevel')?.value, _lim('act-f-minLevel'));
+      QuickToolField.read(a, g('act-f-quickTool'));
       const probRaw        = g('act-f-probability')?.value;
       a.probability         = Math.min(1, Math.max(0, probRaw === '' ? 1 : (parseFloat(probRaw) ?? 1)));
       if (Number.isNaN(a.probability)) a.probability = 1;
@@ -26170,7 +26198,7 @@ const ActionsDB = (() => {
       /\s/.test(spriteEl.value.trim()) ? { state: 'warn', hint: '⚠ Name contains a space' } : { state: 'ok', hint: '' } }));
 
     right.querySelectorAll('#act-f-id,#act-f-textId,#act-f-idDescription,#act-f-logic,#act-f-spriteName,#act-f-radiusMax,' +
-      '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius,#act-f-minLevel,#act-f-probability,#act-f-time').forEach(el => {
+      '#act-f-premiumPrice,#act-f-forcedTransformTo,#act-f-radius,#act-f-minLevel,#act-f-quickTool,#act-f-probability,#act-f-time').forEach(el => {
       el.addEventListener('input', onSimple);
       el.addEventListener('change', onSimple);
     });
