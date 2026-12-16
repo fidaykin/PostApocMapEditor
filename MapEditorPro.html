@@ -2443,8 +2443,6 @@ body.mode-common #map-io    { display: none; }
       <div class="hexdb-list-footer">
         <span id="luq-count">0 shown / 0</span>
         <button onclick="QuestsDB.add()">+ Add Quest</button>
-        <button onclick="QuestsDB.copy()">Copy</button>
-        <button onclick="QuestsDB.paste()">Paste</button>
         <button onclick="QuestsDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -26547,8 +26545,14 @@ const QuestsDB = (() => {
           <div class="hexdb-row"><span class="hexdb-label">Available for</span><span id="luq-used" style="font-size:12px;color:#aaa">${_esc(_usedText(q))}</span></div>
         </div></div>
       <div class="hexdb-section"><div class="hexdb-section-hdr" data-sec="luq-cond">▼ CONDITIONS</div>
-        <div class="hexdb-section-body" id="luq-cond" data-sec="luq-cond">${_conditionHTML(q)}</div></div>`;
+        <div class="hexdb-section-body" id="luq-cond" data-sec="luq-cond">${_conditionHTML(q)}</div></div>
+      ${_actionsHTML()}`;
     _wireRecord(q);
+  }
+
+  // Copy / Paste at the bottom right of the record frame, as in the Buildings editor (1an60e0288b).
+  function _actionsHTML() {
+    return `<div class="hexdb-actions"><button onclick="QuestsDB.copy()">Copy</button><button onclick="QuestsDB.paste()">Paste</button></div>`;
   }
 
   function _emptyRight() {

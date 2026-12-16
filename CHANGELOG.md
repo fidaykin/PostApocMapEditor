@@ -12,6 +12,9 @@ Format: `## [version] — [date]`
 - Every Level Up Quest now has a row in a new **Level Up Quests** group of Localization Keys: its ID_Description key (the text the player sees), like the Actions section. An empty one reads as `<id>_desc_key`.
 - **Fill empty textId** also writes that key into quests whose ID_Description is empty. Publish Common Data sends it.
 
+### Level Up Quests: Copy / Paste moved (1an60e0288b)
+- The **Copy** and **Paste** buttons moved from the left edge of the Quest List to the bottom right of the record frame, as in the Buildings editor.
+
 ### Level Up Quests: Unlocked Tiles and Locked Tiles (1an60e028b4, 1an60e028bw)
 - **Available Tiles** has a new fixed entry **Unlocked Tiles** at the top of the picker: the game counts the revealed (unlocked) tiles inside the radius.
 - **Negative Quest Conditions** has a new fixed entry **Locked Tiles** at the top of its picker: the quest stays open while any tile inside the radius is still under fog.
