@@ -110,6 +110,21 @@ test.describe('Localization Keys manager', () => {
     expect(r.open).toBe(0);
   });
 
+  test('Level Up Quests get a row in the Level Up Quests group and Fill empty textId writes the key into the quest', async ({ page }) => {
+    await freshEditor(page);
+    await page.evaluate(() => { QuestsDB.add(); });
+    const id = await page.evaluate(() => { const q = QuestsDB.getAll()[QuestsDB.getAll().length - 1]; q.idDescription = ''; return q.id as string; });
+    await page.evaluate(() => { window.confirm = () => true; LocalizationKeys.openManager(); LocalizationKeys.fillEmptyTextIds(); });
+    const r = await page.evaluate((qid) => {
+      const q = QuestsDB.getAll().find(x => x.id === qid)!;
+      const e = LocalizationKeys.getEntries().find((x: any) => x.key === q.idDescription);
+      return { key: q.idDescription, group: e && e.group, open: LocalizationKeys.getLinks().filter(l => l.kind === 'quest' && !l.linked).length };
+    }, id);
+    expect(r.key).toBe(id.toLowerCase() + '_desc_key');
+    expect(r.group).toBe('Level Up Quests');
+    expect(r.open).toBe(0);
+  });
+
   test('package filter shows only keys used by that package', async ({ page }) => {
     await freshEditor(page);
     await page.evaluate(() => LocalizationKeys.openManager());
@@ -142,5 +157,20 @@ test.describe('LocRecords.plan: Actions', () => {
     const keys = seeds.filter((s: any) => s.group === 'Actions').map((s: any) => s.key).sort();
     expect(keys).toEqual(['burn_ruins_desc', 'clear_forest_desc_key', 'clear_forest_key']);   // burn_ruins_name already has a row
     expect(seeds.find((s: any) => s.key === 'clear_forest_key').en).toBe('Clear Forest');
+  });
+});
+
+test.describe('LocRecords.plan: Level Up Quests', () => {
+  const Q = [{ id: 'Q_Forest', idDescription: '' }, { id: 'Q_Ruins', idDescription: 'q_ruins_text' }];
+  const { links, seeds } = LocRecords.plan({ hex: [], bld: [], quest: Q, entries: [{ key: 'q_ruins_text', en: 'x', uk: '', group: 'Level Up Quests' }], packageIds: ['postapoc'] });
+  const L = (id: string) => links.find((l: any) => l.kind === 'quest' && l.id === id);
+
+  test('a quest has one description key, generated when empty, kept when set', () => {
+    expect(L('Q_Forest')).toMatchObject({ key: 'q_forest_desc_key', field: 'idDescription', how: 'generated', linked: false, package: 'postapoc' });
+    expect(L('Q_Ruins')).toMatchObject({ key: 'q_ruins_text', how: 'own', linked: true });
+  });
+
+  test('only a missing key is seeded, in the Level Up Quests group', () => {
+    expect(seeds.filter((s: any) => s.group === 'Level Up Quests').map((s: any) => s.key)).toEqual(['q_forest_desc_key']);
   });
 });
