@@ -82,6 +82,14 @@ test.describe('QuestsModel rules', () => {
     expect(w({ type: 'Global', logic: 'Income' })).toHaveLength(0);   // other logics are not described yet
   });
 
+  test('with only Negative Quest Conditions set, the hint says it is the main condition instead of "can never be completed"', () => {
+    const p = (q: any) => Q.problems([Q.normalize({ id: 'X', idDescription: 'k', type: 'Local', logic: 'Maps', count: 3, ...q })], ['k']).map((x: any) => x.msg);
+    const only = p({ negativeConditions: ['Ruins'] });
+    expect(only.some((m: string) => m.includes('Only Negative Quest Conditions'))).toBe(true);
+    expect(only.some((m: string) => m.includes('Available Tiles is empty'))).toBe(false);
+    expect(p({}).some((m: string) => m.includes('Available Tiles is empty'))).toBe(true);
+  });
+
   test('a quest no Settlement level lists in Special gets a "Not used" warning, once Settlements exist', () => {
     const q = Q.normalize({ id: 'Q_1', idDescription: 'k', availableTiles: ['Forests'] });
     const unused = (stt: any) => Q.problems([q], ['k'], stt).filter((x: any) => x.msg.startsWith('Not used'));

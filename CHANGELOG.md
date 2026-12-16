@@ -5,6 +5,9 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Level Up Quests: hint when only Negative Quest Conditions is set (1an60e02uab)
+- A Maps quest with an empty **Available Tiles** but a filled **Negative Quest Conditions** no longer says it "can never be completed". The hint now says Negative Quest Conditions is the main condition of the quest. The game side is a separate Unity change.
+
 ### Level Up Quests: Unlocked Tiles and Locked Tiles (1an60e028b4, 1an60e028bw)
 - **Available Tiles** has a new fixed entry **Unlocked Tiles** at the top of the picker: the game counts the revealed (unlocked) tiles inside the radius.
 - **Negative Quest Conditions** has a new fixed entry **Locked Tiles** at the top of its picker: the quest stays open while any tile inside the radius is still under fog.

@@ -87,8 +87,13 @@
       else if (keys && !keys.has(q.idDescription)) out.push({ index: i, id: q.id, msg: `ID_Description "${q.idDescription}" is not in Keys.`, warn: true });
       // A Maps quest that counts nothing: the game finds 0 of 0 named tiles, so it can never be completed and would block the level up for good.
       const needsTiles = q.logic === 'Maps' && (q.isPercent ? q.percent > 0 : q.count > 0);
-      if (needsTiles && !(q.availableTiles || []).length)
-        out.push({ index: i, id: q.id, msg: 'Available Tiles is empty: nothing can be counted, so this quest can never be completed.', warn: true });
+      if (needsTiles && !(q.availableTiles || []).length) {
+        // Only Negative Quest Conditions set: it is the quest's main condition (nothing to count; done while none of them stands in the radius).
+        if ((q.negativeConditions || []).length)
+          out.push({ index: i, id: q.id, msg: 'Only Negative Quest Conditions is set: it is the main condition of this quest, which is complete while none of them stands in the radius.', warn: true });
+        else
+          out.push({ index: i, id: q.id, msg: 'Available Tiles is empty: nothing can be counted, so this quest can never be completed.', warn: true });
+      }
       if (checkUse && q.id && !usedBy(settlements, q.id).length)
         out.push({ index: i, id: q.id, msg: 'Not used: no Settlement level lists this quest in Special.', warn: true });
     });
