@@ -58,7 +58,7 @@
   }
 
   /**
-   * @param ctx { hex: [...], bld: [...], act?: [...], entries: [{key,...}], packageIds?: [...] }
+   * @param ctx { hex: [...], bld: [...], act?: [...], quest?: [...], entries: [{key,...}], packageIds?: [...] }
    * @returns { links, seeds }
    *   links: one per record { kind: 'hex'|'bld', id, package, key, how, linked, base? }   (linked: textId already equals key)
    *   seeds: entries to add for keys that no entry has yet { key, en, uk: '', group }
@@ -132,6 +132,18 @@
           seeded.add(key);
           seeds.push({ key, en: humanize(a.id, prefixes) + (field === 'idDescription' ? ' description' : ''), uk: '', group: 'Actions' });
         }
+      }
+    }
+    // Level Up Quests (common data, no package): one key each, the text the player sees (idDescription). It stands in the base column;
+    // a missing idDescription reads as `<id>_desc_key`.
+    for (const q of (ctx && ctx.quest) || []) {
+      if (!q || !q.id) continue;
+      const own = String(q.idDescription || '').trim();
+      const key = own || low(q.id) + '_desc_key';
+      links.push({ kind: 'quest', field: 'idDescription', id: q.id, package: 'postapoc', key, how: own ? 'own' : 'generated', linked: !!own });
+      if (!have.has(key) && !seeded.has(key)) {
+        seeded.add(key);
+        seeds.push({ key, en: humanize(q.id, prefixes), uk: '', group: 'Level Up Quests' });
       }
     }
     return { links, seeds };
