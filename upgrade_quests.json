@@ -60,18 +60,18 @@
       "radius": 2
     },
     {
-      "id": "SettlementsQuest_2_copy",
+      "id": "SettlementsQuest_3_Test_Settlements",
       "idDescription": "brokenplain_1_key",
-      "type": "Local",
-      "logic": "Maps",
+      "type": "Global",
+      "logic": "Settlements",
       "category": "Universal",
       "spriteName": "",
-      "availableTiles": [],
-      "negativeConditions": [
-        "Plain_1"
+      "availableTiles": [
+        "Settlements"
       ],
-      "count": 1,
-      "radius": 1
+      "levelsTotal": false,
+      "count": 3,
+      "neededLevel": 3
     },
     {
       "id": "MainQuest_1_Negative",
@@ -86,6 +86,20 @@
       ],
       "count": 1,
       "radius": 1
+    },
+    {
+      "id": "MainQuest_1_Global",
+      "idDescription": "mainquest_1_negative_desc_key",
+      "type": "Global",
+      "logic": "Maps",
+      "category": "Main",
+      "spriteName": "",
+      "availableTiles": [],
+      "negativeConditions": [
+        "Locked Tiles"
+      ],
+      "isPercent": false,
+      "count": 1
     }
   ]
 }
