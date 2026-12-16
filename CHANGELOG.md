@@ -5,6 +5,15 @@ Format: `## [version] — [date]`
 
 ## Unreleased
 
+### Level Up Quests: roads and bridges in Available Tiles (1an60e02ymg)
+- The **Available Tiles** picker has new fixed entries **Roads** and **Bridges** (every road / every bridge) and **Road_1** and **Bridge_1** (that tile id only), for Local and Global quests. The game side is a separate Unity change.
+
+### Level Up Quests: count Settlements in Global · Maps (1an60e02yhk)
+- A Global quest with Logic Maps has four more fixed entries in **Available Tiles**: **Settlements Unlocked** (found), **Settlements Active** (connected), **MegaCity Unlocked** and **MegaCity Active**. Local quests do not list them. The game side is a separate Unity change.
+
+### Level Up Quests: Global · Settlements logic (1an60e02yjq)
+- Global quests have a new **Settlements** Logic (also in the list filter). Conditions: **Levels Total** (off: **Count** and **Needed Settlements level**; on: **Total Level Count**) and **Available Tiles** as one choice: All / Settlements / Mega. Empty or 0 values become 1; **Negative Quest Conditions** is not shown. Radius is Max. Stored as `levelsTotal`, `count`, `neededLevel`, `totalLevelCount`, `availableTiles: ["All"|"Settlements"|"Mega"]`. The game does not evaluate it yet (a separate Unity change); until then it does not block a level up.
+
 ### Level Up Quests: hint when only Negative Quest Conditions is set (1an60e02uab)
 - A Maps quest with an empty **Available Tiles** but a filled **Negative Quest Conditions** no longer says it "can never be completed". The hint now says Negative Quest Conditions is the main condition of the quest. The game side is a separate Unity change.
 

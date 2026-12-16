@@ -2435,7 +2435,7 @@ body.mode-common #map-io    { display: none; }
         <div class="hexdb-filter-row"><span style="width:58px;flex-shrink:0">Type</span>
           <select id="luq-filter-type"><option value="">All</option><option>Local</option><option>Global</option></select></div>
         <div class="hexdb-filter-row"><span style="width:58px;flex-shrink:0">Logic</span>
-          <select id="luq-filter-logic"><option value="">All</option><option>Maps</option><option>Income</option><option>Resource Store</option><option>Upgrades</option><option>Other</option></select></div>
+          <select id="luq-filter-logic"><option value="">All</option><option>Maps</option><option>Income</option><option>Resource Store</option><option>Upgrades</option><option>Settlements</option><option>Other</option></select></div>
         <div class="hexdb-filter-row"><span style="width:58px;flex-shrink:0">Category</span>
           <select id="luq-filter-category"><option value="">All</option><option>Main</option><option>Universal</option><option>Settlements</option><option>Mega</option></select></div>
       </div>
@@ -26490,6 +26490,20 @@ const QuestsDB = (() => {
   }
 
   function _conditionHTML(q) {
+    if (q.logic === 'Settlements') {
+      const num = (id, v, title) => `<input class="hexdb-input" id="${id}" type="number" step="1" min="1" value="${v}" style="width:110px" title="${_esc(title)}">`;
+      const fields = q.levelsTotal
+        ? `<div class="hexdb-row"><span class="hexdb-label">Total Level Count</span>${num('luq-f-totalLevelCount', q.totalLevelCount, 'The levels of all Active Settlements add up to at least this.')}</div>`
+        : `<div class="hexdb-row"><span class="hexdb-label">Count</span>${num('luq-f-count', q.count, 'How many Settlements must have the Needed Settlements level. Completed when the number found is at least Count.')}</div>
+           <div class="hexdb-row"><span class="hexdb-label">Needed Settlements level</span>${num('luq-f-neededLevel', q.neededLevel, 'The level a Settlement must have to be counted.')}</div>`;
+      return `<div class="hexdb-row"><span class="hexdb-label">Levels Total</span>
+          <input type="checkbox" id="luq-f-levelsTotal"${q.levelsTotal ? ' checked' : ''} title="Off: Count and Needed Settlements level are available. On: Total Level Count is available."></div>
+        ${fields}
+        <div class="hexdb-row"><span class="hexdb-label">Available Tiles</span>
+          <select class="hexdb-select" id="luq-f-settlementKind" title="All: every kind of Settlement counts. Settlements: only Settlements. Mega: only MegaCity.">${_optionsHTML(QuestsModel.SETTLEMENT_KINDS, (q.availableTiles || [])[0])}</select></div>
+        <div class="hexdb-row"><span class="hexdb-label">Radius</span>
+          <input class="hexdb-input" value="Max" disabled style="width:110px" title="A Global quest always looks at the whole revealed map."></div>`;
+    }
     if (q.logic !== 'Maps') {
       return `<div class="hexdb-row"><span class="hexdb-label"></span><span style="color:#888;font-size:12px">Conditions of the ${_esc(q.logic)} logic are not described yet.</span></div>`;
     }
@@ -26586,9 +26600,11 @@ const QuestsDB = (() => {
     bind('luq-f-logic', e => { _replace(q, { logic: e.target.value }); refresh(true); });
     bind('luq-f-category', e => { q.category = e.target.value; refresh(false); });
     bind('luq-f-spriteName', e => { q.spriteName = e.target.value.trim(); refresh(false); });
-    for (const f of ['count', 'radius', 'percent']) {
+    for (const f of ['count', 'radius', 'percent', 'neededLevel', 'totalLevelCount']) {
       bind('luq-f-' + f, e => { _replace(q, { [f]: f === 'percent' ? parseFloat(e.target.value) : e.target.value }); refresh(true); });
     }
+    bind('luq-f-levelsTotal', e => { _replace(q, { levelsTotal: e.target.checked }); refresh(true); });
+    bind('luq-f-settlementKind', e => { _replace(q, { availableTiles: [e.target.value] }); refresh(true); });
     bind('luq-f-isPercent', e => { _replace(q, { isPercent: e.target.checked }); refresh(true); });
     _tagHandles.forEach(h => h.destroy());
     _tagHandles = ['availableTiles', 'negativeConditions'].map(field => {
@@ -26598,14 +26614,14 @@ const QuestsDB = (() => {
         trim: true,
         values: () => Array.isArray(q[field]) ? q[field] : [],
         onChange: next => { q[field] = next; _autoSave(); _renderRecord(q); },
-        validateAgainst: () => new Set(field === 'availableTiles' ? [QuestsModel.UNLOCKED_TILES, ..._refs.ids, ..._refs.types] : [QuestsModel.LOCKED_TILES, ..._refs.ids]),
+        validateAgainst: () => new Set(field === 'availableTiles' ? [...QuestsModel.fixedAvailable(q.type), ..._refs.ids, ..._refs.types] : [QuestsModel.LOCKED_TILES, ..._refs.ids]),
         pickFrom: field === 'availableTiles'
-          ? { datalistId: 'luq-id-list', modal: { title: 'Pick tile / building ids and types', groups: () => [['Type', [QuestsModel.UNLOCKED_TILES]], ['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
+          ? { datalistId: 'luq-id-list', modal: { title: 'Pick tile / building ids and types', groups: () => [['Type', QuestsModel.fixedAvailable(q.type)], ['Types', _refs.types], ['Tiles/Buildings', _refs.ids]] } }
           : { datalistId: 'luq-neg-id-list', modal: { title: 'Pick tile / building ids', groups: () => [['Type', [QuestsModel.LOCKED_TILES]], ['Tiles/Buildings', _refs.ids]] } },
       });
     }).filter(Boolean);
     const dl = _el('luq-id-list');
-    if (dl) dl.innerHTML = [QuestsModel.UNLOCKED_TILES, ..._refs.types, ..._refs.ids].map(v => `<option value="${_esc(v)}">`).join('');
+    if (dl) dl.innerHTML = [...QuestsModel.fixedAvailable(q.type), ..._refs.types, ..._refs.ids].map(v => `<option value="${_esc(v)}">`).join('');
     const ndl = _el('luq-neg-id-list');
     if (ndl) ndl.innerHTML = [QuestsModel.LOCKED_TILES, ..._refs.ids].map(v => `<option value="${_esc(v)}">`).join('');
   }
