@@ -12,6 +12,10 @@
 //   availableTiles       hex ids / hex types / building ids / building types that count
 //   negativeConditions   hex ids / building ids that must NOT be in the checked area (empty = none)
 //                        availableTiles may also hold "Unlocked Tiles" (every revealed tile counts); negativeConditions "Locked Tiles" (no tile under fog)
+//                        Roads / Bridges (all of the kind) and Road_1 / Bridge_1 (that tile id only) count roads and bridges (1an60e02ymg)
+//                        Global Maps only: Settlements Unlocked / Active, MegaCity Unlocked / Active count found / connected Settlements (1an60e02yhk)
+//   Global Settlements   levelsTotal false: count Settlements of at least neededLevel; true: the levels of the Active ones add up to totalLevelCount.
+//                        availableTiles holds ONE of All | Settlements | Mega (1an60e02yjq). No Negative Conditions.
 //   idDescription        Keys id of the text shown to the player (D-72)
 (function (root, factory) {
   const api = factory();
@@ -20,12 +24,21 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const TYPES = ['Local', 'Global'];
-  const LOGICS = { Local: ['Maps', 'Other'], Global: ['Maps', 'Income', 'Resource Store', 'Upgrades', 'Other'] };
+  const LOGICS = { Local: ['Maps', 'Other'], Global: ['Maps', 'Income', 'Resource Store', 'Upgrades', 'Settlements', 'Other'] };
   const CATEGORIES = ['Main', 'Universal', 'Settlements', 'Mega'];
   const MAX_INT = 2147483647;
   // Fixed entries (not ids) for the lists below: the state of the tiles in the radius. The game counts the revealed tiles for
   // Unlocked (Available Tiles) and keeps the quest open while a tile is still under fog for Locked (Negative Conditions).
   const UNLOCKED_TILES = 'Unlocked Tiles', LOCKED_TILES = 'Locked Tiles';
+  // Roads and bridges: the two kinds, and the first road / bridge tile id (so a quest can count one id). Settlements: found (Unlocked) or
+  // connected to the Main Settlement (Active); the Global Maps picker only.
+  const ROADS = 'Roads', BRIDGES = 'Bridges', ROAD_1 = 'Road_1', BRIDGE_1 = 'Bridge_1';
+  const SETTLEMENTS_UNLOCKED = 'Settlements Unlocked', SETTLEMENTS_ACTIVE = 'Settlements Active';
+  const MEGACITY_UNLOCKED = 'MegaCity Unlocked', MEGACITY_ACTIVE = 'MegaCity Active';
+  const SETTLEMENT_KINDS = ['All', 'Settlements', 'Mega'];
+  // Fixed entries of the Available Tiles picker for a quest type (they are not hex or building ids).
+  const fixedAvailable = type => [UNLOCKED_TILES, ROADS, BRIDGES, ROAD_1, BRIDGE_1,
+    ...(type === 'Global' ? [SETTLEMENTS_UNLOCKED, SETTLEMENTS_ACTIVE, MEGACITY_UNLOCKED, MEGACITY_ACTIVE] : [])];
 
   const str = v => String(v == null ? '' : v).trim();
   const int = (v, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : def; };
@@ -60,6 +73,13 @@
         if (out.isPercent) { const p = Number(q.percent); out.percent = Number.isFinite(p) ? Math.min(1, Math.max(0, p)) : 1; }
         else out.count = whole(q.count, 1);
       }
+    }
+    else if (logic === 'Settlements') {
+      const kind = SETTLEMENT_KINDS.find(k => k.toLowerCase() === str(cleanList(q.availableTiles)[0]).toLowerCase()) || 'All';
+      out.availableTiles = [kind];
+      out.levelsTotal = q.levelsTotal === true;
+      if (out.levelsTotal) out.totalLevelCount = whole(q.totalLevelCount, 1);
+      else { out.count = whole(q.count, 1); out.neededLevel = whole(q.neededLevel, 1); }
     }
     return out;
   }
@@ -113,5 +133,5 @@
   function toFile(list) { return { version: 1, quests: (list || []).map(normalize) }; }
   function fromFile(data) { return Array.isArray(data && data.quests) ? data.quests.map(normalize) : []; }
 
-  return { TYPES, LOGICS, CATEGORIES, UNLOCKED_TILES, LOCKED_TILES, blank, normalize, availableFor, problems, usedBy, toFile, fromFile };
+  return { TYPES, LOGICS, CATEGORIES, UNLOCKED_TILES, LOCKED_TILES, ROADS, BRIDGES, ROAD_1, BRIDGE_1, SETTLEMENTS_UNLOCKED, SETTLEMENTS_ACTIVE, MEGACITY_UNLOCKED, MEGACITY_ACTIVE, SETTLEMENT_KINDS, fixedAvailable, blank, normalize, availableFor, problems, usedBy, toFile, fromFile };
 }));

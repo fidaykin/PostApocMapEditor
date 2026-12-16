@@ -125,3 +125,45 @@ test.describe('QuestsModel rules', () => {
     expect(Q.fromFile({ quests: 'x' })).toEqual([]);
   });
 });
+
+test.describe('QuestsModel: roads, bridges and Settlements (1an60e02ymg, 1an60e02yhk, 1an60e02yjq)', () => {
+  test('the fixed Available Tiles entries: roads and bridges for any quest, the Settlements counters for Global only', () => {
+    expect(Q.fixedAvailable('Local')).toEqual(['Unlocked Tiles', 'Roads', 'Bridges', 'Road_1', 'Bridge_1']);
+    expect(Q.fixedAvailable('Global')).toEqual(['Unlocked Tiles', 'Roads', 'Bridges', 'Road_1', 'Bridge_1',
+      'Settlements Unlocked', 'Settlements Active', 'MegaCity Unlocked', 'MegaCity Active']);
+  });
+
+  test('the new entries survive normalize in Available Tiles', () => {
+    const q = Q.normalize({ type: 'Global', logic: 'Maps', availableTiles: ['Roads', 'Bridge_1', 'Settlements Active'], count: 3 });
+    expect(q.availableTiles).toEqual(['Roads', 'Bridge_1', 'Settlements Active']);
+  });
+
+  test('Global has the Settlements logic; Local does not', () => {
+    expect(Q.LOGICS.Global).toContain('Settlements');
+    expect(Q.LOGICS.Local).not.toContain('Settlements');
+    expect(Q.normalize({ type: 'Local', logic: 'Settlements' }).logic).toBe('Maps');
+  });
+
+  test('Settlements, Levels Total off: Count and Needed level (default 1), Available Tiles is one of All / Settlements / Mega', () => {
+    const q = Q.normalize({ type: 'Global', logic: 'Settlements', count: '', neededLevel: '3.4', totalLevelCount: 9, negativeConditions: ['Infected'] });
+    expect(q).toMatchObject({ logic: 'Settlements', levelsTotal: false, count: 1, neededLevel: 3, availableTiles: ['All'] });
+    expect(q.totalLevelCount).toBeUndefined();
+    expect(q.negativeConditions).toBeUndefined();
+    expect(q.radius).toBeUndefined();
+    expect(Q.normalize({ type: 'Global', logic: 'Settlements', availableTiles: ['mega', 'x'] }).availableTiles).toEqual(['Mega']);
+    expect(Q.normalize({ type: 'Global', logic: 'Settlements', availableTiles: ['Forest'] }).availableTiles).toEqual(['All']);
+  });
+
+  test('Settlements, Levels Total on: only Total Level Count (default 1)', () => {
+    const q = Q.normalize({ type: 'Global', logic: 'Settlements', levelsTotal: true, count: 4, neededLevel: 2, totalLevelCount: '12' });
+    expect(q).toMatchObject({ levelsTotal: true, totalLevelCount: 12 });
+    expect(q.count).toBeUndefined();
+    expect(q.neededLevel).toBeUndefined();
+    expect(Q.normalize({ type: 'Global', logic: 'Settlements', levelsTotal: true }).totalLevelCount).toBe(1);
+  });
+
+  test('a Settlements quest raises no empty Available Tiles hint', () => {
+    const q = Q.normalize({ id: 'S', idDescription: 'k', type: 'Global', logic: 'Settlements' });
+    expect(Q.problems([q], ['k'])).toEqual([]);
+  });
+});

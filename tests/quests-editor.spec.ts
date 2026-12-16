@@ -120,7 +120,7 @@ test.describe('Level Up Quests editor', () => {
   test('the Logic list follows the Type; a logic without condition fields says so', async ({ page }) => {
     await open(page);
     await loadAndSelect(page, rec('Q_1', { type: 'Global' }));
-    await expect(page.locator('#luq-f-logic option')).toHaveText(['Maps', 'Income', 'Resource Store', 'Upgrades', 'Other']);
+    await expect(page.locator('#luq-f-logic option')).toHaveText(['Maps', 'Income', 'Resource Store', 'Upgrades', 'Settlements', 'Other']);
     await page.selectOption('#luq-f-logic', 'Income');
     await expect(page.locator('body')).toContainText('not described yet');
     expect((await all(page))[0].logic).toBe('Income');
@@ -251,5 +251,39 @@ test.describe('Level Up Quests: server', () => {
     await page.evaluate((t) => QuestsDB.load(t), text);
     expect((await all(page))[0]).toMatchObject({ id: 'Q_1', type: 'Global', count: 3 });
     expect((await all(page))[0].radius).toBeUndefined();
+  });
+
+  test('the Available Tiles picker lists Roads, Bridges, Road_1 and Bridge_1; the Settlements counters only for Global', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_R', { availableTiles: [] }));
+    const list = () => page.evaluate(() => [...document.querySelectorAll('#luq-id-list option')].map(o => (o as HTMLOptionElement).value));
+    expect(await list()).toEqual(expect.arrayContaining(['Roads', 'Bridges', 'Road_1', 'Bridge_1']));
+    expect(await list()).not.toContain('Settlements Active');
+    await page.selectOption('#luq-f-type', 'Global');
+    expect(await list()).toEqual(expect.arrayContaining(['Settlements Unlocked', 'Settlements Active', 'MegaCity Unlocked', 'MegaCity Active']));
+    const input = page.locator('.hexdb-tag-input[data-tags-field="availableTiles"]');
+    for (const v of ['Roads', 'Bridge_1', 'Settlements Active']) { await input.fill(v); await input.press('Enter'); }
+    expect(await all(page)).toMatchObject([{ availableTiles: ['Roads', 'Bridge_1', 'Settlements Active'] }]);
+    expect(await page.evaluate(() => document.querySelectorAll('#luq-right .hexdb-tag.idfield-invalid').length)).toBe(0);
+  });
+
+  test('Global · Settlements: Levels Total switches Count + Needed level to Total Level Count; no Negative Conditions', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_S', { type: 'Global', logic: 'Settlements', availableTiles: ['All'] }));
+    await expect(page.locator('#luq-f-count')).toBeVisible();
+    await expect(page.locator('#luq-f-neededLevel')).toBeVisible();
+    await expect(page.locator('#luq-f-totalLevelCount')).toHaveCount(0);
+    await expect(page.locator('[data-tags-field="negativeConditions"]')).toHaveCount(0);
+    await page.fill('#luq-f-neededLevel', '3');
+    await page.press('#luq-f-neededLevel', 'Tab');
+    await page.selectOption('#luq-f-settlementKind', 'Mega');
+    expect(await all(page)).toMatchObject([{ levelsTotal: false, neededLevel: 3, availableTiles: ['Mega'] }]);
+    await page.locator('#luq-f-levelsTotal').check();
+    await expect(page.locator('#luq-f-totalLevelCount')).toBeVisible();
+    await expect(page.locator('#luq-f-count')).toHaveCount(0);
+    await expect(page.locator('#luq-f-neededLevel')).toHaveCount(0);
+    await page.fill('#luq-f-totalLevelCount', '10');
+    await page.press('#luq-f-totalLevelCount', 'Tab');
+    expect(await all(page)).toMatchObject([{ levelsTotal: true, totalLevelCount: 10 }]);
   });
 });
