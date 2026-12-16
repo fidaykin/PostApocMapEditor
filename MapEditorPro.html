@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.15.eb87a61a</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2443,8 +2443,6 @@ body.mode-common #map-io    { display: none; }
       <div class="hexdb-list-footer">
         <span id="luq-count">0 shown / 0</span>
         <button onclick="QuestsDB.add()">+ Add Quest</button>
-        <button onclick="QuestsDB.copy()">Copy</button>
-        <button onclick="QuestsDB.paste()">Paste</button>
         <button onclick="QuestsDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -2978,7 +2976,7 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.15";
+const VERSION = "2026.12.16";
 const COMMIT  = "eb87a61a";
 
 // ════════════════════════════════════════════════════════════
@@ -18595,7 +18593,7 @@ const LocalizationKeys = (() => {
   let _entries = []; // [{key, en, uk}]
   let _filterText = '';
   let _serverKeysSet = null; // Set of keys fetched from server; non-null = compare mode active
-  let _groups = ['Tiles', 'Buildings', 'Actions', 'Settlements', 'Upgrades', 'Universal Keys'];
+  let _groups = ['Tiles', 'Buildings', 'Actions', 'Level Up Quests', 'Settlements', 'Upgrades', 'Universal Keys'];
   let _collapseState = {};
   let _addGroup = 'Universal Keys';
   let _links = [];            // LocRecords.plan(): the key that stands for every hex / building record of every loaded package
@@ -18977,7 +18975,7 @@ const LocalizationKeys = (() => {
   }
 
   function _recomputeLinks() {
-    const r = LocRecords.plan({ hex: HexDB.getAll(), bld: BldDB.getAll(), act: ActionsDB.getAll(), entries: _entries,
+    const r = LocRecords.plan({ hex: HexDB.getAll(), bld: BldDB.getAll(), act: ActionsDB.getAll(), quest: QuestsDB.getAll(), entries: _entries,
       packageIds: (Packages.getAll() || []).map(p => p.id) });
     _links = r.links;
     _byKey = LocRecords.byKey(_links);
@@ -19015,7 +19013,7 @@ const LocalizationKeys = (() => {
       '\n\nA package record that repaints a base record gets the base key. Changes stay in this browser until you Publish the package.')) return;
     let n = 0;
     for (const l of todo) {
-      const ok = l.kind === 'act' ? ActionsDB.setTextField(l.id, l.field, l.key) : (l.kind === 'hex' ? HexDB : BldDB).setTextId(l.id, l.package, l.key);
+      const ok = l.kind === 'act' ? ActionsDB.setTextField(l.id, l.field, l.key) : l.kind === 'quest' ? QuestsDB.setTextField(l.id, l.key) : (l.kind === 'hex' ? HexDB : BldDB).setTextId(l.id, l.package, l.key);
       if (ok) n++;
     }
     syncFromRecords();
@@ -19237,7 +19235,7 @@ const LocalizationKeys = (() => {
     localStorage.removeItem(LS_KEY);
     localStorage.removeItem(BASE_KEY);
     _entries = [];
-    _groups = ['Tiles', 'Buildings', 'Actions', 'Settlements', 'Upgrades', 'Universal Keys'];
+    _groups = ['Tiles', 'Buildings', 'Actions', 'Level Up Quests', 'Settlements', 'Upgrades', 'Universal Keys'];
     await pullFromServer();
   }
 
@@ -26547,8 +26545,14 @@ const QuestsDB = (() => {
           <div class="hexdb-row"><span class="hexdb-label">Available for</span><span id="luq-used" style="font-size:12px;color:#aaa">${_esc(_usedText(q))}</span></div>
         </div></div>
       <div class="hexdb-section"><div class="hexdb-section-hdr" data-sec="luq-cond">▼ CONDITIONS</div>
-        <div class="hexdb-section-body" id="luq-cond" data-sec="luq-cond">${_conditionHTML(q)}</div></div>`;
+        <div class="hexdb-section-body" id="luq-cond" data-sec="luq-cond">${_conditionHTML(q)}</div></div>
+      ${_actionsHTML()}`;
     _wireRecord(q);
+  }
+
+  // Copy / Paste at the bottom right of the record frame, as in the Buildings editor (1an60e0288b).
+  function _actionsHTML() {
+    return `<div class="hexdb-actions"><button onclick="QuestsDB.copy()">Copy</button><button onclick="QuestsDB.paste()">Paste</button></div>`;
   }
 
   function _emptyRight() {
@@ -26654,6 +26658,14 @@ const QuestsDB = (() => {
 
   // ── Data: file, server, publish ───────────────────────────
   function getAll() { return _data.quests; }
+  // Sets the ID_Description key of a quest, only while it is empty. Used by Localization Keys > Fill empty textId.
+  function setTextField(id, key) {
+    const rec = _data.quests.find(q => q.id === id);
+    if (!rec || String(rec.idDescription || '').trim()) return false;
+    rec.idDescription = key;
+    _autoSave();
+    return true;
+  }
   function getJson() { return JSON.stringify(QuestsModel.toFile(_data.quests), null, 2); }
 
   function load(text) {
@@ -26716,7 +26728,7 @@ const QuestsDB = (() => {
   // The tab was opened: the Hex / Building ids may have changed since startup.
   function onShow() { _collectRefs(); _buildList(); _renderRecord(_sel); }
 
-  return { init, onShow, add, deleteSelected, copy, paste, select, getAll, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
+  return { init, onShow, add, deleteSelected, copy, paste, select, getAll, setTextField, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
 })();
 
 window.QuestsDB = QuestsDB;

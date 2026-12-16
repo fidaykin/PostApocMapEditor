@@ -66,6 +66,19 @@ test.describe('Level Up Quests editor', () => {
     expect((await all(page))[0].count).toBe(7);
   });
 
+  test('Copy and Paste sit at the bottom right of the record frame, not in the quest list (1an60e0288b)', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_1'));
+    await expect(page.locator('#luq-left').getByRole('button', { name: 'Copy', exact: true })).toHaveCount(0);
+    await expect(page.locator('#luq-left').getByRole('button', { name: 'Paste', exact: true })).toHaveCount(0);
+    const paste = page.locator('#luq-right').getByRole('button', { name: 'Paste', exact: true });
+    await expect(paste).toBeVisible();
+    const right = await page.locator('#luq-right').boundingBox(), pb = await paste.boundingBox();
+    expect(pb!.x + pb!.width).toBeGreaterThan(right!.x + right!.width - 40);   // against the right edge
+    const cond = await page.locator('#luq-cond').boundingBox();
+    expect(pb!.y).toBeGreaterThan(cond!.y + cond!.height - 1);                // below the last section
+  });
+
   test('Paste with nothing copied changes nothing', async ({ page }) => {
     await open(page);
     await loadAndSelect(page, rec('Q_1'));
