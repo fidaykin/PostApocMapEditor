@@ -2976,8 +2976,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.16";
-const COMMIT  = "adccf300";
+const VERSION = "2026.12.17";
+const COMMIT  = "9dfb2438";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -21035,6 +21035,7 @@ const HexDB = (() => {
            style="width:110px" data-field="buildPremiumPrice"
            value="${hex.buildPremiumPrice ?? 0}"${bdis}>`,
         'Gem cost — if > 0 this is shown instead of the regular Price'),
+      QuickToolField.rowHTML('hexdb-quickTool', hex.quickTool, !canBld),
       _row('Placement Rule', _textInput('buildPlacementRule', hex.buildPlacementRule ?? '', bdis),
         'Rule ID for special placement constraints (configured in app data)'),
     ].join('');
@@ -21209,6 +21210,13 @@ const HexDB = (() => {
         _renderRecord(_data.hexes[_filtered[_selFilt]]);
       });
     }
+
+    // Quick tool of a buildable hex: no data-field, so _readRecord does not write the raw select value
+    document.getElementById('hexdb-quickTool')?.addEventListener('change', e => {
+      if (_selFilt < 0) return;
+      QuickToolField.read(_data.hexes[_filtered[_selFilt]], e.target);
+      _autoSave();
+    });
 
     // ── Wire Can Build toggle → re-render ─────────────────────
     const canBldEl = document.querySelector('#hexdb-right [data-field="canBuild"]');
@@ -22508,27 +22516,26 @@ const HexDB = (() => {
 
 window.HexDB = HexDB;
 // ── BldDB Module ───────────────────────────────────────────
-// The "Quick tool" field of a building / action record (ClickUp 1an60e030h9): how the record takes part in the game's quick tool, the
-// button that repeats the last build with one tap. Off: never remembered. On: remembered. Highlight: remembered, and the hexes where
-// a tap would build it show green. Stored only when it differs from the default (roads and bridges Highlight, the rest On), so older
-// data and records left alone stay as they are.
+// The "Quick tool" field of a building / action / buildable hex record (ClickUp 1an60e030h9, 1an60e037b3): how the record takes part in
+// the game's quick tool, the button that repeats the last build with one tap. Off: never remembered. On: remembered, a tap repeats it.
+// Stored only when it is Off, so older data and records left alone stay as they are. The old "Highlight" value (the green tint was
+// removed from the game) reads as On and is dropped the next time the record is saved.
 const QuickToolField = (() => {
-  const OPTIONS = [['Off', 'Off'], ['On', 'On'], ['Highlight', 'On + highlight']];
-  const defaultFor = roadOrBridge => roadOrBridge ? 'Highlight' : 'On';
-  const effective = (stored, roadOrBridge) => OPTIONS.some(o => o[0] === stored) ? stored : defaultFor(roadOrBridge);
-  function rowHTML(id, stored, roadOrBridge) {
-    const cur = effective(stored, roadOrBridge);
-    const tip = 'Quick tool: Off = never remembered by the quick tool. On = remembered, a tap repeats it. On + highlight = also tints green the hexes where a tap would build it. Default: roads and bridges On + highlight, everything else On.';
+  const OPTIONS = [['Off', 'Off'], ['On', 'On']];
+  const DEFAULT = 'On';
+  const effective = stored => stored === 'Off' ? 'Off' : DEFAULT;
+  function rowHTML(id, stored, disabled) {
+    const cur = effective(stored);
+    const tip = 'Quick tool: Off = never remembered by the quick tool. On = remembered, a tap on a fitting hex repeats it. Anything paid in gems is never remembered, whatever is set here. Default: On.';
     return `<div class="hexdb-row"><span class="hexdb-label">Quick tool <span class="hexdb-info" title="${tip}">ⓘ</span></span>
-      <select class="hexdb-select" id="${id}" data-def="${defaultFor(roadOrBridge)}">${OPTIONS.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div>`;
+      <select class="hexdb-select" id="${id}" data-def="${DEFAULT}"${disabled ? ' disabled' : ''}>${OPTIONS.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div>`;
   }
-  // Writes the chosen value into the record, or removes the field when it is the default the select was drawn with (so ticking
-  // Is Road, which changes the default, does not store the old default as a choice).
+  // Writes the chosen value into the record, or removes the field when it is the default.
   function read(rec, el) {
     if (!el) return;
     if (el.value === el.dataset.def) delete rec.quickTool; else rec.quickTool = el.value;
   }
-  return { OPTIONS, defaultFor, effective, rowHTML, read };
+  return { OPTIONS, DEFAULT, effective, rowHTML, read };
 })();
 window.QuickToolField = QuickToolField;
 
@@ -23023,7 +23030,7 @@ const BldDB = (() => {
           </select></div>
         <div class="hexdb-row"><span class="hexdb-label">Is Road <span class="hexdb-info" title="When true: placing this building sets HasRoad=true on the tile. The game auto-tiles the road sprite via 6-bit bitmask (SE·NE·N·NW·SW·S). No per-direction variants needed — one entry per road type is enough.">ⓘ</span></span>
           <input id="bld-f-isRoad" type="checkbox"${bld.isRoad ? ' checked' : ''}></div>
-        ${QuickToolField.rowHTML('bld-f-quickTool', bld.quickTool, _isRoadLike(bld))}
+        ${QuickToolField.rowHTML('bld-f-quickTool', bld.quickTool)}
         ${_roadsMsgHTML(bld)}
         <div class="hexdb-row"><span class="hexdb-label">Biome <span class="hexdb-info" title="Season/biome context">ⓘ</span></span>
           <select class="hexdb-select" id="bld-f-biome">${BiomeManager.optionsFor(bld.biome).map(b =>
@@ -26074,7 +26081,7 @@ const ActionsDB = (() => {
             <div class="hexdb-row"><span class="hexdb-label">Min Level</span>
               <input class="hexdb-input" id="act-f-minLevel" type="number" step="1" min="0" max="1000" value="${a.minLevel}" style="width:90px"
                 title="0 = no gate. Else the Main Settlement must reach this level for the action to appear (temporary MVP table, D-47 task 4, pending Settlements Editor spec)."></div>
-            ${QuickToolField.rowHTML('act-f-quickTool', a.quickTool, false)}
+            ${QuickToolField.rowHTML('act-f-quickTool', a.quickTool)}
             <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Additional Actions Conditions</span>
               <div style="flex:1">${_tagsHTML('additionalConditions',
                 'Hex/Building IDs forbidden inside the radius for this action to apply.')}</div></div>
