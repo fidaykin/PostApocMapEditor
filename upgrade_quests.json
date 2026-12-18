@@ -41,7 +41,7 @@
       ],
       "negativeConditions": [],
       "count": 6,
-      "radius": 15
+      "radius": 3
     },
     {
       "id": "SettlementsQuest_2",
@@ -111,6 +111,20 @@
       ],
       "levelsTotal": true,
       "totalLevelCount": 15
+    },
+    {
+      "id": "SettlementsQuest_2_copy",
+      "idDescription": "brokenplain_1_key",
+      "type": "Global",
+      "logic": "Settlements",
+      "category": "Universal",
+      "spriteName": "",
+      "availableTiles": [
+        "All"
+      ],
+      "levelsTotal": false,
+      "count": 1,
+      "neededLevel": 1
     }
   ]
 }
