@@ -121,9 +121,9 @@ test.describe('Level Up Quests editor', () => {
     await open(page);
     await loadAndSelect(page, rec('Q_1', { type: 'Global' }));
     await expect(page.locator('#luq-f-logic option')).toHaveText(['Maps', 'Income', 'Resource Store', 'Upgrades', 'Settlements', 'Other']);
-    await page.selectOption('#luq-f-logic', 'Income');
+    await page.selectOption('#luq-f-logic', 'Upgrades');
     await expect(page.locator('body')).toContainText('not described yet');
-    expect((await all(page))[0].logic).toBe('Income');
+    expect((await all(page))[0].logic).toBe('Upgrades');
   });
 
   test('a duplicate id and a missing key are flagged next to the ID', async ({ page }) => {
@@ -285,5 +285,63 @@ test.describe('Level Up Quests: server', () => {
     await page.fill('#luq-f-totalLevelCount', '10');
     await page.press('#luq-f-totalLevelCount', 'Tab');
     expect(await all(page)).toMatchObject([{ levelsTotal: true, totalLevelCount: 10 }]);
+  });
+});
+
+// Global Income / Resource Store (1an60e03gr9, 1an60e03grb) and Local Settlements (1an60e03gqq); D-76, D-77.
+test.describe('Level Up Quests editor: resource and tap-gold conditions', () => {
+  test('Income shows the resource block: Gold 0 to start, Gems not offered, Add Res takes the next free resource, one per resource', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_Inc', { type: 'Global', logic: 'Income' }));
+    await expect(page.locator('#luq-cond')).toContainText('Target Income per Turn');
+    await expect(page.locator('[data-qk="type"]')).toHaveValue('Gold');
+    await expect(page.locator('[data-qk="type"] option')).not.toContainText(['Gems']);
+    await page.locator('[data-qres-add]').click();
+    expect((await all(page))[0].resources).toEqual([{ type: 'Gold', amount: 0 }, { type: 'Food', amount: 0 }]);
+    // a resource the other row uses is disabled in this row
+    await expect(page.locator('[data-qres="0"][data-qk="type"] option', { hasText: /^Food$/ })).toBeDisabled();
+  });
+
+  test('the amount keeps digits only, empty becomes 0, the row can be removed, the quest is saved with the list', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_Sto', { type: 'Global', logic: 'Resource Store' }));
+    await expect(page.locator('#luq-cond')).toContainText('Storage Resource');
+    await page.fill('[data-qres="0"][data-qk="amount"]', ' 1 5x00 ');
+    await page.locator('[data-qres="0"][data-qk="amount"]').blur();
+    await expect(page.locator('[data-qres="0"][data-qk="amount"]')).toHaveValue('1500');
+    await page.fill('[data-qres="0"][data-qk="amount"]', '');
+    await page.locator('[data-qres="0"][data-qk="amount"]').blur();
+    await expect(page.locator('[data-qres="0"][data-qk="amount"]')).toHaveValue('0');
+    await page.fill('[data-qres="0"][data-qk="amount"]', '800');
+    await page.locator('[data-qres="0"][data-qk="amount"]').blur();
+    await page.selectOption('[data-qres="0"][data-qk="type"]', 'Lumber');
+    const json = JSON.parse(await page.evaluate(() => QuestsDB.getJson()));
+    expect(json.quests[0].resources).toEqual([{ type: 'Lumber', amount: 800 }]);
+    await page.locator('[data-qres-del="0"]').click();
+    expect((await all(page))[0].resources).toEqual([]);
+    await expect(page.locator('#luq-problems')).toContainText('no resource');
+  });
+
+  test('Local · Settlements: Need Gold, locked Available Tiles All and Radius 0; no Count / Levels fields', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_Tap'));
+    await expect(page.locator('#luq-f-logic option')).toHaveText(['Maps', 'Settlements', 'Other']);
+    await page.selectOption('#luq-f-logic', 'Settlements');
+    await expect(page.locator('#luq-f-needGold')).toHaveValue('0');
+    await expect(page.locator('#luq-cond input[disabled]')).toHaveCount(2);
+    await expect(page.locator('#luq-cond input[disabled]').nth(0)).toHaveValue('All');
+    await expect(page.locator('#luq-cond input[disabled]').nth(1)).toHaveValue('0');
+    await expect(page.locator('#luq-f-count, #luq-f-levelsTotal, #luq-f-neededLevel')).toHaveCount(0);
+    await page.fill('#luq-f-needGold', ' 2 5#0 ');
+    await page.locator('#luq-f-needGold').blur();
+    await expect(page.locator('#luq-f-needGold')).toHaveValue('250');
+    expect((await all(page))[0]).toMatchObject({ type: 'Local', logic: 'Settlements', needGold: 250 });
+  });
+
+  test('Global · Settlements still shows its own fields (Levels Total, Count, Needed Settlements level)', async ({ page }) => {
+    await open(page);
+    await loadAndSelect(page, rec('Q_GS', { type: 'Global', logic: 'Settlements' }));
+    await expect(page.locator('#luq-f-levelsTotal')).toBeVisible();
+    await expect(page.locator('#luq-f-needGold')).toHaveCount(0);
   });
 });

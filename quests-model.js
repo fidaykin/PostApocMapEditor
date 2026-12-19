@@ -16,6 +16,10 @@
 //                        Global Maps only: Settlements Unlocked / Active, MegaCity Unlocked / Active count found / connected Settlements (1an60e02yhk)
 //   Global Settlements   levelsTotal false: count Settlements of at least neededLevel; true: the levels of the Active ones add up to totalLevelCount.
 //                        availableTiles holds ONE of All | Settlements | Mega (1an60e02yjq). No Negative Conditions.
+//   Global Income / Resource Store  resources [{ type, amount }]: the target Online Income per Turn (Income) or the amount held in the
+//                        storage (Resource Store) of each listed resource; ALL of them must be met (D-76). One row per resource, no Gems.
+//   Local Settlements    needGold: the Gold Per Tap the target Settlement pays out (Tap, Hold, modifiers) while the quest is active,
+//                        a counter of its own per quest (D-77). Available Tiles is always All and Radius 0 (not stored).
 //   idDescription        Keys id of the text shown to the player (D-72)
 (function (root, factory) {
   const api = factory();
@@ -24,7 +28,7 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const TYPES = ['Local', 'Global'];
-  const LOGICS = { Local: ['Maps', 'Other'], Global: ['Maps', 'Income', 'Resource Store', 'Upgrades', 'Settlements', 'Other'] };
+  const LOGICS = { Local: ['Maps', 'Settlements', 'Other'], Global: ['Maps', 'Income', 'Resource Store', 'Upgrades', 'Settlements', 'Other'] };
   const CATEGORIES = ['Main', 'Universal', 'Settlements', 'Mega'];
   const MAX_INT = 2147483647;
   // Fixed entries (not ids) for the lists below: the state of the tiles in the radius. The game counts the revealed tiles for
@@ -36,12 +40,31 @@
   const SETTLEMENTS_UNLOCKED = 'Settlements Unlocked', SETTLEMENTS_ACTIVE = 'Settlements Active';
   const MEGACITY_UNLOCKED = 'MegaCity Unlocked', MEGACITY_ACTIVE = 'MegaCity Active';
   const SETTLEMENT_KINDS = ['All', 'Settlements', 'Mega'];
+  // Resources a quest can ask for. No Gems (the premium currency is not a target); the same list as the Settlement level Price (1an60e01gkh).
+  const RES_TYPES = ['Gold', 'Food', 'Lumber', 'Stone', 'Steel', 'Oil', 'Chips', 'Clay', 'Ore', 'Citrodium', 'UraniumBattery', 'Pollution'];
+  const RES_LOGICS = ['Income', 'Resource Store'];   // Global logics whose condition is a resource list
   // Fixed entries of the Available Tiles picker for a quest type (they are not hex or building ids).
   const fixedAvailable = type => [UNLOCKED_TILES, ROADS, BRIDGES, ROAD_1, BRIDGE_1,
     ...(type === 'Global' ? [SETTLEMENTS_UNLOCKED, SETTLEMENTS_ACTIVE, MEGACITY_UNLOCKED, MEGACITY_ACTIVE] : [])];
 
   const str = v => String(v == null ? '' : v).trim();
   const int = (v, def) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? n : def; };
+  // An amount is a whole number from 0 to int.MaxValue (the game reads an int). Spaces are dropped; "12.5" / "12,5" is rounded; every other
+  // character that is not a digit (signs, letters, thousands separators) is removed; nothing left = 0.
+  function wholeAmount(v) {
+    const t = String(v == null ? '' : v).replace(/\s+/g, '');
+    const n = /^\d+[.,]\d{1,2}$/.test(t) ? Math.round(Number(t.replace(',', '.'))) : Number(t.replace(/\D/g, ''));
+    return Math.min(MAX_INT, Number.isFinite(n) ? n : 0);
+  }
+  // The rows of a resource list: one per resource (the first wins), whole amounts; a row without a type is dropped.
+  function cleanResources(list) {
+    const out = [];
+    for (const r of Array.isArray(list) ? list : []) {
+      const type = str(r && r.type);
+      if (type && !out.some(x => x.type === type)) out.push({ type, amount: wholeAmount(r.amount) });
+    }
+    return out;
+  }
   const whole = (v, def) => Math.min(MAX_INT, Math.max(1, int(v, def)));   // a count or radius is never below 1: empty or 0 becomes the default
 
   function cleanList(list) {
@@ -74,13 +97,18 @@
         else out.count = whole(q.count, 1);
       }
     }
-    else if (logic === 'Settlements') {
+    else if (type === 'Global' && logic === 'Settlements') {
       const kind = SETTLEMENT_KINDS.find(k => k.toLowerCase() === str(cleanList(q.availableTiles)[0]).toLowerCase()) || 'All';
       out.availableTiles = [kind];
       out.levelsTotal = q.levelsTotal === true;
       if (out.levelsTotal) out.totalLevelCount = whole(q.totalLevelCount, 1);
       else { out.count = whole(q.count, 1); out.neededLevel = whole(q.neededLevel, 1); }
     }
+    else if (type === 'Global' && RES_LOGICS.includes(logic)) {
+      // No list given (a quest just switched to this logic): one Gold row to start from. A list the user emptied stays empty.
+      out.resources = Array.isArray(q.resources) ? cleanResources(q.resources) : [{ type: 'Gold', amount: 0 }];
+    }
+    else if (type === 'Local' && logic === 'Settlements') out.needGold = wholeAmount(q.needGold);
     return out;
   }
 
@@ -114,6 +142,14 @@
         else
           out.push({ index: i, id: q.id, msg: 'Available Tiles is empty: nothing can be counted, so this quest can never be completed.', warn: true });
       }
+      if (q.logic === 'Income' || q.logic === 'Resource Store') {
+        const rows = q.resources || [], what = q.logic === 'Income' ? 'Target Income per Turn' : 'Storage Resource';
+        if (!rows.length) out.push({ index: i, id: q.id, msg: `${what} has no resource: nothing is checked, the quest is complete at once.`, warn: true });
+        else if (rows.every(r => !r.amount)) out.push({ index: i, id: q.id, msg: `${what}: every amount is 0, the quest is complete at once.`, warn: true });
+        if (rows.some(r => r.type === 'Gems')) out.push({ index: i, id: q.id, msg: `${what}: Gems cannot be a target.` });
+      }
+      if (q.type === 'Local' && q.logic === 'Settlements' && !q.needGold)
+        out.push({ index: i, id: q.id, msg: 'Need Gold is 0: the quest is complete at once.', warn: true });
       if (checkUse && q.id && !usedBy(settlements, q.id).length)
         out.push({ index: i, id: q.id, msg: 'Not used: no Settlement level lists this quest in Special.', warn: true });
     });
@@ -133,5 +169,5 @@
   function toFile(list) { return { version: 1, quests: (list || []).map(normalize) }; }
   function fromFile(data) { return Array.isArray(data && data.quests) ? data.quests.map(normalize) : []; }
 
-  return { TYPES, LOGICS, CATEGORIES, UNLOCKED_TILES, LOCKED_TILES, ROADS, BRIDGES, ROAD_1, BRIDGE_1, SETTLEMENTS_UNLOCKED, SETTLEMENTS_ACTIVE, MEGACITY_UNLOCKED, MEGACITY_ACTIVE, SETTLEMENT_KINDS, fixedAvailable, blank, normalize, availableFor, problems, usedBy, toFile, fromFile };
+  return { TYPES, LOGICS, CATEGORIES, UNLOCKED_TILES, LOCKED_TILES, ROADS, BRIDGES, ROAD_1, BRIDGE_1, SETTLEMENTS_UNLOCKED, SETTLEMENTS_ACTIVE, MEGACITY_UNLOCKED, MEGACITY_ACTIVE, SETTLEMENT_KINDS, RES_TYPES, RES_LOGICS, wholeAmount, fixedAvailable, blank, normalize, availableFor, problems, usedBy, toFile, fromFile };
 }));
