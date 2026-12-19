@@ -977,6 +977,12 @@ body.layout-classic #map-tools { min-width: 1155.421875px; }   /* + mode tabs + 
 #upg-tools   { display: none; align-items: center; gap: 6px; }
 #stt-tools   { display: none; align-items: center; gap: 6px; }
 #keys-tools  { display: none; align-items: center; gap: 6px; }
+#act-tools   { display: none; align-items: center; gap: 6px; }
+#luq-tools   { display: none; align-items: center; gap: 6px; }
+/* The map's File / View groups belong to the MAP tab only (1an60e03frh): a tab with tools of its own shows them, the others show none. */
+body:not(.mode-map) #map-tools, body:not(.mode-map) #map-io { display: none; }
+body.mode-actions     #act-tools   { display: flex; }
+body.mode-luq         #luq-tools   { display: flex; }
 body.mode-hexdb       #map-tools   { display: none; }
 body.mode-hexdb       #map-io      { display: none; }
 body.mode-hexdb       #hexdb-tools { display: flex; }
@@ -1737,6 +1743,16 @@ body.mode-common #map-io    { display: none; }
       <button class="hexdb-tool-btn" onclick="SttDB.triggerLoad()">📂 Load DB</button>
       <button class="hexdb-tool-btn" onclick="SttDB.save()">💾 Save DB</button>
     </div>
+    <div id="act-tools">
+      <button class="hexdb-tool-btn" onclick="ActionsDB.add()">+ Add Action</button>
+      <button class="hexdb-tool-btn" onclick="ActionsDB.triggerLoad()">📂 Load Actions</button>
+      <button class="hexdb-tool-btn" onclick="ActionsDB.save()">💾 Save Actions</button>
+    </div>
+    <div id="luq-tools">
+      <button class="hexdb-tool-btn" onclick="QuestsDB.add()">+ Add Quest</button>
+      <button class="hexdb-tool-btn" onclick="QuestsDB.triggerLoad()">📂 Load Quests</button>
+      <button class="hexdb-tool-btn" onclick="QuestsDB.save()">💾 Save Quests</button>
+    </div>
     <div id="upg-tools">
       <button class="hexdb-tool-btn" onclick="UpgDB.add()">+ Add Upgrade</button>
       <button class="hexdb-tool-btn" onclick="UpgDB.triggerLoad()">📂 Load DB</button>
@@ -2279,7 +2295,6 @@ body.mode-common #map-io    { display: none; }
       <div id="act-list"></div>
       <div class="hexdb-list-footer">
         <span id="act-count">0 shown / 0</span>
-        <button onclick="ActionsDB.add()">+ Add Action</button>
         <button onclick="ActionsDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -2442,7 +2457,6 @@ body.mode-common #map-io    { display: none; }
       <div id="luq-list"></div>
       <div class="hexdb-list-footer">
         <span id="luq-count">0 shown / 0</span>
-        <button onclick="QuestsDB.add()">+ Add Quest</button>
         <button onclick="QuestsDB.deleteSelected()">🗑 Delete</button>
       </div>
     </div>
@@ -2977,7 +2991,7 @@ body.mode-common #map-io    { display: none; }
 
 <script>
 const VERSION = "2026.12.19";
-const COMMIT  = "03704c4e";
+const COMMIT  = "3122a0e1";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -26005,18 +26019,42 @@ const ActionsDB = (() => {
     return `<div>${rowsHTML}<button class="hexdb-res-add">+ Add Resource</button></div>`;
   }
 
+  // The icon of an Action lives in the shared actions folder (D-47: Common, no per-package split), file = Sprite Name + .png.
+  const _iconSrc = a => a.spriteName ? `packages/postapoc/sprites/actions/${a.spriteName}.png` : '';
+
+  // The preview box is built once per selection: re-point it whenever the record is edited.
+  function _refreshPreview(a) {
+    const img = document.getElementById('act-preview-img');
+    if (!img) return;
+    const src = _iconSrc(a);
+    if (img.getAttribute('src') !== src) { img.style.opacity = src ? '' : '0.2'; img.setAttribute('src', src); }
+    const idEl = document.getElementById('act-preview-id');
+    if (idEl) idEl.textContent = a.id || '(unnamed)';
+    const pathEl = document.getElementById('act-preview-path');
+    if (pathEl) pathEl.textContent = src || 'no Sprite Name';
+  }
+
   function _renderRecord(a) {
     const right = document.getElementById('act-right');
     if (!right) return;
     const idOpts  = [..._refs.ids, ..._refs.types].map(v => `<option value="${_esc(v)}">`).join('');
     const hexOpts = _refs.ids.map(v => `<option value="${_esc(v)}">`).join('');
 
+    const iconSrc = _esc(_iconSrc(a));
     right.innerHTML = `
-      <div style="padding:8px 10px;border-bottom:1px solid var(--border);background:var(--panel);
-        flex-shrink:0;margin:-12px -12px 0;display:flex;align-items:center;gap:10px">
-        <div style="font-size:13px;font-weight:bold;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-          >${_esc(a.id) || '(unnamed)'}</div>
-        <div style="font-size:11px;color:#888">${a.logic === 'Destroy' ? 'Destroy' : 'Forced Transform To'}</div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--panel);
+        flex-shrink:0;margin:-12px -12px 0">
+        <img id="act-preview-img" src="${iconSrc}" alt=""
+          style="width:64px;height:64px;image-rendering:pixelated;flex-shrink:0;object-fit:contain;border:1px solid var(--border);border-radius:4px${iconSrc ? '' : ';opacity:0.2'}"
+          onerror="this.style.opacity='0.2'" onload="this.style.opacity=''">
+        <div style="min-width:0">
+          <div style="display:flex;align-items:baseline;gap:10px">
+            <div id="act-preview-id" style="font-size:13px;font-weight:bold;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+              >${_esc(a.id) || '(unnamed)'}</div>
+            <div style="font-size:11px;color:#888">${a.logic === 'Destroy' ? 'Destroy' : 'Forced Transform To'}</div>
+          </div>
+          <div id="act-preview-path" style="font-size:11px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${iconSrc || 'no Sprite Name'}</div>
+        </div>
       </div>
       <div class="hexdb-form">
         <div class="hexdb-section">
@@ -26151,6 +26189,7 @@ const ActionsDB = (() => {
       if (Number.isNaN(a.probability)) a.probability = 1;
       a.time               = Math.max(0, Math.round(parseFloat(g('act-f-time')?.value) || 0));
       _autoSave();
+      _refreshPreview(a);
       if (_idFieldHandle) _idFieldHandle.setInvalid(!!_idProblem(a), _idProblem(a));
       if (a.logic !== prevLogic) { _buildList(); _renderRecord(a); return; }
       const row = g('act-row-forcedTransformTo');
