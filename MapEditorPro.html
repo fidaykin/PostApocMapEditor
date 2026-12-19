@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <link rel="icon" type="image/png" href="favicon.png">
-<title>Post Apo Map Editor 2026.12.17.03704c4e</title>
+<title>Post Apo Map Editor 2026.07.16.717ca1c</title>
 <style>
 /* ── Reset & theme variables ──────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -1553,7 +1553,7 @@ body.mode-common #map-io    { display: none; }
 <script src="map-convert.js?v=1"></script>
 <script src="loc-records.js?v=2"></script>
 <script src="settlements-model.js?v=5"></script>
-<script src="quests-model.js?v=2"></script>
+<script src="quests-model.js?v=3"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -2976,7 +2976,7 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.17";
+const VERSION = "2026.12.19";
 const COMMIT  = "03704c4e";
 
 // ════════════════════════════════════════════════════════════
@@ -26524,7 +26524,42 @@ const QuestsDB = (() => {
     return where.length ? where.map(w => `${w.settlement} level ${w.level}`).join(', ') : 'not used yet';
   }
 
+  // The resource list of a Global Income / Resource Store quest (1an60e03gr9, 1an60e03grb): one row per resource, no Gems, ALL must be met (D-76).
+  function _resourcesHTML(q) {
+    const rows = q.resources || [];
+    const income = q.logic === 'Income';
+    const label = income ? 'Target Income per Turn' : 'Storage Resource';
+    const tip = income
+      ? 'Online Income per Turn of each resource: gross, after upgrade multipliers, without food spoilage and without taps. Every listed resource must reach its amount.'
+      : 'The amount of each resource that must lie in the storage right now (the real amount, not the storage size). Every listed resource must reach its amount.';
+    const rowsHTML = rows.map((r, i) => {
+      const taken = ResRows.usedByOthers(rows, i);
+      const opts = QuestsModel.RES_TYPES.map(t => `<option${t === r.type ? ' selected' : ''}${taken.has(t) && t !== r.type ? ' disabled' : ''}>${t}</option>`).join('')
+        + (QuestsModel.RES_TYPES.includes(r.type) ? '' : `<option selected>${_esc(r.type)}</option>`);
+      return `<div class="hexdb-res-row">
+        <span class="res-icon" style="font-size:16px;width:20px;text-align:center;flex-shrink:0">${_resIcon(r.type)}</span>
+        <select class="hexdb-select" style="width:110px" data-qres="${i}" data-qk="type">${opts}</select>
+        <input class="hexdb-input" type="text" inputmode="numeric" autocomplete="off" style="width:110px" data-qres="${i}" data-qk="amount" value="${r.amount}">
+        <button class="hexdb-res-remove" data-qres-del="${i}">✕</button></div>`;
+    }).join('');
+    const full = ResRows.nextUnused(rows, QuestsModel.RES_TYPES) === null;
+    return `<div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">${label} <span class="hexdb-info" title="${_esc(tip)}">ⓘ</span></span>
+      <div style="flex:1">${rowsHTML}<button class="hexdb-res-add" data-qres-add="1"${full ? ' disabled title="Every resource is already in the list"' : ''}>+ Add Res</button></div></div>`;
+  }
+  const _RES_ICONS = { Gold: '🪙', Food: '🍎', Lumber: '🪵', Stone: '🪨', Steel: '🔩', Oil: '🛢', Chips: '💾', Clay: '🧱', Ore: '⛏', Citrodium: '💎', UraniumBattery: '🔋', Pollution: '☁' };
+  const _resIcon = t => _RES_ICONS[t] || '◆';
+
   function _conditionHTML(q) {
+    if (q.type === 'Global' && QuestsModel.RES_LOGICS.includes(q.logic)) return _resourcesHTML(q);
+    if (q.type === 'Local' && q.logic === 'Settlements') {
+      return `<div class="hexdb-row"><span class="hexdb-label">Need Gold</span>
+          <input class="hexdb-input" id="luq-f-needGold" type="text" inputmode="numeric" autocomplete="off" value="${q.needGold}" style="width:110px"
+            title="The Gold Per Tap the target Settlement must pay out (Tap, Hold and Income per Tap modifiers), counted from the moment the quest is active. Each quest has its own counter."></div>
+        <div class="hexdb-row"><span class="hexdb-label">Available Tiles</span>
+          <input class="hexdb-input" value="All" disabled style="width:110px" title="Only the target Settlement is checked."></div>
+        <div class="hexdb-row"><span class="hexdb-label">Radius</span>
+          <input class="hexdb-input" value="0" disabled style="width:110px" title="Only the target Settlement is checked."></div>`;
+    }
     if (q.logic === 'Settlements') {
       const num = (id, v, title) => `<input class="hexdb-input" id="${id}" type="number" step="1" min="1" value="${v}" style="width:110px" title="${_esc(title)}">`;
       const fields = q.levelsTotal
@@ -26635,6 +26670,25 @@ const QuestsDB = (() => {
     bind('luq-f-logic', e => { _replace(q, { logic: e.target.value }); refresh(true); });
     bind('luq-f-category', e => { q.category = e.target.value; refresh(false); });
     bind('luq-f-spriteName', e => { q.spriteName = e.target.value.trim(); refresh(false); });
+    // Need Gold (Local Settlements): digits only, empty = 0; the field shows what was stored
+    const gold = _el('luq-f-needGold');
+    if (gold) gold.addEventListener('change', () => { _replace(q, { needGold: gold.value }); gold.value = q.needGold; refresh(false); });
+    // Resource list (Global Income / Resource Store)
+    right.querySelectorAll('[data-qres]').forEach(el => el.addEventListener('change', () => {
+      const row = q.resources[+el.dataset.qres];
+      if (!row) return;
+      if (el.dataset.qk === 'type') row.type = el.value; else row.amount = QuestsModel.wholeAmount(el.value);
+      _replace(q, { resources: q.resources });
+      refresh(true);
+    }));
+    right.querySelectorAll('[data-qres-del]').forEach(b => b.addEventListener('click', () => {
+      _replace(q, { resources: q.resources.filter((_, i) => i !== +b.dataset.qresDel) }); refresh(true);
+    }));
+    right.querySelectorAll('[data-qres-add]').forEach(b => b.addEventListener('click', () => {
+      const t = ResRows.nextUnused(q.resources, QuestsModel.RES_TYPES);
+      if (t === null) return;
+      _replace(q, { resources: [...q.resources, { type: t, amount: 0 }] }); refresh(true);
+    }));
     for (const f of ['count', 'radius', 'percent', 'neededLevel', 'totalLevelCount']) {
       bind('luq-f-' + f, e => { _replace(q, { [f]: f === 'percent' ? parseFloat(e.target.value) : e.target.value }); refresh(true); });
     }

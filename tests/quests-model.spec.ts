@@ -35,8 +35,8 @@ test.describe('QuestsModel.normalize', () => {
 
   test('a Logic that does not belong to the Type falls back to Maps; other logics keep no condition fields', () => {
     expect(Q.normalize({ type: 'Local', logic: 'Income' }).logic).toBe('Maps');
-    const g = Q.normalize({ type: 'Global', logic: 'Income', count: 5, availableTiles: ['x'] });
-    expect(g.logic).toBe('Income');
+    const g = Q.normalize({ type: 'Global', logic: 'Upgrades', count: 5, availableTiles: ['x'] });
+    expect(g.logic).toBe('Upgrades');
     expect(g.count).toBeUndefined();
     expect(g.availableTiles).toBeUndefined();
   });
@@ -138,10 +138,11 @@ test.describe('QuestsModel: roads, bridges and Settlements (1an60e02ymg, 1an60e0
     expect(q.availableTiles).toEqual(['Roads', 'Bridge_1', 'Settlements Active']);
   });
 
-  test('Global has the Settlements logic; Local does not', () => {
+  test('Global and Local both have a Settlements logic, with different fields (Local: Need Gold, 1an60e03gqq)', () => {
     expect(Q.LOGICS.Global).toContain('Settlements');
-    expect(Q.LOGICS.Local).not.toContain('Settlements');
-    expect(Q.normalize({ type: 'Local', logic: 'Settlements' }).logic).toBe('Maps');
+    expect(Q.LOGICS.Local).toContain('Settlements');
+    expect(Q.normalize({ type: 'Local', logic: 'Settlements' })).toMatchObject({ logic: 'Settlements', needGold: 0 });
+    expect(Q.normalize({ type: 'Local', logic: 'Income' }).logic).toBe('Maps');
   });
 
   test('Settlements, Levels Total off: Count and Needed level (default 1), Available Tiles is one of All / Settlements / Mega', () => {
@@ -165,5 +166,54 @@ test.describe('QuestsModel: roads, bridges and Settlements (1an60e02ymg, 1an60e0
   test('a Settlements quest raises no empty Available Tiles hint', () => {
     const q = Q.normalize({ id: 'S', idDescription: 'k', type: 'Global', logic: 'Settlements' });
     expect(Q.problems([q], ['k'])).toEqual([]);
+  });
+});
+
+// Global Income / Resource Store (1an60e03gr9, 1an60e03grb) and Local Settlements (1an60e03gqq); D-76, D-77.
+test.describe('QuestsModel: resource and tap-gold conditions', () => {
+  test('Income and Resource Store keep a resource list: one row per resource, whole amounts, a typeless row dropped', () => {
+    for (const logic of ['Income', 'Resource Store']) {
+      const q = Q.normalize({ type: 'Global', logic, resources: [{ type: 'Food', amount: '1 200' }, { type: 'Food', amount: 5 }, { type: '', amount: 3 }, { type: 'Gold', amount: '-4,5x' }], count: 9 });
+      expect(q.resources).toEqual([{ type: 'Food', amount: 1200 }, { type: 'Gold', amount: 45 }]);
+      expect(q.count).toBeUndefined();
+      expect(q.availableTiles).toBeUndefined();
+    }
+  });
+
+  test('a quest switched to Income starts with one Gold row at 0; a list the user emptied stays empty', () => {
+    expect(Q.normalize({ type: 'Global', logic: 'Income' }).resources).toEqual([{ type: 'Gold', amount: 0 }]);
+    expect(Q.normalize({ type: 'Global', logic: 'Resource Store', resources: [] }).resources).toEqual([]);
+  });
+
+  test('wholeAmount: spaces dropped, 12.5 rounded, signs and letters removed, empty = 0, capped at int.MaxValue', () => {
+    expect(Q.wholeAmount(' 1 000 ')).toBe(1000);
+    expect(Q.wholeAmount('12,5')).toBe(13);
+    expect(Q.wholeAmount('-7abc')).toBe(7);
+    expect(Q.wholeAmount('')).toBe(0);
+    expect(Q.wholeAmount(null)).toBe(0);
+    expect(Q.wholeAmount('99999999999')).toBe(2147483647);
+  });
+
+  test('Local has the Settlements logic: Need Gold only, no Count / Radius / Levels', () => {
+    expect(Q.LOGICS.Local).toEqual(['Maps', 'Settlements', 'Other']);
+    const q = Q.normalize({ type: 'Local', logic: 'Settlements', needGold: ' 250 ', count: 3, radius: 4, levelsTotal: true, neededLevel: 2 });
+    expect(q).toMatchObject({ type: 'Local', logic: 'Settlements', needGold: 250 });
+    for (const k of ['count', 'radius', 'levelsTotal', 'neededLevel', 'availableTiles']) expect(q[k]).toBeUndefined();
+    expect(Q.normalize({ type: 'Local', logic: 'Settlements', needGold: '' }).needGold).toBe(0);
+  });
+
+  test('Global Settlements is unchanged by the Local one', () => {
+    expect(Q.normalize({ type: 'Global', logic: 'Settlements' })).toMatchObject({ availableTiles: ['All'], levelsTotal: false, count: 1, neededLevel: 1 });
+  });
+
+  test('problems: no resource, all zero, Gems and Need Gold 0 are flagged', () => {
+    const p = (q: any) => Q.problems([Q.normalize({ id: 'X', idDescription: 'k', ...q })], ['k']).map((x: any) => ({ msg: x.msg, warn: !!x.warn }));
+    expect(p({ type: 'Global', logic: 'Income', resources: [] })[0].msg).toContain('no resource');
+    expect(p({ type: 'Global', logic: 'Income' })[0].msg).toContain('every amount is 0');
+    expect(p({ type: 'Global', logic: 'Resource Store', resources: [{ type: 'Food', amount: 10 }] })).toEqual([]);
+    const gems = p({ type: 'Global', logic: 'Resource Store', resources: [{ type: 'Gems', amount: 10 }] });
+    expect(gems).toEqual([{ msg: 'Storage Resource: Gems cannot be a target.', warn: false }]);
+    expect(p({ type: 'Local', logic: 'Settlements', needGold: 0 })[0].msg).toContain('Need Gold is 0');
+    expect(p({ type: 'Local', logic: 'Settlements', needGold: 5 })).toEqual([]);
   });
 });
