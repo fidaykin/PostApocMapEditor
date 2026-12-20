@@ -839,6 +839,7 @@ body.mode-upgrades    #main { display: none; } body.mode-upgrades    #upgrades-m
 body.mode-monsters    #main { display: none; } body.mode-monsters    #monsters-main { display: grid; }
 body.mode-quests      #main { display: none; } body.mode-quests      #quests-main   { display: grid; }
 body.mode-luq         #main { display: none; } body.mode-luq         #luq-main      { display: grid; }
+body.mode-dq          #main { display: none; } body.mode-dq          #dq-main       { display: grid; }
 body.mode-common #main          { display: none; }
 body.mode-common #hexdb-main    { display: none; }
 body.mode-common #common-main   { display: block; }
@@ -979,10 +980,12 @@ body.layout-classic #map-tools { min-width: 1155.421875px; }   /* + mode tabs + 
 #keys-tools  { display: none; align-items: center; gap: 6px; }
 #act-tools   { display: none; align-items: center; gap: 6px; }
 #luq-tools   { display: none; align-items: center; gap: 6px; }
+#dq-tools    { display: none; align-items: center; gap: 6px; }
 /* The map's File / View groups belong to the MAP tab only (1an60e03frh): a tab with tools of its own shows them, the others show none. */
 body:not(.mode-map) #map-tools, body:not(.mode-map) #map-io { display: none; }
 body.mode-actions     #act-tools   { display: flex; }
 body.mode-luq         #luq-tools   { display: flex; }
+body.mode-dq          #dq-tools    { display: flex; }
 body.mode-hexdb       #map-tools   { display: none; }
 body.mode-hexdb       #map-io      { display: none; }
 body.mode-hexdb       #hexdb-tools { display: flex; }
@@ -1372,6 +1375,7 @@ body.mode-common #map-io    { display: none; }
 #monsters-main { display: none; }
 #quests-main   { display: none; }
 #luq-main      { display: none; }
+#dq-main       { display: none; }
 #upgrades-main { display: none; }
 #common-main   { display: none; }
 #upgrades-main.dragover { outline: 2px dashed var(--accent); outline-offset: -4px; }
@@ -1423,6 +1427,25 @@ body.mode-common #map-io    { display: none; }
 #luq-search { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 13px; width: 100%; box-sizing: border-box; }
 #luq-list { flex: 1; overflow-y: auto; }
 #luq-right { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 0; min-height: 0; }
+
+/* ── Daily Quests (daily_quests.json, Common; ClickUp 1an60e03hcp) ── */
+#dq-main {
+  grid-row: 3; grid-column: 1;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: 1fr;
+  background: var(--bg); overflow: hidden;
+}
+#dq-left { border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; background: var(--panel); min-height: 0; }
+#dq-filters { padding: 8px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+#dq-search { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 13px; width: 100%; box-sizing: border-box; }
+#dq-list { flex: 1; overflow-y: auto; }
+#dq-right { overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 0; min-height: 0; }
+.dq-chest-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.dq-chest-btn { background: none; border: 1px solid var(--border); color: var(--accent); cursor: pointer; padding: 3px 10px; border-radius: 3px; font-size: 11px; margin-top: 2px; }
+.dq-chest-btn:hover:not(:disabled) { background: var(--hover); }
+.dq-chest-btn:disabled { opacity: .5; cursor: default; }
+.dq-chest-del { color: var(--muted); padding: 2px 6px; margin-top: 0; }
+.dq-chest-del:hover { border-color: var(--danger); color: var(--danger); }
 
 /* ── Monsters skeleton ───────────────────────────────────── */
 #monsters-main, #quests-main {
@@ -1560,6 +1583,7 @@ body.mode-common #map-io    { display: none; }
 <script src="loc-records.js?v=2"></script>
 <script src="settlements-model.js?v=5"></script>
 <script src="quests-model.js?v=3"></script>
+<script src="daily-quests-model.js?v=1"></script>
 <script src="brush.js?v=1"></script>
 <script src="pattern-brush.js?v=1"></script>
 <script src="zone-painter.js?v=22"></script>
@@ -1686,6 +1710,7 @@ body.mode-common #map-io    { display: none; }
           <button class="more-item" id="tab-monsters" onclick="App.setMode('monsters');App.closeMore()">MONSTERS</button>
           <button class="more-item" id="tab-quests"   onclick="App.setMode('quests');App.closeMore()">QUESTS</button>
           <button class="more-item" id="tab-luq"      onclick="App.setMode('luq');App.closeMore()">LEVEL UP QUESTS</button>
+          <button class="more-item" id="tab-dq"       onclick="App.setMode('dq');App.closeMore()">DAILY QUESTS</button>
           <button class="more-item" id="tab-common"  onclick="App.setMode('common');App.closeMore()">COMMON</button>
           <button class="more-item" id="tab-devtools" onclick="App.setMode('devtools');App.closeMore()">DEV TOOLS</button>
         </div>
@@ -1752,6 +1777,12 @@ body.mode-common #map-io    { display: none; }
       <button class="hexdb-tool-btn" onclick="QuestsDB.add()">+ Add Quest</button>
       <button class="hexdb-tool-btn" onclick="QuestsDB.triggerLoad()">📂 Load Quests</button>
       <button class="hexdb-tool-btn" onclick="QuestsDB.save()">💾 Save Quests</button>
+    </div>
+    <div id="dq-tools">
+      <button class="hexdb-tool-btn" onclick="DailyQuestsDB.add()">+ Add Quest</button>
+      <button class="hexdb-tool-btn" onclick="DailyQuestsDB.newFile()" title="Replace the list and settings with the six MVP quests">📄 New file</button>
+      <button class="hexdb-tool-btn" onclick="DailyQuestsDB.triggerLoad()">📂 Load Daily Quests</button>
+      <button class="hexdb-tool-btn" onclick="DailyQuestsDB.save()">💾 Save Daily Quests</button>
     </div>
     <div id="upg-tools">
       <button class="hexdb-tool-btn" onclick="UpgDB.add()">+ Add Upgrade</button>
@@ -2467,6 +2498,25 @@ body.mode-common #map-io    { display: none; }
     <input id="luq-file-input" type="file" accept=".json" style="display:none">
   </div>
 
+  <div id="dq-main">
+    <!-- Left: list -->
+    <div id="dq-left">
+      <div id="dq-filters">
+        <input id="dq-search" type="text" placeholder="🔍 Search by id…" autocomplete="off">
+        <div class="hexdb-filter-row"><span style="width:58px;flex-shrink:0">Event</span>
+          <select id="dq-filter-event"><option value="">All</option></select></div>
+      </div>
+      <div id="dq-list"></div>
+      <div class="hexdb-list-footer">
+        <span id="dq-count">0 shown / 0</span>
+        <button onclick="DailyQuestsDB.deleteSelected()">🗑 Delete</button>
+      </div>
+    </div>
+    <!-- Right: settings + detail editor -->
+    <div id="dq-right"></div>
+    <input id="dq-file-input" type="file" accept=".json" style="display:none">
+  </div>
+
   <div id="quests-main">
     <!-- Left: list -->
     <div id="qst-left">
@@ -2476,17 +2526,14 @@ body.mode-common #map-io    { display: none; }
           <span style="width:38px;flex-shrink:0">Type</span>
           <select class="hexdb-select" disabled>
             <option value="">All</option>
-            <option>Daily</option>
             <option>Main</option>
             <option>Chapter</option>
           </select>
         </div>
       </div>
       <div id="qst-list">
-        <div class="hexdb-list-row skel-item">daily_collect_food</div>
         <div class="hexdb-list-row skel-item">main_build_sawmill</div>
         <div class="hexdb-list-row skel-item">chapter1_reach_lv3</div>
-        <div class="hexdb-list-row skel-item">daily_tap_city</div>
         <div class="hexdb-list-row skel-item">main_explore_forest</div>
       </div>
       <div class="hexdb-list-footer">
@@ -2500,9 +2547,9 @@ body.mode-common #map-io    { display: none; }
         <div class="hexdb-section-hdr"><span>Basic</span><span class="hexdb-chevron">▼</span></div>
         <div class="hexdb-section-body">
           <div class="hexdb-row"><span class="hexdb-label">ID *</span>
-            <input class="hexdb-input" disabled placeholder="e.g. daily_collect_food"></div>
+            <input class="hexdb-input" disabled placeholder="e.g. main_build_sawmill"></div>
           <div class="hexdb-row"><span class="hexdb-label">Type</span>
-            <select class="hexdb-select" disabled><option>Daily</option><option>Main</option><option>Chapter</option></select></div>
+            <select class="hexdb-select" disabled><option>Main</option><option>Chapter</option></select></div>
           <div class="hexdb-row"><span class="hexdb-label">Name key</span>
             <input class="hexdb-input" disabled placeholder="localization key"></div>
           <div class="hexdb-row"><span class="hexdb-label">Desc key</span>
@@ -2544,7 +2591,7 @@ body.mode-common #map-io    { display: none; }
             <input class="hexdb-input" type="number" disabled value="1"></div>
           <div class="hexdb-row"><span class="hexdb-label">Time Limit (h)</span>
             <input class="hexdb-input" type="number" disabled value="0"
-              title="0 = no limit (used for Daily quests)"></div>
+              title="0 = no limit"></div>
         </div>
       </div>
     </div>
@@ -2990,8 +3037,8 @@ body.mode-common #map-io    { display: none; }
 </div>
 
 <script>
-const VERSION = "2026.12.19";
-const COMMIT  = "3122a0e1";
+const VERSION = "2026.12.20";
+const COMMIT  = "d726dfaf";
 
 // ════════════════════════════════════════════════════════════
 // MODULE STUBS — filled in by subsequent tasks
@@ -10799,6 +10846,8 @@ const GitHubSync = (() => {
       if (SttDB.getAll().length) files.push({ path: 'settlements.json', text: SttDB.getJson() });
       // upgrade_quests.json: likewise only once there is a quest
       if (QuestsDB.getAll().length) files.push({ path: 'upgrade_quests.json', text: QuestsDB.getJson() });
+      // daily_quests.json: likewise only once there is a quest
+      if (DailyQuestsDB.getAll().length) files.push({ path: 'daily_quests.json', text: DailyQuestsDB.getJson() });
       const enc = new TextEncoder();
       for (const f of files) {
         const have = await _readRepoBytes(f.path);
@@ -10821,6 +10870,7 @@ const GitHubSync = (() => {
           if (f.path === 'settlements.json') { try { SttDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] settlements base not updated:', e.message); } }
           if (f.path === 'actions.json') { try { ActionsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] actions base not updated:', e.message); } }
           if (f.path === 'upgrade_quests.json') { try { QuestsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] quests base not updated:', e.message); } }
+          if (f.path === 'daily_quests.json') { try { DailyQuestsDB.rebaseTo(JSON.parse(f.text)); } catch (e) { console.warn('[sync] daily quests base not updated:', e.message); } }
         }
         catch (e) { throw new Error(`${f.path}: ${e.message}${n ? ` (${n} file(s) already written)` : ''}`); }
       }
@@ -10980,6 +11030,16 @@ const GitHubSync = (() => {
     QuestsDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload
   }
 
+  // daily_quests.json (ClickUp 1an60e03hcp): a new publish target, so 404 (not yet published) is expected and silent.
+  async function loadDailyQuestsFromServer() {
+    const res = await fetch(`${BASE_URL}/daily_quests.json?_=${Date.now()}`);
+    if (res.status === 404) return;
+    if (!res.ok) throw new Error(`daily_quests.json (${res.status})`);
+    const data = await res.json();
+    if (!Array.isArray(data?.quests)) return;
+    DailyQuestsDB.mergeFromServer(data);   // merge, never replace: local unpublished edits survive a reload
+  }
+
   async function loadSettlementsFromServer() {
     const res = await fetch(`${BASE_URL}/settlements.json?_=${Date.now()}`);
     if (res.status === 404) return;
@@ -11114,7 +11174,7 @@ const GitHubSync = (() => {
   // ── Content Manager ──────────────────────────────────────────
   const _CM_DB_FILES = [
     'hex_database.json', 'building_database.json', 'upgrade_database.json',
-    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json', 'settlements.json', 'upgrade_quests.json',
+    'actions.json', 'settlement_sprites.json', 'common_settings.json', 'localization.json', 'settlements.json', 'upgrade_quests.json', 'daily_quests.json',
   ];
 
   function _fmtSize(bytes) {
@@ -11271,7 +11331,7 @@ const GitHubSync = (() => {
     togglePublishDropdown, publishHexDbOnly, publishAllSprites, cleanGhostSprites,
     publishBuildingsDb, publishUpgradeDb, publishCommonDb, publishCommon, publish, publishLoc, publishMap,
     pushSprite, listSpriteFiles, fetchSpriteDataUrl,
-    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadQuestsFromServer, loadSettlementsFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
+    loadHexDbIntoEditor, loadLocFromServer, loadUpgradeDbFromServer, loadActionsDbFromServer, loadQuestsFromServer, loadDailyQuestsFromServer, loadSettlementsFromServer, loadSettlementSpritesFromServer, loadCommonSettingsFromServer, syncContentFromServer,
     openMapsPopover, closeMapsPopover, _loadMap,
     openContentManager, closeContentManager,
   };
@@ -18569,16 +18629,17 @@ const App = {
   },
   setMode(mode) {
     const MODES = ['map', 'hexdb', 'buildings', 'settlements', 'keys',
-                   'slots', 'actions', 'upgrades', 'monsters', 'quests', 'luq', 'common', 'packages', 'devtools'];
+                   'slots', 'actions', 'upgrades', 'monsters', 'quests', 'luq', 'dq', 'common', 'packages', 'devtools'];
     MODES.forEach(m => {
       document.body.classList.toggle('mode-' + m, m === mode);
       const tab = document.getElementById('tab-' + m);
       if (tab) tab.classList.toggle('active', m === mode);
     });
     const moreBtn = document.getElementById('tab-more');
-    if (moreBtn) moreBtn.classList.toggle('active', ['slots','actions','upgrades','monsters','quests','luq','common','devtools'].includes(mode));
+    if (moreBtn) moreBtn.classList.toggle('active', ['slots','actions','upgrades','monsters','quests','luq','dq','common','devtools'].includes(mode));
     if (mode === 'common' && typeof CommonDB !== 'undefined') CommonDB.render();
     if (mode === 'luq' && typeof QuestsDB !== 'undefined') QuestsDB.onShow();
+    if (mode === 'dq' && typeof DailyQuestsDB !== 'undefined') DailyQuestsDB.onShow();
     if (mode === 'packages' && typeof Packages !== 'undefined') Packages.renderPanel();
     if (mode === 'devtools' && typeof DevTools !== 'undefined') DevTools.renderPanel();
   },
@@ -26877,6 +26938,284 @@ const QuestsDB = (() => {
 
 window.QuestsDB = QuestsDB;
 
+// ── Daily Quests DB (daily_quests.json, Common; ClickUp 1an60e03hcp) ──
+// What the player does each day for tokens that open chests. The record rules live in daily-quests-model.js (pure, unit tested);
+// this module is the editor: list, Main Info, Settings (reset hour, quests per day, token track, chests), autosave, merge with the
+// server, file load/save. Modelled on QuestsDB.
+const DailyQuestsDB = (() => {
+  const LS_KEY = 'dailyquestsdb_autosave';
+  const SYNC_KIND = 'dailyquests', SYNC_SETTINGS_KIND = 'dailyquests_settings', SYNC_PKG = 'common';
+  const M = DailyQuestsModel;
+  let _data = { version: 1, settings: M.normalizeSettings(null), quests: [] };
+  let _sel = null;
+  const _filter = { search: '', event: '' };
+  let _descHandle = null;
+
+  const _esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const _el = id => document.getElementById(id);
+
+  function _autoSave() { return StorageGuard.setItem(LS_KEY, JSON.stringify(_data), 'Daily Quests autosave'); }
+  function _keyIds() { return typeof LocalizationKeys !== 'undefined' ? LocalizationKeys.getKeys() : null; }
+  function _problems() { return M.problems(_data, _keyIds()); }
+
+  function _filtered() {
+    const s = _filter.search.toLowerCase();
+    return _data.quests.filter(q => (!s || q.id.toLowerCase().includes(s)) && (!_filter.event || q.event === _filter.event))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  }
+
+  function _buildList() {
+    const list = _el('dq-list');
+    if (!list) return;
+    const shown = _filtered();
+    const probs = _problems();
+    list.innerHTML = shown.map(q => {
+      const i = _data.quests.indexOf(q);
+      const bad = probs.some(p => p.index === i && !p.warn);
+      return `<div class="hexdb-list-row${q === _sel ? ' selected' : ''}" data-dq-id="${_esc(q.id)}">` +
+        `<span class="hexdb-list-id">${_esc(q.id) || '<i>(no id)</i>'}</span>${bad ? ' <span title="Has a problem" style="color:#f38ba8">⚠</span>' : ''}</div>`;
+    }).join('');
+    list.querySelectorAll('[data-dq-id]').forEach((row, i) => row.addEventListener('click', () => select(shown[i])));
+    const cnt = _el('dq-count');
+    if (cnt) cnt.textContent = `${shown.length} shown / ${_data.quests.length}`;
+  }
+
+  const _line = p => `<div class="dq-problem" style="color:${p.warn ? '#f9a825' : '#f38ba8'};font-size:12px">${p.warn ? '⚠' : '✖'} ${_esc(p.msg)}</div>`;
+
+  function _settingsHTML() {
+    const st = _data.settings;
+    const num = (id, v, title, extra = '') => `<input class="hexdb-input" id="${id}" type="number" step="1" ${extra} value="${v}" style="width:110px" title="${_esc(title)}">`;
+    const chests = st.chests.map((c, i) => `<div class="dq-chest-row">
+        <span style="width:58px;font-size:12px;color:#aaa">Chest ${i + 1}</span>
+        <input class="hexdb-input" type="number" step="1" min="1" data-dq-chest="${i}" data-dq-ck="tokens" value="${c.tokens}" style="width:90px" title="Tokens on the track that open this chest. Strictly increasing, 1 to Max tokens.">
+        <input class="hexdb-input" type="text" data-dq-chest="${i}" data-dq-ck="rewardPackId" value="${_esc(c.rewardPackId)}" placeholder="reward pack id (empty = no reward yet)" style="flex:1;min-width:0" title="Free text until the Rewards editor exists (ClickUp 1an60e03j6a).">
+        <button class="dq-chest-btn dq-chest-del" data-dq-chest-del="${i}" title="Remove this chest">✕</button></div>`).join('');
+    const full = st.chests.length >= M.LIMITS.chestsMax;
+    return `<div class="hexdb-section"><div class="hexdb-section-hdr" data-sec="dq-set">▼ SETTINGS</div>
+      <div class="hexdb-section-body" data-sec="dq-set">
+        <div class="hexdb-row"><span class="hexdb-label">Reset hour (UTC)</span>${num('dq-s-resetHourUtc', st.resetHourUtc, 'The hour (UTC) the day starts and new quests are drawn. 0 to 23.', 'min="0" max="23"')}</div>
+        <div class="hexdb-row"><span class="hexdb-label">Quests per day</span>${num('dq-s-questsPerDay', st.questsPerDay, 'How many quests the player gets a day. 1 to 20; cannot be more than the quests in the list.', 'min="1" max="20"')}</div>
+        <div class="hexdb-row"><span class="hexdb-label">Max tokens</span>${num('dq-s-maxTokens', st.maxTokens, 'The top of the token track. At least 1; no chest may need more.', 'min="1"')}</div>
+        <div class="hexdb-row" style="align-items:flex-start"><span class="hexdb-label" style="padding-top:4px">Chests</span>
+          <div style="flex:1">${chests}<button class="dq-chest-btn" id="dq-chest-add"${full ? ' disabled title="At most 10 chests"' : ''}>+ Add Chest</button></div></div>
+      </div></div>`;
+  }
+
+  function _questHTML(q) {
+    const probs = _problems().filter(p => p.index === _data.quests.indexOf(q));
+    const num = (id, v, title, min) => `<input class="hexdb-input" id="${id}" type="number" step="1" min="${min}" value="${v}" style="width:110px" title="${_esc(title)}">`;
+    return `<div class="hexdb-section"><div class="hexdb-section-hdr" data-sec="dq-info">▼ MAIN INFO</div>
+        <div class="hexdb-section-body" data-sec="dq-info">
+          <div class="hexdb-row"><span class="hexdb-label">ID</span>
+            <input class="hexdb-input" id="dq-f-id" value="${_esc(q.id)}" style="flex:1;min-width:0"></div>
+          <div class="hexdb-row"><span class="hexdb-label"></span><div id="dq-problems">${probs.map(_line).join('')}</div></div>
+          <div class="hexdb-row"><span class="hexdb-label">ID_Description</span>
+            <input class="hexdb-input" id="dq-f-idDescription" value="${_esc(q.idDescription)}" list="loc-keys-datalist" style="flex:1;min-width:0"
+              placeholder="Keys id of the text the player sees" title="The text of the card; the key comes from Keys."></div>
+          <div class="hexdb-row"><span class="hexdb-label">Event</span>
+            <select class="hexdb-select" id="dq-f-event" title="What the game counts for this quest.">${M.EVENTS.map(e => `<option value="${e}"${e === q.event ? ' selected' : ''}>${e}</option>`).join('')}</select>
+            <span style="font-size:12px;color:#aaa;margin-left:8px">${_esc(M.EVENT_HELP[q.event])}</span></div>
+          <div class="hexdb-row"><span class="hexdb-label">Target</span>${num('dq-f-target', q.target, 'How many times the event must happen (whole number, at least 1).', 1)}</div>
+          <div class="hexdb-row"><span class="hexdb-label">Tokens</span>${num('dq-f-tokens', q.tokens, 'Tokens a finished card adds to the track. 0 or more, default 6.', 0)}</div>
+          <div class="hexdb-row"><span class="hexdb-label">Weight</span>${num('dq-f-weight', q.weight, 'The chance of the draw, relative to the other quests. At least 1.', 1)}</div>
+          <div class="hexdb-row"><span class="hexdb-label">Min Level</span>${num('dq-f-minLevel', q.minLevel, 'The Main Settlement level from which the quest can appear. At least 1.', 1)}</div>
+          <div class="hexdb-row"><span class="hexdb-label">Sprite Name</span>
+            <input class="hexdb-input" id="dq-f-spriteName" value="${_esc(q.spriteName)}" placeholder="icon file name (PNG)" style="flex:1;min-width:0"></div>
+        </div></div>
+      <div class="hexdb-actions"><button onclick="DailyQuestsDB.copy()">Copy</button><button onclick="DailyQuestsDB.paste()">Paste</button></div>`;
+  }
+
+  function _fileProblemsHTML() {
+    return `<div id="dq-file-problems" style="margin-bottom:8px">${_problems().filter(p => p.index < 0).map(_line).join('')}</div>`;
+  }
+
+  function _render() {
+    const right = _el('dq-right');
+    if (!right) return;
+    const q = _sel;
+    right.innerHTML = _fileProblemsHTML() + _settingsHTML() + (q ? _questHTML(q)
+      : `<div class="hexdb-empty"><div>${_data.quests.length ? 'Select a quest' : 'No daily quests yet'}</div><div>or use <button class="hexdb-empty-btn" onclick="DailyQuestsDB.add()">+ Add Quest</button> / <button class="hexdb-empty-btn" onclick="DailyQuestsDB.newFile()">New file (6 MVP quests)</button></div></div>`);
+    _wire(q);
+  }
+
+  function _refreshProblems() {
+    const f = _el('dq-file-problems'); if (f) f.innerHTML = _problems().filter(p => p.index < 0).map(_line).join('');
+    const box = _el('dq-problems');
+    if (box && _sel) { const i = _data.quests.indexOf(_sel); box.innerHTML = _problems().filter(p => p.index === i).map(_line).join(''); }
+  }
+
+  function _setSettings(patch) { _data.settings = M.normalizeSettings({ ..._data.settings, ...patch }); }
+  function _setQuest(q, patch) { const next = M.normalizeQuest({ ...q, ...patch }); for (const k of Object.keys(q)) delete q[k]; Object.assign(q, next); }
+
+  function _wire(q) {
+    const right = _el('dq-right');
+    right.querySelectorAll('.hexdb-section-hdr').forEach(h => h.addEventListener('click', () => {
+      h.parentElement.classList.toggle('collapsed');
+      h.textContent = (h.parentElement.classList.contains('collapsed') ? '▶ ' : '▼ ') + h.textContent.slice(2);
+    }));
+    const done = rebuild => { _autoSave(); if (rebuild) _render(); else _refreshProblems(); _buildList(); };
+    // Settings
+    for (const f of ['resetHourUtc', 'questsPerDay', 'maxTokens']) {
+      _el('dq-s-' + f)?.addEventListener('change', e => { _setSettings({ [f]: e.target.value }); done(true); });
+    }
+    right.querySelectorAll('[data-dq-chest]').forEach(el => el.addEventListener('change', () => {
+      const chests = _data.settings.chests.map(c => ({ ...c }));
+      chests[+el.dataset.dqChest][el.dataset.dqCk] = el.value;
+      _setSettings({ chests }); done(true);
+    }));
+    right.querySelectorAll('[data-dq-chest-del]').forEach(b => b.addEventListener('click', () => {
+      _setSettings({ chests: _data.settings.chests.filter((_, i) => i !== +b.dataset.dqChestDel) }); done(true);
+    }));
+    _el('dq-chest-add')?.addEventListener('click', () => {
+      const cs = _data.settings.chests;
+      const next = Math.min(_data.settings.maxTokens, (cs.length ? cs[cs.length - 1].tokens : 0) + 20);
+      _setSettings({ chests: [...cs, { tokens: next, rewardPackId: '' }] }); done(true);
+    });
+    if (!q) return;
+    // Quest
+    const idEl = _el('dq-f-id');
+    idEl.addEventListener('input', () => { q.id = idEl.value; done(false); });
+    idEl.addEventListener('change', () => { q.id = idEl.value.trim(); idEl.value = q.id; done(false); });
+    const desc = _el('dq-f-idDescription');
+    desc.addEventListener('input', () => { q.idDescription = desc.value.trim(); done(false); });
+    if (_descHandle) _descHandle.destroy();
+    _descHandle = bindIdField(desc, { trim: true, validate: keysDbValidate(() => desc.value) });
+    _el('dq-f-event')?.addEventListener('change', e => { _setQuest(q, { event: e.target.value }); done(true); });
+    _el('dq-f-spriteName')?.addEventListener('change', e => { q.spriteName = e.target.value.trim(); done(false); });
+    for (const f of ['target', 'tokens', 'weight', 'minLevel']) {
+      _el('dq-f-' + f)?.addEventListener('change', e => { _setQuest(q, { [f]: e.target.value }); done(true); });
+    }
+  }
+
+  function select(q) { _sel = q || null; _buildList(); _render(); }
+
+  function add() {
+    let n = _data.quests.length + 1;
+    while (_data.quests.some(q => q.id.toLowerCase() === ('DQ_New_' + n).toLowerCase())) n++;
+    const q = M.blank(n);
+    _data.quests.push(q);
+    _autoSave();
+    select(q);
+    _el('dq-f-id')?.select();
+  }
+
+  function deleteSelected() {
+    if (!_sel) return UI.toast('Select a quest to delete');
+    if (!confirm(`Delete daily quest "${_sel.id}"?`)) return;
+    _data.quests = _data.quests.filter(q => q !== _sel);
+    _autoSave();
+    select(null);
+  }
+
+  let _clipboard = null;
+  function copy() {
+    if (!_sel) return UI.toast('Select a quest to copy');
+    _clipboard = structuredClone(_sel);
+    UI.toast('Copied ' + (_clipboard.id || '(no id)'));
+  }
+  function paste() {
+    if (!_clipboard) return UI.toast('Nothing to paste');
+    const clone = structuredClone(_clipboard);
+    let id = (clone.id || 'DQ_New') + '_copy';
+    while (_data.quests.some(q => q.id.toLowerCase() === id.toLowerCase())) id += '_copy';
+    clone.id = id;
+    const q = M.normalizeQuest(clone);
+    _data.quests.push(q);
+    _autoSave();
+    select(q);
+  }
+
+  // The "New file" default: the six MVP quests and the agreed settings. Replaces the list, so it asks first when there is something.
+  function newFile() {
+    if (_data.quests.length && !confirm('Replace the daily quests and settings with the six MVP quests?')) return;
+    _data = M.defaults();
+    SyncMerge.clearBase(SYNC_KIND); SyncMerge.clearBase(SYNC_SETTINGS_KIND);
+    _autoSave();
+    select(null);
+    UI.toast('New Daily Quests file: 6 MVP quests');
+  }
+
+  // ── Data: file, server, publish ───────────────────────────
+  function getAll() { return _data.quests; }
+  function getSettings() { return _data.settings; }
+  function getJson() { return M.toJson(_data); }
+
+  function load(text) {
+    try {
+      const file = M.parse(text);
+      const errs = M.validate(JSON.parse(text), null);
+      _data = file;
+      SyncMerge.clearBase(SYNC_KIND); SyncMerge.clearBase(SYNC_SETTINGS_KIND);   // a wholesale replace: the old merge base no longer describes the local copy
+      _autoSave();
+      select(null);
+      UI.toast(`Loaded ${file.quests.length} daily quest(s)` + (errs.length ? `; ${errs.length} problem(s) were corrected or need a fix` : ''));
+    } catch (e) { UI.toast('Error loading Daily Quests: ' + e.message); }
+  }
+
+  const _same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function _baseQuests() { const b = SyncMerge.loadBase(SYNC_KIND)[SYNC_PKG]; return Array.isArray(b) ? b : null; }
+  function _baseSettings() { const b = SyncMerge.loadBase(SYNC_SETTINGS_KIND)[SYNC_PKG]; return b && typeof b === 'object' ? M.normalizeSettings(b) : null; }
+
+  // The published file is MERGED into the local data (like Level Up Quests): a quest edited, added or deleted here is kept; one never
+  // touched takes the server's. The settings are one record: kept when edited here since the last sync, else the server's.
+  function mergeFromServer(data) {
+    const incoming = M.normalize(data);
+    const res = SyncMerge.merge3(_data.quests, incoming.quests, _baseQuests());
+    const local = _data.settings, base = _baseSettings();
+    let settings = local, settingsKept = false;
+    if (_same(local, incoming.settings)) settings = local;
+    else if (base ? _same(local, base) : _same(local, M.normalizeSettings(null))) settings = incoming.settings;   // untouched here: the server's
+    else settingsKept = true;
+    _data = { version: 1, settings, quests: res.merged.map(M.normalizeQuest) };
+    if (_autoSave()) { SyncMerge.saveBase(SYNC_KIND, SYNC_PKG, incoming.quests); SyncMerge.saveBase(SYNC_SETTINGS_KIND, SYNC_PKG, incoming.settings); }
+    if (_sel) _sel = _data.quests.find(q => q.id === _sel.id) || null;
+    _buildList();
+    _render();
+    const kept = res.kept + (settingsKept ? 1 : 0);
+    if (kept) UI.toast(`Daily Quests: kept ${kept} local edit(s) not yet published`, { ms: 6000 });
+    return { conflicts: res.conflicts, fromServer: res.fromServer, kept: res.kept, dropped: res.dropped, settingsKept };
+  }
+  function rebaseTo(data) {
+    const f = M.normalize(data);
+    SyncMerge.saveBase(SYNC_SETTINGS_KIND, SYNC_PKG, f.settings);
+    return SyncMerge.saveBase(SYNC_KIND, SYNC_PKG, f.quests);
+  }
+
+  function save() {
+    const blob = new Blob([getJson()], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'daily_quests.json';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+    UI.toast('Saved daily_quests.json');
+  }
+  function triggerLoad() { _el('dq-file-input')?.click(); }
+
+  function init() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+      if (parsed && Array.isArray(parsed.quests)) _data = M.normalize(parsed);
+    } catch (e) { /* a corrupt autosave starts an empty list */ }
+    const ev = _el('dq-filter-event');
+    if (ev) ev.innerHTML = '<option value="">All</option>' + M.EVENTS.map(e => `<option>${e}</option>`).join('');
+    _el('dq-search')?.addEventListener('input', e => { _filter.search = e.target.value; _buildList(); });
+    ev?.addEventListener('change', e => { _filter.event = e.target.value; _buildList(); });
+    _el('dq-file-input')?.addEventListener('change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader(); r.onload = () => load(r.result); r.readAsText(f); e.target.value = '';
+    });
+    _buildList();
+    _render();
+  }
+
+  function onShow() { _buildList(); _render(); }
+
+  return { init, onShow, add, newFile, deleteSelected, copy, paste, select, getAll, getSettings, getJson, load, mergeFromServer, rebaseTo, save, triggerLoad };
+})();
+
+window.DailyQuestsDB = DailyQuestsDB;
+
 // ── Dev / QA utilities ─────────────────────────────────────
 const Dev = (() => {
   const CAT_ORDER = {
@@ -27839,6 +28178,7 @@ window.addEventListener('load', async () => {
   UpgDB.init();
   ActionsDB.init();
   QuestsDB.init();
+  DailyQuestsDB.init();
   SettlementSpritesDB.init();
   // Background sync with gh-pages. The localStorage copy is loaded first (instant); the server
   // version is MERGED into it: local edits are kept, untouched entries take server updates.
@@ -27862,6 +28202,7 @@ window.addEventListener('load', async () => {
     try { await GitHubSync.loadActionsDbFromServer();  } catch(e) { console.warn('[init] actions.json fetch failed:', e.message); }
     try { await GitHubSync.loadSettlementsFromServer(); } catch(e) { console.warn('[init] settlements.json fetch failed:', e.message); }
     try { await GitHubSync.loadQuestsFromServer(); } catch(e) { console.warn('[init] upgrade_quests.json fetch failed:', e.message); }
+    try { await GitHubSync.loadDailyQuestsFromServer(); } catch(e) { console.warn('[init] daily_quests.json fetch failed:', e.message); }
     // Load building sprites into Terrain so tiles migrated from HexDB render on canvas
     // Bridge: sprites/hex/  Road: sprites/terrain/roads/  all others: sprites/buildings/
     const _allBlds = BldDB.getAll();

@@ -2,7 +2,7 @@
 declare const RoadPerms: any, RoadsHistory: any;
 declare const HexUtils: any, GenUtils: any, Tools: any, Brush: any, History: any, Canvas: any, Terrain: any;
 declare const SkinSlotRules: any, Packages: any;
-declare const Roads: any, EdgeTiling: any, IO: any, UI: any, Generator: any, HexDB: any, BldDB: any, SttDB: any, QuestsDB: any;
+declare const Roads: any, EdgeTiling: any, IO: any, UI: any, Generator: any, HexDB: any, BldDB: any, SttDB: any, QuestsDB: any, DailyQuestsDB: any;
 declare const ZonePainter: any, Selection: any, Clipboard: any, Stamps: any, Layers: any, Placement: any, DistanceBands: any, PaletteAccordion: any;
 declare let MAP_WIDTH: number, MAP_HEIGHT: number;
 declare let mapData: string[];
