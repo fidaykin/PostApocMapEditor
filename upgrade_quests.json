@@ -111,6 +111,29 @@
       ],
       "levelsTotal": true,
       "totalLevelCount": 15
+    },
+    {
+      "id": "MainQuest_3_Set_Count_copy",
+      "idDescription": "settlementsquest_4_desc_key",
+      "type": "Global",
+      "logic": "Resource Store",
+      "category": "Main",
+      "spriteName": "",
+      "resources": [
+        {
+          "type": "Gold",
+          "amount": 0
+        }
+      ]
+    },
+    {
+      "id": "MainQuest_4_Tap_Counter",
+      "idDescription": "settlementsquest_4_desc_key",
+      "type": "Local",
+      "logic": "Settlements",
+      "category": "Main",
+      "spriteName": "",
+      "needGold": 1000
     }
   ]
 }
