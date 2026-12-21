@@ -8,6 +8,7 @@ test.describe('Top Panel of the Actions and Level Up Quests tabs', () => {
   for (const [mode, group, names] of [
     ['actions', '#act-tools', ['+ Add Action', 'Load Actions', 'Save Actions']],
     ['luq', '#luq-tools', ['+ Add Quest', 'Load Quests', 'Save Quests']],
+    ['dq', '#dq-tools', ['+ Add Quest', 'New file', 'Load Daily Quests', 'Save Daily Quests']],
   ] as const) {
     test(`${mode}: only its own buttons; no File, View, Block, Rulers, Coastline`, async ({ page }) => {
       await openEditor(page);
@@ -26,6 +27,7 @@ test.describe('Top Panel of the Actions and Level Up Quests tabs', () => {
     await expect(page.locator('#map-tools')).toBeVisible();
     await expect(page.locator('#act-tools')).toBeHidden();
     await expect(page.locator('#luq-tools')).toBeHidden();
+    await expect(page.locator('#dq-tools')).toBeHidden();
     await page.evaluate(() => App.setMode('buildings'));
     await expect(page.locator('#bld-tools')).toBeVisible();
     await expect(page.locator('#map-io')).toBeHidden();
