@@ -113,20 +113,6 @@
       "totalLevelCount": 15
     },
     {
-      "id": "MainQuest_3_Set_Count_copy",
-      "idDescription": "settlementsquest_4_desc_key",
-      "type": "Global",
-      "logic": "Resource Store",
-      "category": "Main",
-      "spriteName": "",
-      "resources": [
-        {
-          "type": "Gold",
-          "amount": 0
-        }
-      ]
-    },
-    {
       "id": "MainQuest_4_Tap_Counter",
       "idDescription": "settlementsquest_4_desc_key",
       "type": "Local",
@@ -251,6 +237,62 @@
         {
           "type": "Stone",
           "amount": 8000
+        }
+      ]
+    },
+    {
+      "id": "MainQuest_6_Income_Food",
+      "idDescription": "settlementsquest_13_desc_key",
+      "type": "Global",
+      "logic": "Income",
+      "category": "Universal",
+      "spriteName": "",
+      "resources": [
+        {
+          "type": "Food",
+          "amount": 1001
+        }
+      ]
+    },
+    {
+      "id": "MainQuest_6_Income_Lumber",
+      "idDescription": "settlementsquest_14_desc_key",
+      "type": "Global",
+      "logic": "Income",
+      "category": "Universal",
+      "spriteName": "",
+      "resources": [
+        {
+          "type": "Lumber",
+          "amount": 1002
+        }
+      ]
+    },
+    {
+      "id": "MainQuest_6_Income_Stone",
+      "idDescription": "settlementsquest_15_desc_key",
+      "type": "Global",
+      "logic": "Income",
+      "category": "Universal",
+      "spriteName": "",
+      "resources": [
+        {
+          "type": "Stone",
+          "amount": 1002
+        }
+      ]
+    },
+    {
+      "id": "MainQuest_6_Income_Steel",
+      "idDescription": "settlementsquest_16_desc_key",
+      "type": "Global",
+      "logic": "Income",
+      "category": "Universal",
+      "spriteName": "",
+      "resources": [
+        {
+          "type": "Steel",
+          "amount": 1002
         }
       ]
     }
