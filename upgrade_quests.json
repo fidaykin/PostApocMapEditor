@@ -74,16 +74,16 @@
     {
       "id": "MainQuest_1_Global",
       "idDescription": "mainquest_1_negative_desc_key",
-      "type": "Global",
+      "type": "Local",
       "logic": "Maps",
       "category": "Main",
       "spriteName": "",
-      "availableTiles": [],
-      "negativeConditions": [
-        "Locked Tiles"
+      "availableTiles": [
+        "Unlocked Tiles"
       ],
-      "isPercent": false,
-      "count": 1
+      "negativeConditions": [],
+      "count": 1,
+      "radius": 1
     },
     {
       "id": "MainQuest_3_Set_Count",
